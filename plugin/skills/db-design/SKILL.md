@@ -56,31 +56,21 @@ With DynamoDB, **the access patterns come first and the table design second**; t
 
 ## Deliverable
 
-Write to `scrum/tech/db/<name>.md` (e.g. `main.md`; one file per database when there are several):
+For each database, write two files to `scrum/tech/db/` (one pair per database when there are several, e.g. `main` for PostgreSQL and `cache` for Redis):
 
-1. **ER diagram** (Mermaid `erDiagram`; for NoSQL, draw the relationships between entities)
-2. **Table (collection, key) definitions**: one table per database table, with column name, type, nullability, default value, constraints, and description; the definition and purpose of each primary key, foreign key, and index
-3. **List of access patterns** (required for NoSQL; for RDB, list the main queries)
-4. **List of personal information**: which columns, how they are protected, how long they are kept
-5. **This change**: what changed relative to the previous version, the migration steps, the rollback method, and the impact on existing data
+1. **`<name>.yaml`: the schema**, in the format of `${CLAUDE_PLUGIN_ROOT}/skills/db-design/schema-format.md` (read it before writing). It holds what the dashboard draws and checks: the tables or collections, every column with its type, nullability, default, constraints and description; primary keys, foreign keys (`ref`) and every index with the query it is `for`; DynamoDB keys, GSIs and item types; Redis key patterns with their TTL; the access patterns; and which columns are personal information (`pii`). The dashboard draws the ER diagram from the foreign keys and relations, so do not draw one by hand.
+2. **`<name>.md`: the notes**, for what a schema cannot say:
+   - the reasons for the main decisions (primary key type, denormalization, single-table or not, caching strategy)
+   - how personal information is protected (encryption, masking, access) and when it is deleted
+   - transactions and concurrency
+   - **This change**: what changed relative to the previous version, the migration steps, the rollback method, and the impact on existing data
 
-````markdown
-```mermaid
-erDiagram
-  EXAMS ||--o{ EXAM_SESSIONS : "has"
-  EXAM_SESSIONS ||--o{ ANSWERS : "contains"
-  EXAMS {
-    uuid id PK
-    string title
-    int duration_minutes
-  }
-```
-````
+The dashboard reports an error in the schema (a typo in a field name, a `ref` to a column that does not exist, an unquoted value with a comma) at the top of the page; open `scrum/tech/db/` in the dashboard after writing and fix any error before requesting approval.
 
 ## Approval
 
-Request approval (type `db-design`; the artifact is the design file; include `--story`). In the summary, make clear: which tables were added or changed, whether existing data is affected, and whether there are changes that cannot be rolled back.
+Request approval (type `db-design`; the artifact is `scrum/tech/db/<name>.yaml`, and its notes are shown with it; include `--story`). In the summary, make clear: which tables were added or changed, whether existing data is affected, and whether there are changes that cannot be rolled back.
 
 Changes that delete data or cannot be rolled back must be explained to the user specifically.
 
-Write the migration scripts and the code only after approval. If the design turns out to need adjusting during implementation, update the design file first and then change the code, keeping them consistent (an item of the Definition of Done).
+Write the migration scripts and the code only after approval. If the design turns out to need adjusting during implementation, update the design files first and then change the code, keeping them consistent (an item of the Definition of Done).

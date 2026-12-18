@@ -2,6 +2,7 @@ import { Cloud, Database, FileCode2, GitPullRequest, Network, ScrollText } from 
 import { useNavigate, useParams } from 'react-router-dom';
 import { FileView } from '@/components/Artifact';
 import { Empty, PageHeader } from '@/components/bits';
+import { DbPage } from '@/components/db/DbPage';
 import { DocList } from '@/components/DocList';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,7 +23,6 @@ export function Tech() {
   const current = (TABS as readonly string[]).includes(tab ?? '') ? tab! : 'architecture';
   const architecture = useFiles('scrum/tech/architecture/', '.md');
   const adrs = useFiles('scrum/tech/adr/', '.md');
-  const db = useFiles('scrum/tech/db/', ['.md', '.html']);
   const product = useFiles('scrum/product/', '.md');
   const envs = s.environments?.environments ?? [];
   // architecture.md comes first.
@@ -52,7 +52,7 @@ export function Tech() {
           <FileView id="tech-api" path="scrum/tech/api/openapi.yaml" docsBase="/tech/api" emptyTitle={t('tech.apiEmptyTitle')} emptyHint={t('tech.apiEmptyHint')} />
         </TabsContent>
         <TabsContent value="db">
-          <DocList id="tech-db" files={db} label={(f) => stripExt(f.path)} empty={<Empty id="tech-db-empty" icon={Database} title={t('tech.dbEmptyTitle')} hint={t('tech.dbEmptyHint')} />} />
+          <DbPage />
         </TabsContent>
         <TabsContent value="cicd">
           <Card id="tech-cicd-card"><CardContent className="pt-4"><FileView id="tech-cicd" path="scrum/tech/cicd.md" emptyTitle={t('tech.cicdEmptyTitle')} emptyHint={t('tech.cicdEmptyHint')} /></CardContent></Card>

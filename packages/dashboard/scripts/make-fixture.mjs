@@ -109,6 +109,81 @@ const ARCHITECTURE_MD = [
   '',
 ].join('\n');
 
+// ---- Database designs ----
+// scrum/tech/db/<name>.yaml: a DynamoDB single-table design and a Redis cache, as written by the db-design skill.
+const DB_EXAM = `name: Exam data
+engine: dynamodb
+description: Exams, questions and submissions in one table (ADR-0002), on-demand capacity, point-in-time recovery on.
+tables:
+  - name: exam
+    description: Single-table design. Everything about one exam shares the partition key EXAM#<examId>.
+    key: { pk: PK, sk: SK }
+    ttl: expiresAt
+    columns:
+      - { name: PK, type: S, description: "EXAM#<examId>" }
+      - { name: SK, type: S, description: "META, Q#<order> or SUB#<examineeId>" }
+      - { name: GSI1PK, type: S, description: Set on submissions only }
+      - { name: GSI1SK, type: S }
+      - { name: title, type: S }
+      - { name: minutes, type: N, check: 1 to 600 }
+      - { name: teacherId, type: S }
+      - { name: text, type: S, description: Question text (Markdown) }
+      - { name: choices, type: L, description: "List of { id, text }" }
+      - { name: answer, type: S, description: Id of the correct choice; never sent to examinees }
+      - { name: email, type: S, pii: "Examinee's address; deleted with the exam" }
+      - { name: answers, type: M, description: Question id to choice id }
+      - { name: score, type: N }
+      - { name: submittedAt, type: S, description: "ISO 8601, UTC" }
+      - { name: expiresAt, type: N, description: "Epoch seconds; one year after the exam closes" }
+    indexes:
+      - { name: GSI1, pk: GSI1PK, sk: GSI1SK, projection: ALL, for: "An examinee's submissions, newest first" }
+    entities:
+      - { name: Exam, pk: "EXAM#<examId>", sk: META, attributes: [title, minutes, teacherId] }
+      - { name: Question, pk: "EXAM#<examId>", sk: "Q#<order>", attributes: [text, choices, answer] }
+      - { name: Submission, pk: "EXAM#<examId>", sk: "SUB#<examineeId>", gsi1pk: "EXAMINEE#<examineeId>", gsi1sk: "<submittedAt>", attributes: [email, answers, score, submittedAt, expiresAt] }
+relations:
+  - { from: Exam, to: Question, type: one-to-many, label: contains }
+  - { from: Exam, to: Submission, type: one-to-many, label: receives }
+accessPatterns:
+  - { name: Open an exam with its questions, table: exam, condition: "PK = EXAM#<examId>", frequency: ~300/s at exam start }
+  - { name: Submit answers, table: exam, condition: "PutItem PK = EXAM#<examId>, SK = SUB#<examineeId>, if not exists", frequency: ~300/s at exam end }
+  - { name: Scores of an exam, table: exam, condition: "PK = EXAM#<examId> and begins_with(SK, SUB#)", frequency: a few per minute }
+  - { name: An examinee's history, table: exam, index: GSI1, condition: "GSI1PK = EXAMINEE#<examineeId>, newest first", frequency: ~10/min }
+`;
+const DB_EXAM_NOTES = `# Exam data: design notes
+
+## Why a single table
+
+An exam, its questions and its submissions are read together when an exam starts and when it is graded, so they share one partition: one Query returns everything.
+
+## This change (US-002)
+
+- Added the Question item type and its access pattern.
+- No existing data is affected; no migration is needed.
+`;
+const DB_CACHE = `name: Session cache
+engine: redis
+description: ElastiCache for Redis. Losing it only costs examinees their unsaved answers, which the client keeps too.
+keys:
+  - pattern: "exam:session:<sessionId>"
+    type: hash
+    ttl: 3h
+    purpose: Answers in progress, so that a reload does not lose them
+    fields: [examId, examineeId, answers, updatedAt]
+    pii: true
+  - pattern: "exam:<examId>:questions"
+    type: json
+    ttl: "10m (+ up to 60s random)"
+    purpose: Questions of an exam, so that 300 examinees starting together do not hit DynamoDB 300 times
+  - pattern: "ratelimit:<examineeId>"
+    type: string
+    ttl: 1m
+    purpose: Submission rate limit
+accessPatterns:
+  - { name: Save answers in progress, table: "exam:session:<sessionId>", condition: HSET answers, frequency: every 10 s per examinee }
+  - { name: Load the questions, table: "exam:<examId>:questions", condition: "GET, else read DynamoDB and SET", frequency: ~300/s at exam start }
+`;
+
 // ---- Non-ASCII samples ----
 // Japanese Story: "Export scores to Excel" / "As a teacher, I want to export the scores to Excel."
 const JA_STORY_TITLE = '\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8';
@@ -400,7 +475,9 @@ components:
         minutes:
           type: integer
 `);
-  write('tech/db/exam.md', `# Exam data\n\n\`\`\`mermaid\nerDiagram\n  EXAM ||--o{ QUESTION : contains\n  EXAM ||--o{ SUBMISSION : receives\n  EXAM {\n    string id PK\n    string title\n    int minutes\n  }\n  QUESTION {\n    string id PK\n    string examId FK\n    string text\n  }\n  SUBMISSION {\n    string id PK\n    string examId FK\n    int score\n  }\n\`\`\`\n\n## Tables\n\n| Table | PK | SK | Description |\n| --- | --- | --- | --- |\n| exam | EXAM#id | META | Exam |\n| exam | EXAM#id | Q#id | Question |\n`);
+  write('tech/db/exam.yaml', DB_EXAM);
+  write('tech/db/exam.md', DB_EXAM_NOTES);
+  write('tech/db/cache.yaml', DB_CACHE);
   write('tech/cicd.md', `# CI/CD\n\n\`\`\`mermaid\nflowchart LR\n  PR --> Lint --> Test --> Build --> DeployDev[Deploy to dev]\n  main --> DeployProd[Deploy to prod]\n\`\`\`\n\n## Secret management\n\n- GitHub Actions gets temporary AWS credentials through OIDC; no long-lived keys are stored.\n- Application secrets live in SSM Parameter Store.\n`);
   scrum('env', 'add', '--name', 'dev', '--kind', 'dev', '--provider', 'aws', '--account-id', '111111111111', '--region', 'ap-northeast-1', '--profile', 'exam-dev');
   scrum('env', 'add', '--name', 'staging', '--kind', 'staging', '--provider', 'aws', '--account-id', '222222222222', '--region', 'ap-northeast-1', '--profile', 'exam-stg');
@@ -486,6 +563,8 @@ components:
     '--artifact', 'scrum/design/mockups/US-004/exam.html', '--story', 'US-004');
   pending.adr = json('approval', 'request', '--type', 'adr', '--title', 'ADR-0002 Use DynamoDB as the database', '--summary', 'Writes are concentrated during exams and the access patterns are simple, so a single-table DynamoDB design is recommended.',
     '--artifact', 'scrum/tech/adr/ADR-0002-database.md');
+  pending.db = json('approval', 'request', '--type', 'db-design', '--title', 'Exam data: add the Question item type', '--summary', 'Adds the Question item type to the exam table. Existing items are not changed and no migration is needed.',
+    '--artifact', 'scrum/tech/db/exam.yaml', '--story', 'US-002');
   pending.story = json('approval', 'request', '--type', 'story', '--title', 'US-006 refined Story and Gherkin', '--artifact', 'scrum/backlog/stories/US-006.md', '--artifact', 'scrum/backlog/features/US-006.feature', '--artifact', 'scrum/tech/api/openapi.yaml', '--story', 'US-006');
   const plan = path.join(root, 'infra', 'tfplan');
   fs.mkdirSync(path.dirname(plan), { recursive: true });

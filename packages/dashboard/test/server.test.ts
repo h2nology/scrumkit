@@ -61,13 +61,13 @@ describe('snapshot', () => {
     expect(s.status.projectName).toBe('Online Exam System');
     expect(s.status.phase).toBe('sprint');
     expect(s.status.sprint.number).toBe(2);
-    expect(s.status.next.waiting.length).toBe(6);
+    expect(s.status.next.waiting.length).toBe(7);
     expect(s.backlog).toHaveLength(8);
     expect(s.sprints).toHaveLength(2);
     expect(s.sprints[0].report.tests.lineCoverage).toBe(88.4);
     expect(s.sprints[0].acceptance.stories).toHaveLength(3);
-    expect(s.approvals).toHaveLength(8);
-    expect(s.approvals.filter((a: { status: string }) => a.status === 'pending')).toHaveLength(6);
+    expect(s.approvals).toHaveLength(9);
+    expect(s.approvals.filter((a: { status: string }) => a.status === 'pending')).toHaveLength(7);
     expect(s.storyMap.activities).toHaveLength(3);
     expect(s.constitution.rules).toHaveLength(2);
     expect(s.environments.environments).toHaveLength(2);
@@ -99,7 +99,7 @@ describe('snapshot', () => {
       const s = await (await fetch(base + '/api/snapshot')).json();
       expect(s.sprints[0].report).toBeNull();
       expect(s.backlog).toHaveLength(8);
-      expect(s.approvals).toHaveLength(8);
+      expect(s.approvals).toHaveLength(9);
       const files = s.problems.map((p: { file: string }) => p.file);
       expect(files).toContain('scrum/sprints/sprint-01/report.json');
       expect(files).toContain('scrum/approvals/APR-9999.json');

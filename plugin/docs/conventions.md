@@ -24,7 +24,7 @@ scrum/
 │   ├── adr/ADR-0001-<slug>.md  # technical decisions
 │   ├── architecture/           # architecture.md (Mermaid and ```cloud diagrams)
 │   ├── api/openapi.yaml        # API definition (OpenAPI 3.1)
-│   ├── db/                     # DB design: <name>.md (Mermaid erDiagram + table definitions)
+│   ├── db/                     # DB design: <name>.yaml (schema, skills/db-design/schema-format.md) + <name>.md (notes)
 │   ├── cicd.md                 # CI/CD design and secret management
 │   └── environments.json       # cloud account ID, region, profile per environment (no secrets) ← change via CLI
 ├── design/

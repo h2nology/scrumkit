@@ -297,8 +297,15 @@ export const zhCN: Messages = {
     mapEmptyTitle: '还没有 Story Map',
     mapEmptyHint: 'agent 在「确定产品目标」的步骤里会写出 scrum/product/story-map.json。',
     mvpLine: 'MVP 线',
-    mvpHint: '线以上是 MVP，线以下是之后的版本',
+    mvpHint: '每一行从左到右读：谁、在做什么、哪一步、对应的 Story。MVP 线左边的 Story 属于 MVP。',
+    colPersona: '角色',
+    colActivity: '活动',
+    colStep: '步骤',
+    colMvp: 'MVP',
+    colLater: '之后的版本',
     unmapped: '没有放进 Story Map 的 Story（{count}）',
+    sharedActivities: '所有角色共用',
+    noActivities: '这个角色还没有活动',
   },
 
   design: {

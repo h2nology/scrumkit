@@ -302,8 +302,15 @@ export const en = {
     mapEmptyTitle: 'No Story Map yet',
     mapEmptyHint: 'The agent writes scrum/product/story-map.json during the "Define the Product Goal" step.',
     mvpLine: 'MVP line',
-    mvpHint: 'Above the line is the MVP. Below it are later releases.',
+    mvpHint: 'Read each row from left to right: who does it, what they are doing, the step, and the Stories for it. Stories to the left of the MVP line are in the MVP.',
+    colPersona: 'Persona',
+    colActivity: 'Activity',
+    colStep: 'Step',
+    colMvp: 'MVP',
+    colLater: 'Later releases',
     unmapped: 'Stories not on the Story Map ({count})',
+    sharedActivities: 'Shared by all personas',
+    noActivities: 'No activities for this persona yet',
   },
 
   design: {

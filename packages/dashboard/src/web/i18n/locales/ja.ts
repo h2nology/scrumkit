@@ -299,8 +299,15 @@ export const ja: Messages = {
     mapEmptyTitle: 'Story Map はまだありません',
     mapEmptyHint: 'エージェントが「Product Goal の決定」のステップで scrum/product/story-map.json を作成します。',
     mvpLine: 'MVP ライン',
-    mvpHint: 'ラインより上が MVP、下が以降のリリースです',
+    mvpHint: '各行は左から、誰が、何をしていて、どのステップで、どの Story か、の順です。MVP ラインより左の Story が MVP です。',
+    colPersona: 'ペルソナ',
+    colActivity: 'アクティビティ',
+    colStep: 'ステップ',
+    colMvp: 'MVP',
+    colLater: '以降のリリース',
     unmapped: 'Story Map に載っていない Story（{count}）',
+    sharedActivities: 'すべてのペルソナに共通',
+    noActivities: 'このペルソナのアクティビティはまだありません',
   },
 
   design: {

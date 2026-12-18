@@ -93,6 +93,8 @@ export interface Sprint {
   plannedPoints?: number | null;
   velocity?: number | null;
   goalAchieved?: boolean | null;
+  /** The date the Sprint is planned to end (YYYY-MM-DD), decided in Sprint Planning. */
+  deadline?: string | null;
   startedAt?: string;
   endedAt?: string | null;
   dir: string;

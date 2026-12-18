@@ -1,4 +1,4 @@
-import { AlertTriangle, BarChart3, BookOpenCheck, ChevronRight, Cpu, Inbox, KanbanSquare, Languages, LayoutDashboard, ListOrdered, Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, BookOpenCheck, ChevronRight, Cpu, Inbox, KanbanSquare, Languages, LayoutDashboard, ListOrdered, Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
 import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -14,16 +14,17 @@ const NAV: { key: string; to: string; label: MessageKey; icon: LucideIcon; end?:
   { key: 'overview', to: '/', label: 'nav.overview', icon: LayoutDashboard, end: true },
   { key: 'approvals', to: '/approvals', label: 'nav.approvals', icon: Inbox },
   { key: 'backlog', to: '/backlog', label: 'nav.backlog', icon: ListOrdered },
-  { key: 'sprint', to: '/sprint', label: 'nav.sprint', icon: KanbanSquare },
   { key: 'tech', to: '/tech', label: 'nav.tech', icon: Cpu },
   { key: 'design', to: '/design', label: 'nav.design', icon: Palette },
   { key: 'governance', to: '/governance', label: 'nav.governance', icon: BookOpenCheck },
   { key: 'reports', to: '/reports', label: 'nav.reports', icon: BarChart3 },
+  { key: 'activity', to: '/activity', label: 'nav.activity', icon: Activity },
 ];
 
-/** The nav entry a path belongs to. Story pages belong to the Product Backlog. */
+/** The nav entry a path belongs to. Story pages belong to the Product Backlog, and a Sprint is shown on the Overview. */
 function navFor(pathname: string) {
   if (pathname.startsWith('/stories')) return NAV[2];
+  if (pathname.startsWith('/sprint')) return NAV[0];
   return NAV.find((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/'))) ?? NAV[0];
 }
 
@@ -129,7 +130,7 @@ export function Layout() {
                 className={({ isActive }) =>
                   cn(
                     'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors duration-150',
-                    isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                    isActive || navFor(location.pathname) === n ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
                   )
                 }
               >

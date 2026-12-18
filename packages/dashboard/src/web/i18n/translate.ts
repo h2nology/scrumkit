@@ -33,6 +33,8 @@ export interface Translator {
   template(key: MessageKey, count?: number): string;
   /** Time of day for today, otherwise date and time. */
   time(ts?: string | null): string;
+  /** The calendar date, with the year. A date without a time (YYYY-MM-DD) is that day in local time. */
+  date(ts?: string | null): string;
   /** "5 minutes ago" */
   ago(ts?: string | null, now?: number): string;
   /** A number in the locale's format, or an em dash when there is no value. */
@@ -45,6 +47,7 @@ export function createTranslator(locale: Locale): Translator {
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'always', style: 'short' });
   const timeOnly = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const dateTime = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const dateOnly = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' });
   const numbers = new Map<number, Intl.NumberFormat>();
 
   const pick = (value: unknown, count?: number): string | undefined => {
@@ -69,6 +72,12 @@ export function createTranslator(locale: Locale): Translator {
       const d = new Date(ts);
       if (Number.isNaN(d.getTime())) return '';
       return (d.toDateString() === new Date().toDateString() ? timeOnly : dateTime).format(d);
+    },
+    date(ts) {
+      if (!ts) return '';
+      const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ts);
+      const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(ts);
+      return Number.isNaN(d.getTime()) ? '' : dateOnly.format(d);
     },
     ago(ts, now = Date.now()) {
       if (!ts) return '';

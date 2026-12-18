@@ -145,6 +145,7 @@ Scenario: 时间到自动交卷
 
 - 从Backlog Refinement的结果里，确定这次Sprint要实现的功能（只能选满足 Definition of Ready 的Story）
 - 确定Sprint Goal
+- 确定Sprint的截止日期
 - 为这个Sprint开一个branch
 
 #### 2. 功能实现
@@ -260,7 +261,7 @@ scrum/
 | --- | --- |
 | Sprint 0 | 初版Product Backlog，非功能性需求，每一份ADR，架构图，UI主题的选择，宪法，Definition of Ready / Done |
 | Backlog Refinement | 细化后的Story和Gherkin |
-| Sprint Planning | Sprint Goal和选入的Story |
+| Sprint Planning | Sprint Goal、截止日期和选入的Story |
 | 功能实现 | mockup |
 | 云资源变更 | 见"云资源的安全闸" |
 | 验收 | Sprint报告，合并到主分支 |
@@ -298,7 +299,7 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 - product-goal: 通过角色、核心场景、Story Mapping做出初版Product Backlog，并确定平台目标和多语言
 - nfr: 确定非功能性需求
 - refinement: 把Backlog条目细化为满足Definition of Ready的Story，并写出Gherkin
-- sprint-planning: 确定Sprint Goal和选入的Story，开branch
+- sprint-planning: 确定Sprint Goal、截止日期和选入的Story，开branch
 - implement: 按Story推进 mockup → 设计 → IaC → TDD开发 → 代码审查 → UI审查
 - acceptance: 执行E2E测试，检查Definition of Done，生成Sprint报告
 - retrospective: 做回顾，并提出对宪法、Definition of Ready / Done、CLAUDE.md的修改

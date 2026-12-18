@@ -14,7 +14,7 @@ npx @scrum/dashboard stop
 
 The page is available in Simplified Chinese, Japanese and English. Switch with the language menu next to the theme toggle. Without a saved choice, the language comes from `language` in the project's `scrum/config.json` (`zh*` → Simplified Chinese, `ja*` → Japanese, anything else → English), then from the browser, then English. The CLI is English only.
 
-Text derived from `scrum/` state (phases, steps, statuses, the "next step" hint, known activity-feed events) is localized in the page. Content written by the agent or the user (Stories, ADRs, mockups, approval titles, free-text events) and error messages from the plugin library are shown as written.
+Text derived from `scrum/` state (phases, steps, statuses, known activity-feed events) is localized in the page. Content written by the agent or the user (Stories, ADRs, mockups, approval titles, free-text events) and error messages from the plugin library are shown as written.
 
 ## Element ids
 
@@ -22,9 +22,9 @@ Elements of the page carry stable `id` attributes, so that one element can be na
 
 An id is lowercase kebab-case: `<area>-<element>[-<entity id>][-<part>]`.
 
-- **area** is the page or region: `layout`, `nav`, `overview`, `approvals` (the list page), `approval` (one approval request), `backlog`, `story-map`, `sprint`, `story`, `tech`, `design`, `governance`, `reports`.
+- **area** is the page or region: `layout`, `nav`, `overview`, `approvals` (the list page), `approval` (one approval request), `backlog`, `story-map`, `sprint` (the board of a Sprint, shown on the Overview), `story`, `tech`, `design`, `governance`, `reports`, `activity`.
 - **element** says what it is: `page`, `header` (with `-title`, `-description`, `-actions`), `card`, `list`, `item`, `link`, `tab`, `panel`, `empty`, …
-- **entity id** is the natural key of a repeated item, written as it is in the data (so it can contain uppercase letters or `_`): `backlog-item-US-001`, `sprint-column-in_progress`, `sprint-card-US-004`, `approvals-item-APR-0003`, `approval-card-APR-0003`, `approval-option-APR-0003-calm`, `approval-approve-APR-0003`, `approval-reject-APR-0003`, `nav-link-backlog`, `overview-sprint0-step-nfr`, `governance-rule-R-001`, `reports-sprint-2-coverage`, `tech-adr-ADR-0001-frontend-framework-md`, `design-mockup-US-003-exam-html`. Files are named by their path below the directory that is listed, extension included.
+- **entity id** is the natural key of a repeated item, written as it is in the data (so it can contain uppercase letters or `_`): `backlog-item-US-001`, `sprint-column-in_progress`, `sprint-card-US-004`, `sprint-card-step-US-004-tdd`, `approvals-item-APR-0003`, `approval-card-APR-0003`, `approval-option-APR-0003-calm`, `approval-approve-APR-0003`, `approval-reject-APR-0003`, `nav-link-backlog`, `overview-sprint0-step-nfr`, `governance-rule-R-001`, `reports-sprint-2-coverage`, `tech-adr-ADR-0001-frontend-framework-md`, `design-mockup-US-003-exam-html`. Files are named by their path below the directory that is listed, extension included.
 - **part** names something inside that item: `approval-cloud-APR-0008-command`, `reports-sprint-1-coverage-value`.
 
 Some patterns repeat everywhere:
@@ -37,7 +37,7 @@ Some patterns repeat everywhere:
 | OpenAPI operation | `<openapi id>-op-<operationId>`, or `-op-<method>-<path>` without an operationId; `-toggle` and `-details` inside it |
 | Stat tile | `<id>`, `<id>-label`, `<id>-value`, `<id>-sub` |
 | Empty state | `<id>`, `<id>-title`, `<id>-hint` |
-| Activity feed | `overview-activity-feed-event-<n>`, where n is the position of the event in the log (0 is the oldest) |
+| Activity feed | `activity-feed-event-<n>`, where n is the position of the event in the log (0 is the oldest) |
 | High-risk confirmation | `approval-confirm-dialog-<id>`, `-title-`, `-ack-` (checkbox), `-env-` (input), `-cancel-`, `-approve-`, `-close-` |
 
 Rules for new code:

@@ -1,6 +1,6 @@
 ---
 name: sprint-planning
-description: Sprint Planning - decide which of the ready Stories to implement in this Sprint, set the Sprint Goal, and create a branch for the Sprint. Use when there are Stories that satisfy the Definition of Ready and a new Sprint is to be started.
+description: Sprint Planning - decide which of the ready Stories to implement in this Sprint, set the Sprint Goal and the deadline, and create a branch for the Sprint. Use when there are Stories that satisfy the Definition of Ready and a new Sprint is to be started.
 ---
 
 # Sprint Planning
@@ -38,29 +38,37 @@ Look at what the first few Stories at the top of the Backlog can achieve togethe
 - **Dependencies**: the Stories that are depended on must already be complete, or be pulled in and placed earlier.
 - **Order**: do the high-risk ones and the ones other Stories depend on first.
 
-Tell the user the proposed plan: the Sprint Goal, the Stories pulled in and their order, the total points compared with the Velocity, and the reasons for the ones not pulled in.
+## 4. Set the deadline
 
-## 4. Approval
+Every Sprint has a deadline: the date by which the Sprint Goal is to be achieved and the Sprint ends. It is fixed in planning and is not moved while the Sprint is running.
+
+- Ask the user for the date. When they have no preference, propose one: the same length as the previous Sprint (from its `startedAt` to its `deadline`), or one to two weeks for the first Sprint.
+- Check that the Stories selected in step 3 fit before that date. When they do not, select fewer Stories; do not move the deadline to make room.
+- The date is written as `YYYY-MM-DD` and cannot be in the past.
+
+Tell the user the proposed plan: the Sprint Goal, the deadline, the Stories pulled in and their order, the total points compared with the Velocity, and the reasons for the ones not pulled in.
+
+## 5. Approval
 
 After the user has agreed to the plan, create the Sprint (the order of `--stories` is the implementation order):
 
 ```bash
-scrum sprint create --goal "An examinee can take a multiple-choice exam in full" --stories US-003,US-001,US-004
+scrum sprint create --goal "An examinee can take a multiple-choice exam in full" --stories US-003,US-001,US-004 --deadline 2027-01-15
 ```
 
-This command checks that: the Stories are all `ready`, the dependency order is correct, and there is no other Sprint in progress.
+This command checks that: the Stories are all `ready`, the dependency order is correct, the deadline is a date that is not in the past, and there is no other Sprint in progress.
 
-Then request approval (type `sprint-plan`, the artifact is `scrum/sprints/sprint-NN/sprint.json`; in the summary, write the Sprint Goal, the list of Stories, the total points, and the Velocity reference value).
+Then request approval (type `sprint-plan`, the artifact is `scrum/sprints/sprint-NN/sprint.json`; in the summary, write the Sprint Goal, the deadline, the list of Stories, the total points, and the Velocity reference value).
 
 - When the user has already explicitly agreed to the same content in the conversation, you can record their agreement directly with `scrum approval decide`.
 - When rejected: cancel this Sprint with `scrum sprint abort` (the Stories go back to `ready`), adjust according to the reason, and create it again.
 
-## 5. Start
+## 6. Start
 
 1. Use the git skill to create this Sprint's branch from the main branch (the name is the `branch` in `scrum sprint show`). When the main branch has a remote, fetch the latest first.
 2. Commit (`chore(planning): Sprint 1 plan`).
 3. `scrum sprint step implement`.
-4. Tell the user that the Sprint has started: the Sprint Goal, the Stories to do, and which one comes first. The next step is implementation (`/scrum:next`).
+4. Tell the user that the Sprint has started: the Sprint Goal, the deadline, the Stories to do, and which one comes first. The next step is implementation (`/scrum:next`).
 
 ## While the Sprint is in progress
 

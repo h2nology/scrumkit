@@ -11,6 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+// Sprints of the fixture end two weeks after the fixture is made.
+const DEADLINE = new Date(Date.now() + 14 * 86400000).toLocaleDateString('sv');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.resolve(here, '..', '..', '..', 'plugin', 'scripts', 'cli.mjs');
 
@@ -284,7 +286,7 @@ components:
   scrum('approval', 'decide', a2.id, 'rejected', '--comment', 'Please add a comparison with Vue');
 
   // ---- Sprint 1 (closed) ----
-  scrum('sprint', 'create', '--goal', 'A teacher can create an exam with single-choice questions', '--stories', 'US-001,US-002,US-003');
+  scrum('sprint', 'create', '--goal', 'A teacher can create an exam with single-choice questions', '--stories', 'US-001,US-002,US-003', '--deadline', DEADLINE);
   scrum('sprint', 'step', 'implement');
   for (const id of ['US-001', 'US-002']) {
     scrum('story', 'start', id);
@@ -322,7 +324,7 @@ components:
   scrum('sprint', 'close', '--goal-achieved', 'true');
 
   // ---- Sprint 2 (in progress) ----
-  scrum('sprint', 'create', '--goal', 'A student can finish an exam within the time limit and see the score', '--stories', 'US-003,US-004,US-005');
+  scrum('sprint', 'create', '--goal', 'A student can finish an exam within the time limit and see the score', '--stories', 'US-003,US-004,US-005', '--deadline', DEADLINE);
   scrum('sprint', 'step', 'implement');
   scrum('story', 'start', 'US-003');
   scrum('story', 'step', 'US-003', 'tdd');

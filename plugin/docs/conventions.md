@@ -37,7 +37,7 @@ scrum/
 │   ├── definition-of-ready.md
 │   └── definition-of-done.md
 ├── sprints/sprint-01/
-│   ├── sprint.json             # Sprint Goal, Stories pulled in, status                 ← change via CLI
+│   ├── sprint.json             # Sprint Goal, deadline, Stories pulled in, status                 ← change via CLI
 │   ├── code-review.md
 │   ├── ui-review.md
 │   ├── acceptance.json         # acceptance results (schema: acceptance)

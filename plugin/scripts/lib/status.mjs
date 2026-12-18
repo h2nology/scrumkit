@@ -100,6 +100,7 @@ export function buildStatus(root) {
       goal: current.goal,
       status: current.status,
       branch: current.branch,
+      deadline: current.deadline ?? null,
       step: state.sprintStep,
       story: state.story,
       storyStep: state.storyStep,
@@ -132,6 +133,7 @@ export function formatStatus(s) {
   if (s.sprint) {
     lines.push('', `Sprint ${s.sprint.number} (${s.sprint.status})  branch: ${s.sprint.branch}`);
     lines.push(`  Sprint Goal: ${s.sprint.goal}`);
+    if (s.sprint.deadline) lines.push(`  Deadline: ${s.sprint.deadline}`);
     for (const st of s.sprint.stories) {
       lines.push(`  ${st.status === 'done' ? '[x]' : st.status === 'in_progress' ? '[~]' : '[ ]'} ${st.id} ${st.title}${st.points != null ? ` [${st.points} pt]` : ''}${st.step ? ` - ${st.step}` : ''}`);
     }

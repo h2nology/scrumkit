@@ -29,9 +29,24 @@ export function velocityHistory(root) {
     .map((s) => ({ sprint: s.number, velocity: s.velocity ?? 0 }));
 }
 
-export function createSprint(root, { goal, stories, branch = null }) {
+/** Today as YYYY-MM-DD in local time. */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function checkDeadline(deadline) {
+  if (typeof deadline !== 'string' || !deadline) throw new ScrumError('sprint create requires --deadline (the date the Sprint is planned to end, YYYY-MM-DD)');
+  const [y, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(deadline)?.slice(1).map(Number) ?? [];
+  const date = new Date(y, m - 1, d);
+  if (!y || date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) throw new ScrumError(`--deadline must be a date written as YYYY-MM-DD: ${deadline}`);
+  if (deadline < today()) throw new ScrumError(`--deadline ${deadline} is in the past`);
+}
+
+export function createSprint(root, { goal, stories, deadline, branch = null }) {
   if (!goal) throw new ScrumError('sprint create requires --goal');
   if (!stories?.length) throw new ScrumError('sprint create requires --stories');
+  checkDeadline(deadline);
   const open = listSprints(root).find((s) => !['done', 'aborted'].includes(s.status));
   if (open) throw new ScrumError(`Sprint ${open.number} has not ended yet; a new Sprint cannot start`);
 
@@ -64,6 +79,7 @@ export function createSprint(root, { goal, stories, branch = null }) {
     plannedPoints,
     velocity: null,
     goalAchieved: null,
+    deadline,
     startedAt: now(),
     endedAt: null,
   };

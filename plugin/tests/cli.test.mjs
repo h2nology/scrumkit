@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { BIN, readyStory, scrum, tmpProject } from './helpers.mjs';
 
+// A deadline that is never in the past.
+const DEADLINE = '2999-12-31';
+
 test('bin/scrum can be executed directly', () => {
   const r = spawnSync(BIN, ['help'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
@@ -76,20 +79,33 @@ test('only ready Stories can be pulled into a Sprint; dependencies must be done 
   const b = readyStory(dir, 'B', 5);
   const draft = scrum(dir, ['backlog', 'add', '--title', 'C']).json().id;
   scrum(dir, ['backlog', 'update', b, `dependsOn=${a}`]);
-  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', draft]).stderr, /only Stories that meet the Definition of Ready/);
-  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${b},${a}`]).stderr, /depends on/);
-  const s = scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`]).json();
+  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', draft, '--deadline', DEADLINE]).stderr, /only Stories that meet the Definition of Ready/);
+  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${b},${a}`, '--deadline', DEADLINE]).stderr, /depends on/);
+  const s = scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`, '--deadline', DEADLINE]).json();
   assert.equal(s.number, 1);
   assert.equal(s.plannedPoints, 8);
   assert.equal(s.branch, 'sprint/01');
-  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g2', '--stories', a]).stderr, /has not ended yet/);
+  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g2', '--stories', a, '--deadline', DEADLINE]).stderr, /has not ended yet/);
+});
+
+test('a Sprint is created with a deadline that is a real date and not in the past', () => {
+  const dir = tmpProject();
+  const a = readyStory(dir, 'A', 3);
+  const create = (...deadline) => scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a, ...deadline]);
+  assert.match(create().stderr, /requires --deadline/);
+  assert.match(create('--deadline', 'next friday').stderr, /YYYY-MM-DD/);
+  assert.match(create('--deadline', '2999-02-30').stderr, /YYYY-MM-DD/);
+  assert.match(create('--deadline', '2001-01-01').stderr, /in the past/);
+  assert.equal(create('--deadline', DEADLINE).json().deadline, DEADLINE);
+  assert.equal(scrum(dir, ['status', '--json']).json().sprint.deadline, DEADLINE);
+  assert.match(scrum(dir, ['status']).stdout, /Deadline: 2999-12-31/);
 });
 
 test('closing a Sprint: done Stories count toward Velocity, unfinished ones return to the Backlog', () => {
   const dir = tmpProject();
   const a = readyStory(dir, 'A', 3);
   const b = readyStory(dir, 'B', 5);
-  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`]);
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`, '--deadline', DEADLINE]);
   scrum(dir, ['story', 'start', a]);
   scrum(dir, ['story', 'step', a, 'tdd']);
   assert.equal(scrum(dir, ['state', 'get']).json().storyStep, 'tdd');
@@ -108,7 +124,7 @@ test('closing a Sprint: done Stories count toward Velocity, unfinished ones retu
 test('reopen sends a Story back to implementation when acceptance fails', () => {
   const dir = tmpProject();
   const a = readyStory(dir, 'A');
-  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a]);
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a, '--deadline', DEADLINE]);
   scrum(dir, ['story', 'start', a]);
   scrum(dir, ['sprint', 'step', 'acceptance']);
   scrum(dir, ['story', 'reopen', a]);
@@ -148,7 +164,7 @@ test('a ready Story can be added to a running Sprint', () => {
   const a = readyStory(dir, 'A', 3);
   const b = readyStory(dir, 'B', 2);
   const draft = scrum(dir, ['backlog', 'add', '--title', 'C']).json().id;
-  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a]);
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a, '--deadline', DEADLINE]);
   assert.equal(scrum(dir, ['sprint', 'add', draft]).code, 1);
   const s = scrum(dir, ['sprint', 'add', b]).json();
   assert.deepEqual([s.stories, s.plannedPoints], [[a, b], 5]);

@@ -63,6 +63,14 @@
         "null"
       ]
     },
+    "deadline": {
+      "description": "The date the Sprint is planned to end (YYYY-MM-DD), decided in Sprint Planning",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
     "startedAt": {
       "type": [
         "string",

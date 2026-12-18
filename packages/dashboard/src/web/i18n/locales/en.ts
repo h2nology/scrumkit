@@ -286,21 +286,6 @@ export const en = {
     aria: 'Mermaid diagram',
   },
 
-  openapi: {
-    required: 'Required',
-    deprecated: 'Deprecated',
-    parameters: 'Parameters',
-    request: 'Request',
-    responses: 'Responses',
-    notDefined: 'Not defined',
-    notOpenApi: 'This file is not an OpenAPI document',
-    yamlError: 'The YAML could not be parsed: {message}',
-    untagged: 'Untagged',
-    noPathsTitle: 'No endpoints defined yet',
-    noPathsHint: 'paths in openapi.yaml is empty',
-    schemas: 'Schemas',
-  },
-
   backlog: {
     description: p('{count} Stories in total, {points} points still open', '{count} Story in total, {points} points still open'),
     tabList: 'Priority list',

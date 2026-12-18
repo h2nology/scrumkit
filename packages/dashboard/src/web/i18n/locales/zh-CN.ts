@@ -281,21 +281,6 @@ export const zhCN: Messages = {
     aria: 'Mermaid 图',
   },
 
-  openapi: {
-    required: '必填',
-    deprecated: '已废弃',
-    parameters: '参数',
-    request: '请求',
-    responses: '响应',
-    notDefined: '没有定义',
-    notOpenApi: '文件内容不是 OpenAPI 文档',
-    yamlError: 'YAML 解析失败：{message}',
-    untagged: '未分组',
-    noPathsTitle: '还没有定义接口',
-    noPathsHint: 'openapi.yaml 的 paths 是空的',
-    schemas: '数据模型',
-  },
-
   backlog: {
     description: p('共 {count} 个 Story，未完成的合计 {points} 点'),
     tabList: '优先级列表',

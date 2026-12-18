@@ -1,5 +1,5 @@
 import { FileCode2, FileText, Maximize2 } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { fileUrl } from '@/lib/api';
 import { baseName } from '@/lib/format';
@@ -8,9 +8,11 @@ import { cn } from '@/lib/utils';
 import { Empty, ErrorNote, Loading, OpenInNewTab } from './bits';
 import { Gherkin } from './Gherkin';
 import { Markdown } from './Markdown';
-import { OpenApi } from './OpenApi';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
+
+// Redoc is large, so it is loaded only when an OpenAPI document is shown.
+const ApiDocs = lazy(() => import('./ApiDocs'));
 
 const ext = (p: string) => (p.match(/\.[^./]+$/)?.[0] ?? '').toLowerCase();
 
@@ -84,7 +86,7 @@ function prettyJson(text: string) {
  * Shows one file in scrum/, rendered according to its extension. The element that shows the file is
  * `<id>-markdown`, `<id>-gherkin`, `<id>-openapi`, `<id>-code` or `<id>-html`; `<id>-empty` when there is no file.
  */
-export function FileView({ id, path, emptyTitle, emptyHint }: { id: string; path: string; emptyTitle?: string; emptyHint?: string }) {
+export function FileView({ id, path, emptyTitle, emptyHint, docsBase }: { id: string; path: string; emptyTitle?: string; emptyHint?: string; docsBase?: string }) {
   const e = ext(path);
   const isHtml = e === '.html' || e === '.htm';
   const file = useFileText(isHtml ? null : path);
@@ -98,13 +100,17 @@ export function FileView({ id, path, emptyTitle, emptyHint }: { id: string; path
   if (!file.text.trim()) return <Empty id={`${id}-empty`} title={t('artifact.empty')} hint={path} />;
   if (e === '.md' || e === '.markdown') return <Markdown id={`${id}-markdown`} source={file.text} />;
   if (e === '.feature') return <Gherkin id={`${id}-gherkin`} source={file.text} />;
-  if ((e === '.yaml' || e === '.yml') && /^\s*openapi\s*:/m.test(file.text)) return <OpenApi id={`${id}-openapi`} source={file.text} />;
+  if ((e === '.yaml' || e === '.yml') && /^\s*openapi\s*:/m.test(file.text)) return (
+      <Suspense fallback={<Loading id={`${id}-loading`} />}>
+        <ApiDocs id={`${id}-openapi`} source={file.text} basePath={docsBase} />
+      </Suspense>
+    );
   if (e === '.json') return <CodeBlock id={`${id}-code`} source={prettyJson(file.text)} />;
   return <CodeBlock id={`${id}-code`} source={file.text} />;
 }
 
 /** A file with a title bar (used in approvals). */
-export function ArtifactCard({ id, path, defaultOpen = true }: { id: string; path: string; defaultOpen?: boolean }) {
+export function ArtifactCard({ id, path, defaultOpen = true, docsBase }: { id: string; path: string; defaultOpen?: boolean; docsBase?: string }) {
   const [open, setOpen] = useState(defaultOpen);
   const { t } = useI18n();
   const Icon = ['.md', '.feature'].includes(ext(path)) ? FileText : FileCode2;
@@ -125,7 +131,7 @@ export function ArtifactCard({ id, path, defaultOpen = true }: { id: string; pat
       </header>
       {open && (
         <div id={`${id}-body`} className="p-3">
-          <FileView id={`${id}-file`} path={path} />
+          <FileView id={`${id}-file`} path={path} docsBase={docsBase} />
         </div>
       )}
     </section>

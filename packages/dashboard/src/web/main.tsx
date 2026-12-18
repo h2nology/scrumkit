@@ -22,13 +22,13 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<Layout />}>
             <Route index element={<Overview />} />
             <Route path="approvals" element={<Approvals />} />
-            <Route path="approvals/:id" element={<Approvals />} />
+            <Route path="approvals/:id/*" element={<Approvals />} />
             <Route path="backlog" element={<Backlog />} />
             <Route path="sprint" element={<Navigate to="/" replace />} />
             <Route path="sprint/:number" element={<Overview />} />
             <Route path="stories/:id" element={<Story />} />
             <Route path="tech" element={<Tech />} />
-            <Route path="tech/:tab" element={<Tech />} />
+            <Route path="tech/:tab/*" element={<Tech />} />
             <Route path="design" element={<Design />} />
             <Route path="governance" element={<Governance />} />
             <Route path="reports" element={<Reports />} />

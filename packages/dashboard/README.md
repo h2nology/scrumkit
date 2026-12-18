@@ -35,7 +35,7 @@ Some patterns repeat everywhere:
 | A file from `scrum/` | `<id>-markdown`, `<id>-gherkin` (lines: `<id>-gherkin-line-<n>`), `<id>-openapi`, `<id>-code`, `<id>-html` (with `-frame`, `-enlarge`, `-open`, `-dialog`), or `<id>-empty` |
 | Mermaid diagram | `<markdown id>-mermaid-<line of the source it starts on>` |
 | Cloud diagram (```` ```cloud ```` block) | `<markdown id>-cloud-<line>`, with `-title`, `-enlarge`, `-svg`, `-unknown`, `-error`, `-source`, `-dialog`; inside the drawing `<svg id>-node-<node id>` and `<svg id>-group-<group id>` |
-| OpenAPI operation | `<openapi id>-op-<operationId>`, or `-op-<method>-<path>` without an operationId; `-toggle` and `-details` inside it |
+| OpenAPI document | `<id>-openapi`, rendered by Redoc; its operation, tag and schema pages are URLs under the page's path (for example `/tech/api/exams/paths/~1exams/get`) |
 | Stat tile | `<id>`, `<id>-label`, `<id>-value`, `<id>-sub` |
 | Empty state | `<id>`, `<id>-title`, `<id>-hint` |
 | Activity feed | `activity-feed-event-<n>`, where n is the position of the event in the log (0 is the oldest) |

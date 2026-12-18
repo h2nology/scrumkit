@@ -283,21 +283,6 @@ export const ja: Messages = {
     aria: 'Mermaid 図',
   },
 
-  openapi: {
-    required: '必須',
-    deprecated: '非推奨',
-    parameters: 'パラメータ',
-    request: 'リクエスト',
-    responses: 'レスポンス',
-    notDefined: '定義なし',
-    notOpenApi: 'このファイルは OpenAPI ドキュメントではありません',
-    yamlError: 'YAML を解析できませんでした：{message}',
-    untagged: 'タグなし',
-    noPathsTitle: 'エンドポイントはまだ定義されていません',
-    noPathsHint: 'openapi.yaml の paths が空です',
-    schemas: 'データモデル',
-  },
-
   backlog: {
     description: p('Story 全 {count} 件、未完了の合計 {points} pt'),
     tabList: '優先順位リスト',

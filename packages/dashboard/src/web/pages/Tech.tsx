@@ -49,7 +49,7 @@ export function Tech() {
           <DocList id="tech-adr" files={adrs} label={(f) => stripExt(f.path)} empty={<Empty id="tech-adr-empty" icon={ScrollText} title={t('tech.adrEmptyTitle')} hint={t('tech.adrEmptyHint')} />} />
         </TabsContent>
         <TabsContent value="api">
-          <FileView id="tech-api" path="scrum/tech/api/openapi.yaml" emptyTitle={t('tech.apiEmptyTitle')} emptyHint={t('tech.apiEmptyHint')} />
+          <FileView id="tech-api" path="scrum/tech/api/openapi.yaml" docsBase="/tech/api" emptyTitle={t('tech.apiEmptyTitle')} emptyHint={t('tech.apiEmptyHint')} />
         </TabsContent>
         <TabsContent value="db">
           <DocList id="tech-db" files={db} label={(f) => stripExt(f.path)} empty={<Empty id="tech-db-empty" icon={Database} title={t('tech.dbEmptyTitle')} hint={t('tech.dbEmptyHint')} />} />

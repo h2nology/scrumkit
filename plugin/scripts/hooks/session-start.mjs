@@ -1,0 +1,26 @@
+// SessionStart: tell the agent the current progress so work can resume in a new session.
+import { finish, isMain, readHookInput } from '../lib/hookio.mjs';
+import { buildStatus, formatStatus } from '../lib/status.mjs';
+import { findProjectRoot, isInitialized } from '../lib/store.mjs';
+
+export function evaluate(input) {
+  const root = findProjectRoot(input.cwd || process.cwd());
+  if (!isInitialized(root)) return null;
+  const text = formatStatus(buildStatus(root));
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'SessionStart',
+      additionalContext: `This project is managed with the scrum plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrum:next.`,
+    },
+  };
+}
+
+if (isMain(import.meta.url)) {
+  let output = null;
+  try {
+    output = evaluate(readHookInput());
+  } catch {
+    output = null;
+  }
+  finish(output);
+}

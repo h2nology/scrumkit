@@ -1,0 +1,68 @@
+# @scrum/dashboard
+
+The dashboard for the Scrum plugin. It shows the progress and artifacts in a project's `scrum/` directory live, and lets the user answer approval requests (approve a mockup, choose a theme, allow a cloud resource change). It listens only on the loopback address (127.0.0.1).
+
+## Usage
+
+```bash
+npx @scrum/dashboard start [--project <dir>] [--port <port>] [--no-open]
+npx @scrum/dashboard status
+npx @scrum/dashboard stop
+```
+
+## Languages
+
+The page is available in Simplified Chinese, Japanese and English. Switch with the language menu next to the theme toggle. Without a saved choice, the language comes from `language` in the project's `scrum/config.json` (`zh*` → Simplified Chinese, `ja*` → Japanese, anything else → English), then from the browser, then English. The CLI is English only.
+
+Text derived from `scrum/` state (phases, steps, statuses, the "next step" hint, known activity-feed events) is localized in the page. Content written by the agent or the user (Stories, ADRs, mockups, approval titles, free-text events) and error messages from the plugin library are shown as written.
+
+## Element ids
+
+Elements of the page carry stable `id` attributes, so that one element can be named exactly: when giving feedback, in an E2E selector (`#sprint-card-US-004`), or in a link.
+
+An id is lowercase kebab-case: `<area>-<element>[-<entity id>][-<part>]`.
+
+- **area** is the page or region: `layout`, `nav`, `overview`, `approvals` (the list page), `approval` (one approval request), `backlog`, `story-map`, `sprint`, `story`, `tech`, `design`, `governance`, `reports`.
+- **element** says what it is: `page`, `header` (with `-title`, `-description`, `-actions`), `card`, `list`, `item`, `link`, `tab`, `panel`, `empty`, …
+- **entity id** is the natural key of a repeated item, written as it is in the data (so it can contain uppercase letters or `_`): `backlog-item-US-001`, `sprint-column-in_progress`, `sprint-card-US-004`, `approvals-item-APR-0003`, `approval-card-APR-0003`, `approval-option-APR-0003-calm`, `approval-approve-APR-0003`, `approval-reject-APR-0003`, `nav-link-backlog`, `overview-sprint0-step-nfr`, `governance-rule-R-001`, `reports-sprint-2-coverage`, `tech-adr-ADR-0001-frontend-framework-md`, `design-mockup-US-003-exam-html`. Files are named by their path below the directory that is listed, extension included.
+- **part** names something inside that item: `approval-cloud-APR-0008-command`, `reports-sprint-1-coverage-value`.
+
+Some patterns repeat everywhere:
+
+| Element | Ids |
+|---|---|
+| Tabs | `<prefix>-tabs`, `<prefix>-tablist`, `<prefix>-tab-<value>`, `<prefix>-panel-<value>` (for example `tech-tab-adr`, `tech-panel-adr`) |
+| A file from `scrum/` | `<id>-markdown`, `<id>-gherkin` (lines: `<id>-gherkin-line-<n>`), `<id>-openapi`, `<id>-code`, `<id>-html` (with `-frame`, `-enlarge`, `-open`, `-dialog`), or `<id>-empty` |
+| Mermaid diagram | `<markdown id>-mermaid-<line of the source it starts on>` |
+| OpenAPI operation | `<openapi id>-op-<operationId>`, or `-op-<method>-<path>` without an operationId; `-toggle` and `-details` inside it |
+| Stat tile | `<id>`, `<id>-label`, `<id>-value`, `<id>-sub` |
+| Empty state | `<id>`, `<id>-title`, `<id>-hint` |
+| Activity feed | `overview-activity-feed-event-<n>`, where n is the position of the event in the log (0 is the oldest) |
+| High-risk confirmation | `approval-confirm-dialog-<id>`, `-title-`, `-ack-` (checkbox), `-env-` (input), `-cancel-`, `-approve-`, `-close-` |
+
+Rules for new code:
+
+- Build every id that contains data with `domId(...parts)` from `src/web/lib/ids.ts`. It joins the parts with `-` and replaces every character outside `[A-Za-z0-9_-]` with `-`, so the result is always a valid id.
+- An id must be unique on the page. A component that can be rendered more than once on a page takes its id (or id prefix) from its parent; shared components such as `PageHeader`, `Empty`, `Stat`, `FileView` and `StoryLink` require it.
+- Decorative wrappers and icons do not need an id.
+
+## Development
+
+```bash
+pnpm install          # run in the repository root
+pnpm fixture          # generate a sample project in .fixture/
+pnpm dev              # Vite (5173) + server (4310)
+pnpm test             # server and i18n tests
+pnpm typecheck
+pnpm build            # produce dist/ (server bundle, schemas, pages)
+```
+
+State is read and written with the code in `plugin/scripts/lib/`, which is bundled into `dist/cli.js` at build time, so the published package does not depend on the plugin directory.
+
+### Adding a UI string
+
+1. Add the key to `src/web/i18n/locales/en.ts`. This file is the source of truth and defines the `Messages` type.
+2. Add the same key to `locales/zh-CN.ts` and `locales/ja.ts`. `pnpm typecheck` fails until all three have it.
+3. Use it in a component: `const { t } = useI18n()` and `t('group.key', { name })`. Use `p(other, one)` for messages that depend on `{count}`, `tx(group, key)` for labels looked up by a value from data, and `rich(key, { name: <b>…</b> })` when a placeholder is an element.
+
+Dates and numbers go through `time`, `ago` and `num` from `useI18n()`, which use `Intl` with the active language.

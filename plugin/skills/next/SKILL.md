@@ -1,0 +1,27 @@
+---
+name: next
+description: Continue with the next step based on the current progress. Use when the user says "continue", "next", or "keep going", or does not know what to do next.
+---
+
+# Continue with the next step
+
+The user does not need to remember which skill to invoke; this skill decides based on the state in `scrum/`.
+
+## Steps
+
+1. Run `scrum next --json`.
+2. Act on the result:
+   - `skill` is `init`: tell the user that they need to run `/scrum:init` first.
+   - There is `waiting` (items are waiting for user approval): tell the user what each pending item is about in one or two sentences (use `scrum approval show <id>` to see the details), and ask them to decide on the dashboard or directly in the conversation. If the user answers in the conversation, record it with `scrum approval decide` according to the rules in conventions, then run step 1 again. **Do not move on to the next step before approval.**
+   - Otherwise: invoke `scrum:<skill>` with the Skill tool, passing `step` (if present) as the argument. When the result contains `alternative`, first ask the user which one they want to do.
+3. After a skill completes, if its exit condition is satisfied, run `scrum next --json` once more and tell the user what the next step is. Unless the user has explicitly said to keep going all the way, stop at the phase transition points (the end of Sprint 0, the end of Refinement, between the steps of a Sprint) to let the user know the progress.
+
+## Mapping (for reference)
+
+| State | Skill to invoke |
+| --- | --- |
+| Not initialized | init |
+| A step of Sprint 0 is not yet complete | sprint0 |
+| Sprint 0 is complete, no ready Story yet | refinement |
+| There are ready Stories | sprint-planning (or continue refinement) |
+| The Sprint's planning / implement / acceptance / retrospective | sprint-planning / implement / acceptance / retrospective |

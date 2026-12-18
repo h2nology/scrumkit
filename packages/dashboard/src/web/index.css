@@ -1,0 +1,200 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Design direction (ui-ux-pro-max): a developer-tool dashboard. Slate neutrals with a teal primary action color,
+   high information density, restrained motion. Status colors (waiting = amber, done = green, high risk = red)
+   are used only for status, never for decoration. */
+:root {
+  --radius: 0.5rem;
+  --background: #f6f7f9;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: #1e293b;
+  --muted: #f1f4f8;
+  --muted-foreground: #586579;
+  --accent: #e9eef4;
+  --accent-foreground: #0f172a;
+  --destructive: #c81e1e;
+  --destructive-foreground: #ffffff;
+  --border: #dfe4ec;
+  --input: #cfd6e0;
+  --ring: #0f766e;
+  --success: #15803d;
+  --success-soft: #e7f6ec;
+  --warning: #b45309;
+  --warning-soft: #fef3dc;
+  --danger-soft: #fdecec;
+  --info: #1d5fbf;
+  --info-soft: #e6effc;
+  --sidebar: #ffffff;
+  /* Charts (the default dataviz palette) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-muted: #c3cad5;
+  --chart-grid: #e6eaf0;
+}
+
+.dark {
+  --background: #0c111b;
+  --foreground: #e8edf5;
+  --card: #131a27;
+  --card-foreground: #e8edf5;
+  --popover: #161e2d;
+  --popover-foreground: #e8edf5;
+  --primary: #2dd4bf;
+  --primary-foreground: #042f2a;
+  --secondary: #1c2534;
+  --secondary-foreground: #e2e8f0;
+  --muted: #182030;
+  --muted-foreground: #9aa7ba;
+  --accent: #1e2839;
+  --accent-foreground: #e8edf5;
+  --destructive: #f26a6a;
+  --destructive-foreground: #2a0808;
+  --border: #263145;
+  --input: #33405a;
+  --ring: #2dd4bf;
+  --success: #4ade80;
+  --success-soft: #11301f;
+  --warning: #fbbf24;
+  --warning-soft: #33270b;
+  --danger-soft: #3a1518;
+  --info: #7cb1f5;
+  --info-soft: #14253f;
+  --sidebar: #0f1522;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-muted: #45526a;
+  --chart-grid: #222c3e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-sidebar: var(--sidebar);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'PingFang SC', monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  /* CJK glyphs follow the UI language: without this, Japanese text would be drawn with Chinese glyph shapes
+     (and the other way round), because the default stack lists Simplified Chinese fonts first. */
+  html:lang(ja) body {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', 'Segoe UI', sans-serif;
+  }
+  html:lang(ja) :is(code, pre, kbd, .font-mono) {
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', monospace;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='tab'],
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Markdown body */
+.md {
+  @apply prose prose-sm prose-slate max-w-none dark:prose-invert;
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-links: var(--info);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-quotes: var(--muted-foreground);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-hr: var(--border);
+  --tw-prose-invert-body: var(--foreground);
+  --tw-prose-invert-headings: var(--foreground);
+  --tw-prose-invert-links: var(--info);
+  --tw-prose-invert-th-borders: var(--input);
+  --tw-prose-invert-td-borders: var(--border);
+}
+.md :where(code):not(:where(pre *)) {
+  @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] font-normal;
+}
+.md :where(code):not(:where(pre *))::before,
+.md :where(code):not(:where(pre *))::after {
+  content: none;
+}
+.md :where(pre) {
+  @apply rounded-md border bg-muted text-foreground;
+}
+.md :where(h1) {
+  @apply text-xl;
+}
+.md :where(table) {
+  @apply block overflow-x-auto;
+}
+.md :where(input[type='checkbox']) {
+  @apply mr-1.5 align-middle;
+  accent-color: var(--primary);
+}
+.md :where(li:has(> input[type='checkbox'])) {
+  list-style: none;
+  margin-left: -1.25em;
+}

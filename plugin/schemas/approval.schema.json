@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scrum/approval",
+  "title": "An item waiting for user approval",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "type",
+    "title",
+    "status",
+    "requestedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^APR-\\d{4,}$"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "backlog",
+        "nfr",
+        "adr",
+        "architecture",
+        "cicd",
+        "theme",
+        "constitution",
+        "definitions",
+        "story",
+        "sprint-plan",
+        "mockup",
+        "db-design",
+        "api-design",
+        "cloud-change",
+        "sprint-report",
+        "merge",
+        "retro-actions",
+        "other"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "File paths relative to the project root"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ]
+    },
+    "choice": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "comment": {
+      "type": "string"
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "sprint": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "story": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    },
+    "requestedAt": {
+      "type": "string"
+    },
+    "decidedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "decidedVia": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "dashboard",
+        "chat",
+        null
+      ]
+    },
+    "consumedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

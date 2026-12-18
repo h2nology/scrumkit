@@ -1,0 +1,184 @@
+// The shapes of the files in scrum/ (see plugin/schemas). Files can be missing or incomplete, so most fields are optional.
+export type StepStatus = 'pending' | 'in_progress' | 'done' | 'skipped';
+export type StoryStatus = 'draft' | 'ready' | 'planned' | 'in_progress' | 'done';
+
+export interface BacklogItem {
+  id: string;
+  title: string;
+  summary?: string;
+  status: StoryStatus;
+  points?: number | null;
+  sprint?: number | null;
+  persona?: string | null;
+  activity?: string | null;
+  release?: string | null;
+  hasUi?: boolean | null;
+  pages?: string[];
+  dependsOn?: string[];
+  nfr?: string[];
+  step?: string | null;
+  updatedAt?: string;
+}
+
+export interface ApprovalOption {
+  id: string;
+  label: string;
+  artifact?: string;
+  description?: string;
+}
+
+export interface CloudPayload {
+  command?: string;
+  env?: string;
+  risk?: 'change' | 'high';
+  reasons?: string[];
+  planFile?: string | null;
+  planHash?: string | null;
+  cost?: string | null;
+  loss?: string | null;
+}
+
+export interface Approval {
+  id: string;
+  type: string;
+  title: string;
+  summary?: string;
+  artifacts?: string[];
+  options?: ApprovalOption[];
+  status: 'pending' | 'approved' | 'rejected';
+  choice?: string | null;
+  comment?: string;
+  context?: { sprint?: number | null; story?: string | null };
+  payload?: CloudPayload & Record<string, unknown>;
+  requestedAt?: string;
+  decidedAt?: string | null;
+  decidedVia?: 'dashboard' | 'chat' | null;
+  consumedAt?: string | null;
+}
+
+export interface Report {
+  sprint: number;
+  goal?: string;
+  goalAchieved?: boolean | null;
+  stories?: { planned?: number; done?: number; carriedOver?: string[] };
+  points?: { planned?: number; done?: number };
+  code?: { linesOfCode?: number | null; linesAdded?: number | null; linesDeleted?: number | null; filesChanged?: number | null };
+  tests?: { unit?: number | null; e2e?: number | null; unitDensity?: number | null; lineCoverage?: number | null };
+  codeReview?: { critical?: number; major?: number; minor?: number; unresolved?: number };
+  uiReview?: { issues?: number; unresolved?: number };
+  acceptanceFailures?: number;
+  generatedAt?: string;
+}
+
+export interface AcceptanceStory {
+  id: string;
+  passed: boolean;
+  attempts?: number;
+  scenarios?: { name: string; status: 'passed' | 'failed' | 'skipped'; error?: string }[];
+  dod?: { item: string; passed: boolean | null; note?: string }[];
+}
+
+export interface Acceptance {
+  sprint: number;
+  stories?: AcceptanceStory[];
+  updatedAt?: string;
+}
+
+export interface Sprint {
+  number: number;
+  goal?: string;
+  status?: string;
+  branch?: string;
+  stories?: string[];
+  plannedPoints?: number | null;
+  velocity?: number | null;
+  goalAchieved?: boolean | null;
+  startedAt?: string;
+  endedAt?: string | null;
+  dir: string;
+  report: Report | null;
+  acceptance: Acceptance | null;
+}
+
+export interface ScrumEvent {
+  ts?: string | null;
+  type?: string;
+  message?: string;
+  phase?: string;
+  sprint?: number | null;
+  story?: string | null;
+  approval?: string;
+  /** Present on step events (story.step, sprint.step, sprint0.step). */
+  step?: string;
+  /** Present on sprint0.step. */
+  status?: string;
+}
+
+export interface Status {
+  initialized: boolean;
+  projectName?: string;
+  phase?: 'sprint0' | 'refinement' | 'sprint';
+  sprint0?: { step: string; label: string; status: StepStatus }[];
+  backlog?: { total: number; draft: number; ready: number; planned: number; inProgress: number; done: number };
+  sprint?: {
+    number: number;
+    goal?: string;
+    status?: string;
+    branch?: string;
+    step?: string | null;
+    story?: string | null;
+    storyStep?: string | null;
+    stories: { id: string; title: string; status: string; points?: number | null; step?: string | null }[];
+  } | null;
+  velocity?: { sprint: number; velocity: number | null }[];
+  next?: { skill?: string | null; reason?: string; waiting?: string[]; step?: string; delegate?: string; alternative?: string | null };
+}
+
+export interface StoryMap {
+  personas?: { id: string; name: string; description?: string }[];
+  activities?: { id: string; title: string; persona?: string | null; steps?: { id: string; title: string; stories?: string[] }[] }[];
+}
+
+export interface Rule {
+  id: string;
+  title: string;
+  rule: string;
+  rationale?: string;
+  check: 'script' | 'llm';
+  script?: string;
+  appliesTo?: string[];
+  addedAt?: string;
+}
+
+export interface Environment {
+  name: string;
+  kind: 'dev' | 'staging' | 'prod';
+  provider: string;
+  accountId?: string | null;
+  region?: string | null;
+  profile?: string | null;
+}
+
+export interface FileEntry {
+  path: string;
+  size: number;
+  mtime: number;
+}
+
+export interface Snapshot {
+  generatedAt: string;
+  project: { root: string; name: string };
+  initialized: boolean;
+  status: Status | null;
+  config: { projectName?: string; language?: string; coverageThreshold?: number; hasUi?: boolean | null; usesCloud?: boolean | null; mainBranch?: string } | null;
+  state: { phase?: string; sprint?: number | null; sprintStep?: string | null; story?: string | null; storyStep?: string | null; updatedAt?: string } | null;
+  backlog: BacklogItem[];
+  storyMap: StoryMap | null;
+  sprints: Sprint[];
+  approvals: Approval[];
+  constitution: { rules?: Rule[] } | null;
+  environments: { iac?: string | null; environments?: Environment[] } | null;
+  events: ScrumEvent[];
+  files: FileEntry[];
+  problems: { file: string; code?: string; message: string }[];
+}

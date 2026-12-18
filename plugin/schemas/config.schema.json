@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scrum/config",
+  "title": "Plugin configuration",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "projectName",
+    "coverageThreshold"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "projectName": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "coverageThreshold": {
+      "type": "number",
+      "minimum": 80,
+      "description": "Threshold for unit-test line coverage; the floor is 80"
+    },
+    "hasUi": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "usesCloud": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "mainBranch": {
+      "type": "string"
+    }
+  }
+}

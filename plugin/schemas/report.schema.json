@@ -1,0 +1,150 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scrum/report",
+  "title": "Sprint report",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "sprint"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sprint": {
+      "type": "integer"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "goalAchieved": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "stories": {
+      "type": "object",
+      "properties": {
+        "planned": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "carriedOver": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "points": {
+      "type": "object",
+      "properties": {
+        "planned": {
+          "type": "number"
+        },
+        "done": {
+          "type": "number"
+        }
+      }
+    },
+    "code": {
+      "type": "object",
+      "properties": {
+        "linesOfCode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "linesAdded": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "linesDeleted": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "filesChanged": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "tests": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "e2e": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "unitDensity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Number of unit tests per 1000 lines of business code"
+        },
+        "lineCoverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Unit-test line coverage (%)"
+        }
+      }
+    },
+    "codeReview": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "integer"
+        },
+        "major": {
+          "type": "integer"
+        },
+        "minor": {
+          "type": "integer"
+        },
+        "unresolved": {
+          "type": "integer"
+        }
+      }
+    },
+    "uiReview": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "integer"
+        },
+        "unresolved": {
+          "type": "integer"
+        }
+      }
+    },
+    "acceptanceFailures": {
+      "type": "integer"
+    },
+    "generatedAt": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,69 @@
+---
+name: architecture
+description: Decide the project's architecture and draw the architecture diagrams. Use when building the technical foundation in Sprint 0, and later whenever implementing a Story requires changing the architecture.
+---
+
+# Architecture
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/product/nfr.md` and the existing ADRs in `scrum/tech/adr/`.
+
+## What to decide
+
+1. **System boundary**: which users and which external systems the system interacts with, and how (protocol, synchronous or asynchronous).
+2. **Components**: what parts the system is made of (frontend, API, batch processing, database, cache, message queue, authentication, file storage...), what each is responsible for, and how they communicate with each other.
+3. **Deployment** (when using cloud services): which service each part runs on, in which region, how the network is divided (public and private subnets), and how redundancy is achieved. It must be able to meet the availability, RTO/RPO, and performance targets in the NFR.
+4. **Environments**: which environments exist (at least a dev environment and a production environment; add a test or staging environment as needed) and how they differ.
+5. **Code structure**: layering and module boundaries, and the direction of dependencies (e.g. layered architecture, clean architecture). Where business rules live. The directory structure of the frontend and of the backend.
+6. **Cross-cutting concerns**: how authentication and authorization are done, how errors are handled, logging and tracing, how settings and secrets are read, internationalization.
+7. **Data flow**: in the two or three most important scenarios, how data flows through the parts.
+
+Write one ADR for each architecturally significant decision (e.g. whether to split services, synchronous or asynchronous, which layering to use); for the format and the approval procedure, see `scrum:tech-selection`.
+
+## Principles
+
+- The simplest architecture that meets the NFR is the best one. Without a clear requirement, do not split into microservices and do not add a message queue.
+- For every component, you must be able to say which requirement it exists for.
+- Single points of failure are either eliminated or documented with the reason they are acceptable.
+- The fewer publicly exposed entry points the better; databases and other places that store data do not go in a public network.
+
+## Deliverable
+
+Write to `scrum/tech/architecture/architecture.md`. Draw the diagrams with Mermaid, with a text explanation under each diagram. Include at least:
+
+1. **System context diagram**: the system, its users, external systems
+2. **Component diagram**: the components and the communication between them
+3. **Deployment diagram** (when using cloud services): services, regions, network
+4. **Sequence diagrams of the main scenarios**: one to three
+5. **Code structure**: the directory tree and the dependency rules
+6. **Mapping to the non-functional requirements**: a table showing how each NFR that affects the architecture is met
+
+````markdown
+## Component diagram
+
+```mermaid
+flowchart LR
+  user([Examinee]) --> cdn[CDN]
+  cdn --> web[Frontend SPA]
+  web --> api[API]
+  api --> db[(PostgreSQL)]
+  api --> cache[(Redis)]
+```
+
+- **API**: handles the business logic, stateless, can scale horizontally...
+````
+
+Keep Mermaid diagrams simple: one diagram says one thing, and node names use words the user understands. When a more polished architecture diagram is needed, you can additionally generate a single-file HTML at `scrum/tech/architecture/<name>.html` (use the archify skill to generate it when it is available).
+
+## Approval
+
+Request approval (type `architecture`; the artifact is `architecture.md`). In the summary, make these clear in three or four sentences: the overall shape, the most important decisions, and the approximate monthly cost (when using cloud services; state that it is a rough estimate and the assumptions behind it).
+
+## Changing the architecture later
+
+When implementing a Story requires changing the architecture (adding a component, changing how things communicate, adding a cloud service):
+
+1. First update `architecture.md` and the diagrams; write a new ADR for important decisions.
+2. Request approval, and start work only after it is approved.
+3. Hand cloud resource changes over to `scrum:iac`.
+
+The architecture diagrams must stay consistent with reality; this is an item of the Definition of Done.

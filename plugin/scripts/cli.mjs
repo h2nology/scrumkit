@@ -1,0 +1,404 @@
+// scrum CLI: skills and the user read and write the scrum/ directory through it.
+// See `scrum help` for usage.
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  SPRINT0_STEPS, ScrumError, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
+  requireInitialized, scrumDir, writeJson, writeState,
+} from './lib/store.mjs';
+import { validate } from './lib/schema.mjs';
+import { initProject } from './lib/init.mjs';
+import { addStory, coerceField, getStory, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
+import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
+import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
+import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
+import { classifyCommand, hashPlan } from './lib/cloud.mjs';
+import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
+
+const HELP = `scrum - state management CLI of the Scrum plugin
+
+  scrum init [--name <project name>]
+  scrum status [--json]
+  scrum next [--json]
+  scrum validate
+
+  scrum config get | set <key>=<value>...
+  scrum state get | set <key>=<value>...          key: phase / sprint / sprintStep / story / storyStep
+  scrum sprint0 <step> <pending|in_progress|done|skipped>
+  scrum event --type <type> --message <text>
+
+  scrum backlog list [--status <s>] [--json]
+  scrum backlog add --title <t> [--summary <s>] [--persona <p>] [--activity <a>] [--release mvp|later]
+  scrum backlog show <id>
+  scrum backlog update <id> <key>=<value>...      list fields are comma-separated
+  scrum backlog reorder <id>...                   the listed ids move to the front
+  scrum story start <id> | step <id> <step> | done <id> | reopen <id>
+
+  scrum sprint create --goal <g> --stories <id,id> [--branch <b>]
+  scrum sprint show [<n>] | list | velocity
+  scrum sprint step <planning|implement|acceptance|retrospective>
+  scrum sprint add <id>                           add a ready Story to the running Sprint
+  scrum sprint close [--goal-achieved true|false] | abort
+
+  scrum approval request --type <t> --title <t> [--summary <s>] [--artifact <path>]...
+                         [--option <id>=<label>[=<artifact>]]... [--story <id>]
+  scrum approval wait <id> [--timeout <seconds>]  exit code 0=decided 3=still pending
+  scrum approval decide <id> <approved|rejected> [--comment <c>] [--choice <optionId>]
+  scrum approval list [--pending] | show <id>
+
+  scrum constitution list | add --title <t> --rule <r> --check script|llm [--script <p>] [--applies-to <glob,glob>] [--rationale <r>]
+  scrum constitution remove <id> | pending | checked
+
+  scrum env list | add --name <n> --kind dev|staging|prod --provider aws|azure|gcp|other [--account-id <id>] [--region <r>] [--profile <p>]
+  scrum env set-iac <terraform|cdk|pulumi|...>
+  scrum cloud classify --command <cmd>
+  scrum cloud request --command <cmd> --env <name> --summary <s> [--plan-file <p>] [--cost <estimated monthly cost>] [--high-risk] [--loss <what will be lost>]
+`;
+
+function parseArgs(argv) {
+  const positional = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const key = a.slice(2);
+      const next = argv[i + 1];
+      const value = next === undefined || next.startsWith('--') ? true : argv[++i];
+      if (flags[key] === undefined) flags[key] = value;
+      else flags[key] = [].concat(flags[key], value);
+    } else positional.push(a);
+  }
+  return { positional, flags };
+}
+
+const list = (v) => (v === undefined || v === true ? [] : [].concat(v));
+const csv = (v) => list(v).flatMap((s) => String(s).split(',')).map((s) => s.trim()).filter(Boolean);
+const out = (data) => console.log(typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+
+function parseKv(pairs) {
+  const result = {};
+  for (const p of pairs) {
+    const i = p.indexOf('=');
+    if (i === -1) throw new ScrumError(`Expected key=value: ${p}`);
+    result[p.slice(0, i)] = p.slice(i + 1);
+  }
+  return result;
+}
+
+function validateAll(root) {
+  const base = scrumDir(root);
+  const targets = [
+    [files.config(root), 'config'],
+    [files.state(root), 'state'],
+    [files.backlog(root), 'backlog'],
+    [files.storyMap(root), 'story-map'],
+    [files.environments(root), 'environments'],
+    [files.constitution(root), 'constitution'],
+  ];
+  for (const a of fs.existsSync(files.approvalsDir(root)) ? fs.readdirSync(files.approvalsDir(root)) : []) {
+    if (a.endsWith('.json')) targets.push([path.join(files.approvalsDir(root), a), 'approval']);
+  }
+  const sprintsDir = path.join(base, 'sprints');
+  for (const d of fs.existsSync(sprintsDir) ? fs.readdirSync(sprintsDir) : []) {
+    for (const [name, schema] of [['sprint.json', 'sprint'], ['acceptance.json', 'acceptance'], ['report.json', 'report']]) {
+      const f = path.join(sprintsDir, d, name);
+      if (fs.existsSync(f)) targets.push([f, schema]);
+    }
+  }
+  const problems = [];
+  for (const [file, schema] of targets) {
+    if (!fs.existsSync(file)) {
+      problems.push(`${relPath(root, file)}: file not found`);
+      continue;
+    }
+    try {
+      for (const e of validate(schema, readJson(file))) problems.push(`${relPath(root, file)}: ${e}`);
+    } catch (e) {
+      problems.push(e.message);
+    }
+  }
+  // Stories and their files
+  for (const item of readBacklog(root).items) {
+    if (!fs.existsSync(files.story(root, item.id))) problems.push(`${item.id}: missing scrum/backlog/stories/${item.id}.md`);
+    if (item.status !== 'draft' && !fs.existsSync(files.feature(root, item.id))) problems.push(`${item.id}: missing scrum/backlog/features/${item.id}.feature`);
+  }
+  return { checked: targets.length, problems };
+}
+
+const SPRINT_STATUS_BY_STEP = { planning: 'planning', implement: 'active', acceptance: 'acceptance', retrospective: 'retrospective' };
+const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review'];
+
+async function main() {
+  const { positional, flags } = parseArgs(process.argv.slice(2));
+  const [cmd, sub, ...rest] = positional;
+  const root = findProjectRoot();
+
+  if (!cmd || cmd === 'help' || flags.help) return out(HELP);
+  if (cmd === 'init') {
+    const r = initProject(root, { name: typeof flags.name === 'string' ? flags.name : undefined });
+    return out(r.created.length ? `Initialized: ${r.root}\nCreated files:\n  ${r.created.join('\n  ')}` : `Already initialized: ${r.root}`);
+  }
+  if (cmd === 'status') {
+    const s = buildStatus(root);
+    return out(flags.json ? s : formatStatus(s));
+  }
+  if (cmd === 'next') {
+    const n = computeNext(root);
+    return out(flags.json ? n : `${n.reason}${n.skill ? `\n-> /scrum:${n.skill}${n.delegate && n.delegate !== n.skill ? ` (which calls ${n.delegate})` : ''}` : ''}`);
+  }
+  if (cmd === 'cloud' && sub === 'classify') return out(classifyCommand(String(flags.command ?? '')));
+
+  requireInitialized(root);
+
+  switch (cmd) {
+    case 'validate': {
+      const r = validateAll(root);
+      if (r.problems.length) {
+        out(`Found ${r.problems.length} problem(s):\n  - ${r.problems.join('\n  - ')}`);
+        process.exitCode = 1;
+      } else out(`Checked ${r.checked} file(s); no problems`);
+      return;
+    }
+    case 'config': {
+      const config = readConfig(root);
+      if (sub === 'set') {
+        for (const [k, v] of Object.entries(parseKv(rest))) {
+          if (k === 'coverageThreshold') {
+            const n = Number(v);
+            if (Number.isNaN(n) || n < 80 || n > 100) throw new ScrumError('coverageThreshold must be between 80 and 100 (80 is the floor and cannot be lowered)');
+            config[k] = n;
+          } else if (['hasUi', 'usesCloud'].includes(k)) config[k] = v === 'null' ? null : v === 'true';
+          else if (['projectName', 'language', 'mainBranch'].includes(k)) config[k] = v;
+          else throw new ScrumError(`Field cannot be changed: ${k}`);
+        }
+        writeJson(files.config(root), config, 'config');
+      }
+      return out(config);
+    }
+    case 'state': {
+      const state = readState(root);
+      if (sub === 'set') {
+        for (const [k, v] of Object.entries(parseKv(rest))) {
+          if (!['phase', 'sprint', 'sprintStep', 'story', 'storyStep'].includes(k)) throw new ScrumError(`Field cannot be changed: ${k}`);
+          state[k] = v === 'null' || v === '' ? null : k === 'sprint' ? Number(v) : v;
+        }
+        writeState(root, state);
+      }
+      return out(state);
+    }
+    case 'sprint0': {
+      const [status] = rest;
+      if (!SPRINT0_STEPS.includes(sub)) throw new ScrumError(`step must be one of: ${SPRINT0_STEPS.join(' / ')}`);
+      const state = readState(root);
+      state.sprint0[sub] = status;
+      writeState(root, state);
+      appendEvent(root, { type: 'sprint0.step', step: sub, status, message: `Sprint 0 / ${sub}: ${status}` });
+      return out(state.sprint0);
+    }
+    case 'event': {
+      if (typeof flags.message !== 'string') throw new ScrumError('event requires --message');
+      return out(appendEvent(root, { type: typeof flags.type === 'string' ? flags.type : 'note', message: flags.message }));
+    }
+    case 'backlog': {
+      if (sub === 'add') {
+        return out(addStory(root, {
+          title: flags.title, summary: flags.summary === true ? '' : flags.summary,
+          persona: flags.persona ?? null, activity: flags.activity ?? null, release: flags.release ?? 'mvp',
+        }));
+      }
+      if (sub === 'show') {
+        const item = getStory(root, rest[0]);
+        const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
+        return out({ ...item, story: read(files.story(root, item.id)), feature: read(files.feature(root, item.id)) });
+      }
+      if (sub === 'update') {
+        const [id, ...pairs] = rest;
+        const changes = Object.fromEntries(Object.entries(parseKv(pairs)).map(([k, v]) => [k, coerceField(k, v)]));
+        return out(updateStory(root, id, changes));
+      }
+      if (sub === 'reorder') return out(reorderBacklog(root, rest).map((i) => i.id));
+      const items = readBacklog(root).items.filter((i) => typeof flags.status !== 'string' || i.status === flags.status);
+      if (flags.json) return out(items);
+      return out(items.length ? items.map((i, n) => `${String(n + 1).padStart(2)}. ${i.id} [${i.status}]${i.points != null ? ` ${i.points}pt` : ''}${i.sprint ? ` Sprint${i.sprint}` : ''} ${i.title}`).join('\n') : '(empty)');
+    }
+    case 'story': {
+      const id = rest[0];
+      const state = readState(root);
+      if (sub === 'start') {
+        const item = getStory(root, id);
+        if (!['planned', 'in_progress'].includes(item.status)) throw new ScrumError(`${id} has status ${item.status}; only a Story pulled into a Sprint can be started`);
+        updateStory(root, id, { status: 'in_progress' });
+        Object.assign(state, { story: id, storyStep: null, sprintStep: 'implement' });
+        writeState(root, state);
+        updateSprint(root, item.sprint, { status: 'active' });
+        return out(getStory(root, id));
+      }
+      if (sub === 'step') {
+        const step = rest[1];
+        if (!STORY_STEPS.includes(step)) throw new ScrumError(`step must be one of: ${STORY_STEPS.join(' / ')}`);
+        updateStory(root, id, { step });
+        Object.assign(state, { story: id, storyStep: step });
+        writeState(root, state);
+        appendEvent(root, { type: 'story.step', story: id, step, message: `${id}: ${step}` });
+        return out(getStory(root, id));
+      }
+      if (sub === 'done') {
+        updateStory(root, id, { status: 'done', step: null });
+        if (state.story === id) Object.assign(state, { story: null, storyStep: null });
+        writeState(root, state);
+        return out(getStory(root, id));
+      }
+      if (sub === 'reopen') {
+        // Acceptance failed: back to implementation
+        updateStory(root, id, { status: 'in_progress', step: 'tdd' });
+        Object.assign(state, { story: id, storyStep: 'tdd', sprintStep: 'implement' });
+        writeState(root, state);
+        appendEvent(root, { type: 'story.reopened', story: id, message: `${id} failed acceptance; back to implementation` });
+        return out(getStory(root, id));
+      }
+      throw new ScrumError('story subcommands: start / step / done / reopen');
+    }
+    case 'sprint': {
+      const state = readState(root);
+      const current = () => {
+        if (!state.sprint) throw new ScrumError('There is no Sprint in progress');
+        return state.sprint;
+      };
+      if (sub === 'create') return out(createSprint(root, { goal: flags.goal, stories: csv(flags.stories), branch: typeof flags.branch === 'string' ? flags.branch : null }));
+      if (sub === 'list') return out(listSprints(root));
+      if (sub === 'velocity') return out(velocityHistory(root));
+      if (sub === 'step') {
+        const step = rest[0];
+        if (!SPRINT_STATUS_BY_STEP[step]) throw new ScrumError(`step must be one of: ${Object.keys(SPRINT_STATUS_BY_STEP).join(' / ')}`);
+        const n = current();
+        updateSprint(root, n, { status: SPRINT_STATUS_BY_STEP[step] });
+        Object.assign(state, { sprintStep: step, ...(step === 'implement' ? {} : { story: null, storyStep: null }) });
+        writeState(root, state);
+        appendEvent(root, { type: 'sprint.step', sprint: n, step, message: `Sprint ${n}: ${step}` });
+        return out(getSprint(root, n));
+      }
+      if (sub === 'close') {
+        const g = flags['goal-achieved'];
+        return out(closeSprint(root, current(), { goalAchieved: g === undefined ? null : g === 'true' || g === true }));
+      }
+      if (sub === 'add') return out(addStoryToSprint(root, current(), rest[0]));
+      if (sub === 'abort') return out(closeSprint(root, current(), { aborted: true }));
+      return out(getSprint(root, rest[0] ? Number(rest[0]) : current()));
+    }
+    case 'approval': {
+      if (sub === 'request') {
+        const options = list(flags.option).map((o) => {
+          const [id, label, artifact] = String(o).split('=');
+          if (!id || !label) throw new ScrumError(`--option must be id=label[=artifact]: ${o}`);
+          return artifact ? { id, label, artifact: relPath(root, artifact) } : { id, label };
+        });
+        return out(requestApproval(root, {
+          type: flags.type, title: flags.title, summary: flags.summary === true ? '' : flags.summary,
+          artifacts: list(flags.artifact), options, story: typeof flags.story === 'string' ? flags.story : undefined,
+        }));
+      }
+      if (sub === 'wait') {
+        const a = await waitApproval(root, rest[0], flags.timeout ? Number(flags.timeout) : 100);
+        out(a);
+        if (a.status === 'pending') process.exitCode = 3;
+        return;
+      }
+      if (sub === 'decide') {
+        return out(decideApproval(root, rest[0], rest[1], {
+          comment: typeof flags.comment === 'string' ? flags.comment : '',
+          choice: typeof flags.choice === 'string' ? flags.choice : null,
+          via: flags.via === 'dashboard' ? 'dashboard' : 'chat',
+        }));
+      }
+      if (sub === 'show') return out(getApproval(root, rest[0]));
+      const all = listApprovals(root, flags.pending ? { status: 'pending' } : {});
+      if (flags.json) return out(all);
+      return out(all.length ? all.map((a) => `${a.id} [${a.status}] (${a.type}) ${a.title}`).join('\n') : '(none)');
+    }
+    case 'constitution': {
+      if (sub === 'add') {
+        return out(addRule(root, {
+          title: flags.title, rule: flags.rule, check: flags.check, script: typeof flags.script === 'string' ? flags.script : undefined,
+          appliesTo: csv(flags['applies-to']), rationale: typeof flags.rationale === 'string' ? flags.rationale : '',
+        }));
+      }
+      if (sub === 'remove') {
+        removeRule(root, rest[0]);
+        return out(`Removed ${rest[0]}`);
+      }
+      if (sub === 'pending') {
+        const p = pendingLlmChecks(root);
+        return out(p.items.map((x) => ({ id: x.rule.id, title: x.rule.title, rule: x.rule.rule, files: x.files })));
+      }
+      if (sub === 'checked') {
+        clearPending(root);
+        appendEvent(root, { type: 'constitution.checked', message: 'Constitution LLM check passed' });
+        return out('Recorded: LLM check passed');
+      }
+      return out(readConstitution(root).rules);
+    }
+    case 'env': {
+      const envs = readJson(files.environments(root));
+      if (sub === 'add') {
+        const entry = {
+          name: flags.name, kind: flags.kind, provider: flags.provider,
+          accountId: typeof flags['account-id'] === 'string' ? flags['account-id'] : null,
+          region: typeof flags.region === 'string' ? flags.region : null,
+          profile: typeof flags.profile === 'string' ? flags.profile : null,
+        };
+        if (typeof entry.name !== 'string') throw new ScrumError('env add requires --name');
+        envs.environments = envs.environments.filter((e) => e.name !== entry.name).concat(entry);
+        writeJson(files.environments(root), envs, 'environments');
+      } else if (sub === 'set-iac') {
+        envs.iac = rest[0] ?? null;
+        writeJson(files.environments(root), envs, 'environments');
+      }
+      return out(envs);
+    }
+    case 'cloud': {
+      if (sub !== 'request') throw new ScrumError('cloud subcommands: classify / request');
+      const command = typeof flags.command === 'string' ? flags.command.trim() : '';
+      if (!command) throw new ScrumError('cloud request requires --command (the exact command that will be run afterwards)');
+      const c = classifyCommand(command);
+      if (!c.gated) throw new ScrumError('This command is not gated by the cloud safety gate (read-only operations can run directly)');
+      const envs = readJson(files.environments(root)).environments;
+      const env = envs.find((e) => e.name === flags.env);
+      if (!env) throw new ScrumError(`Environment not registered: ${flags.env}. Register it with scrum env add first`);
+      if (env.kind === 'prod') throw new ScrumError('The production environment can only be changed through CI/CD, never locally');
+      if (typeof flags.summary !== 'string') throw new ScrumError('cloud request requires --summary (summary of the change plan: which resources are created / modified / deleted)');
+      let planFile = typeof flags['plan-file'] === 'string' ? flags['plan-file'] : c.planFile;
+      if (c.requiresPlanFile && !planFile) throw new ScrumError('Save the change plan before applying. E.g. terraform plan -out=tfplan, then terraform apply tfplan');
+      let planHash = null;
+      if (planFile) {
+        const abs = path.resolve(process.cwd(), planFile);
+        if (!fs.existsSync(abs)) throw new ScrumError(`Change plan not found: ${planFile}`);
+        planFile = abs;
+        planHash = hashPlan(abs);
+      }
+      const risk = c.risk === 'high' || flags['high-risk'] || env.kind !== 'dev' ? 'high' : 'change';
+      if (risk === 'high' && typeof flags.loss !== 'string') throw new ScrumError('A high-risk operation requires --loss describing what will be lost (if nothing, say "nothing" and explain why)');
+      const approval = requestApproval(root, {
+        type: 'cloud-change',
+        title: `Cloud change (${env.name} / ${risk === 'high' ? 'high-risk' : 'change'})`,
+        summary: flags.summary,
+        payload: {
+          command, env: env.name, risk, reasons: c.reasons, planFile, planHash,
+          cost: typeof flags.cost === 'string' ? flags.cost : null,
+          loss: typeof flags.loss === 'string' ? flags.loss : null,
+        },
+      });
+      return out(approval);
+    }
+    default:
+      throw new ScrumError(`Unknown command: ${cmd}\n\n${HELP}`);
+  }
+}
+
+main().catch((e) => {
+  if (e instanceof ScrumError) {
+    console.error(`Error: ${e.message}`);
+    process.exit(1);
+  }
+  console.error(e);
+  process.exit(2);
+});

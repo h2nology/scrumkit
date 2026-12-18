@@ -1,0 +1,113 @@
+---
+name: iac
+description: Write IaC and carry out cloud resource changes through the "cloud safety gate" (plan first, user approval, then apply). Use when setting up the cloud environment in Sprint 0, when implementing a Story involves an architecture change, and whenever any cloud resource needs to be created, changed, or deleted.
+---
+
+# IaC and the cloud safety gate
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/architecture/architecture.md` and the IaC-related ADRs.
+
+IaC incurs real costs and really changes environments. So every change to cloud resources goes through user approval, and this is enforced by a hook: **IaC apply commands and delete-type commands without an approval record are rejected.**
+
+## Three levels
+
+| Level | Operation | Handling |
+| --- | --- | --- |
+| Read-only | Generating a change plan (plan / diff / synth), querying the state of resources | Run directly |
+| Change | Creating or changing resources in the dev environment | First show the change plan and the estimated monthly cost; run only after user approval |
+| High-risk | Deleting or recreating resources; changes involving data stores; changing permissions (IAM) or publicly exposed network settings; any operation on anything other than the dev environment | Must be approved individually every time, with what will be lost listed explicitly; "approve all from now on" is not accepted |
+
+**Production environment: make no changes locally.** The production environment can only be released to through CI/CD (which has a manual approval step).
+
+## Registering environments
+
+Before a change, the environment must be registered in `scrum/tech/environments.json`. Before execution, the hook verifies that the cloud account of the current credentials matches the registered one.
+
+```bash
+scrum env set-iac terraform
+scrum env add --name dev  --kind dev  --provider aws --account-id 111111111111 --region ap-northeast-1 --profile myapp-dev
+scrum env add --name prod --kind prod --provider aws --account-id 999999999999 --region ap-northeast-1
+```
+
+- Ask the user for the cloud account ID, the region, and the profile name; do not guess. `--account-id` corresponds to: the AWS account ID, the Azure subscription ID, the GCP project ID.
+- **Credentials**: the plugin stores no cloud credentials; it only uses the profiles already configured on the user's machine. Do not have the user paste access keys into the conversation, and do not write secrets into any file. When credentials are not configured or have expired, ask the user to log in themselves in the terminal (e.g. `! aws sso login --profile myapp-dev`).
+- Using different cloud accounts for the dev environment and the production environment is strongly recommended. When the same account is used, tell the user: the safety gate will not be able to tell the environments apart by account.
+
+## The change flow
+
+### 1. Write the IaC
+
+- Define all resources with IaC; do not create them by hand in the console, and do not create them directly with the cloud CLI.
+- Tag all resources: at least the project name (`Project`), the environment (`Environment`), and `ManagedBy=<IaC tool>`. This makes it easy to check costs and clean up.
+- Express the differences between environments with variables; do not copy code.
+- Keep state in remote storage with locking, not locally, and do not commit it to git. (On the first setup, the storage that holds the state has to be created first, and that too is a change that needs approval.)
+- Follow the architecture and the NFR: data stores do not go in a public network; encrypt both at rest and in transit; grant the minimum permissions that are sufficient; turn on deletion protection and backups for resources that need protecting.
+- Do not write secrets into IaC code or variable files; use the secret management service.
+
+### 2. Generate the change plan (read-only, can be run directly)
+
+**Save the plan to a file**; that exact plan is what gets applied later:
+
+| Tool | Generate the plan | Apply |
+| --- | --- | --- |
+| Terraform / OpenTofu | `terraform plan -out=tfplan` | `terraform apply tfplan` |
+| AWS CDK | `cdk diff` and `cdk synth` (the plan is the `cdk.out` directory) | `cdk deploy --app cdk.out <stack>` |
+| Pulumi | `pulumi preview --save-plan=plan.json` | `pulumi up --plan=plan.json --yes` |
+| CloudFormation / SAM | Create a change set and review it | Execute that change set |
+
+A Terraform `apply` without a plan file is rejected by the hook.
+
+### 3. Understand the plan
+
+Read the plan output carefully and work out:
+
+- Which resources are **created, changed, deleted, and recreated**. A recreate (replace) is a delete followed by a create and must be treated as a delete.
+- **What will be lost**: whether any database, storage, message queue, or other resource that holds data is deleted or recreated; whether any change causes downtime.
+- **Permissions and network**: whether IAM, security groups, or public access settings are changed.
+- **Estimated monthly cost**: use a tool such as infracost if there is one; otherwise make a rough estimate from the specifications of the main resources and the official prices, and state the assumptions and that it is a "rough estimate".
+- Whether there are changes outside what was intended (resources you did not mean to change appearing in the plan). If so, find out why first; do not request approval.
+
+### 4. Request approval
+
+```bash
+scrum cloud request \
+  --command "terraform -chdir=infra/envs/dev apply tfplan" \
+  --env dev \
+  --plan-file infra/envs/dev/tfplan \
+  --summary "Create: VPC, subnets x4, RDS (db.t4g.micro), ECS service. Change: none. Delete: none." \
+  --cost "About 45 USD/month (RDS 15, NAT Gateway 30; rough estimate from Tokyo region list prices)"
+```
+
+- `--command` is the one command that will later be run **exactly as written**. The hook compares the full text of the command; a single character of difference gets it rejected.
+- In `--summary`, state clearly, in words the user understands, what is created, changed, and deleted.
+- For high-risk operations, add `--loss` to state what will be lost (e.g. `--loss "The RDS instance will be recreated and all data in it will be lost; there is no backup to restore from"`). When nothing at all will be lost, state the reason for that too. When the command itself is a delete-type command, or the environment is not the dev environment, it is automatically treated as high-risk; when the plan contains deletes, recreates, data store changes, or changes to permissions or public networking, add `--high-risk` yourself.
+- When you do not know what level a command is: `scrum cloud classify --command "<command>"`.
+
+Then wait for approval following the flow in conventions (`scrum approval wait`). When explaining to the user in the conversation, make the summary of the change, the cost, and what will be lost all clear.
+
+### 5. Apply
+
+After approval, **run the command from the request exactly as written**.
+
+- One approval can be used only once. To retry after a failed run, generate the plan again and request approval again.
+- If the plan file was modified after approval (the hash does not match), it is rejected and a new request is needed.
+- For high-risk operations, Claude Code also shows one more confirmation prompt at execution time; this is by design.
+- When rejected by the hook, read the reason for the rejection and act on it. **Do not get around it by writing it another way** (for example, wrapping it in a script, switching to another tool, or operating directly with the cloud CLI).
+
+### 6. After applying
+
+1. Confirm the result: the resources really were created, and the application works on them.
+2. Commit the IaC code together with the state in `scrum/` (do not commit plan files, state, or `cdk.out`).
+3. Update `scrum/tech/architecture/architecture.md` when the architecture has changed.
+4. `scrum event --type cloud --message "<what change was made>"`.
+
+## Additional things to do on the first setup in Sprint 0
+
+- **Budget alerts**: set a budget for this project and a notification when it is exceeded (ask the user who the notification goes to).
+- **Remote state**: with locking, encrypted, with versioning turned on.
+- Confirm all resources are tagged.
+- Record the entry points of the environment that was set up (URLs, etc.) in the README or in `scrum/tech/`.
+
+## Resources that are no longer needed
+
+Deleting resources goes through the same flow above (it is high-risk). Resources created for experiments during a Sprint must be cleaned up before the Sprint ends, or the user must be told that they are still incurring costs.

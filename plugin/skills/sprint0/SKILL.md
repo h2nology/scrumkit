@@ -1,0 +1,86 @@
+---
+name: sprint0
+description: Guide the user through Sprint 0 in order (Product Goal, non-functional requirements, technical foundation, UI theme, constitution, Definition of Ready/Done, dev environment setup). Use when the project has just been initialized and is still in Sprint 0; supports resuming after an interruption.
+argument-hint: "[step]"
+---
+
+# Sprint 0
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
+
+The purpose of Sprint 0 is to settle "what to build, to what level, with what, and where" before the first line of business code is written.
+
+## How to proceed
+
+1. Run `scrum status --json` and look at the status of each step in `sprint0`. Start from the first step that is not `done` / `skipped` (when the argument `$ARGUMENTS` specifies a step, start from it).
+2. The first time you enter Sprint 0, create the `sprint/00` branch with the git skill.
+3. For each step:
+   - At the start, `scrum sprint0 <step> in_progress`
+   - Invoke the corresponding skill according to the table below, or follow the instructions in this document
+   - Write the output into `scrum/`, and get user approval for the items that need approval
+   - On completion, `scrum sprint0 <step> done`, then commit with the git skill
+4. Pause after completing each step, and tell the user what was done and what the next step is. Do not do the whole of Sprint 0 in one go.
+5. When everything is complete, see "Finishing".
+
+| Order | step | What to do | How |
+| --- | --- | --- | --- |
+| 1 | `product-goal` | Determine the Product Goal and build the initial Product Backlog | Invoke `scrum:product-goal` |
+| 2 | `nfr` | Determine the non-functional requirements | Invoke `scrum:nfr` |
+| 3 | `tech-foundation` | Build the technical foundation | See below |
+| 4 | `ui-theme` | UI theme design (when page development is involved) | Invoke `scrum:ui-design` |
+| 5 | `constitution` | Constitution (optional) | Invoke `scrum:constitution` |
+| 6 | `definitions` | Determine the Definition of Ready / Done | See below |
+| 7 | `environment` | Dev environment setup | See below |
+
+Steps that can be skipped:
+
+- `ui-theme`: when the project does not involve page development. First `scrum config set hasUi=false`, then `scrum sprint0 ui-theme skipped`.
+- `constitution`: ask the user whether this project has rules that must be followed. If not, `scrum sprint0 constitution skipped`, and tell them that they can add rules with `/scrum:constitution` at any time later.
+
+The other steps cannot be skipped.
+
+## 3. Build the technical foundation (tech-foundation)
+
+Do these in order; the conclusion of each is the premise of the next:
+
+1. **Repository organization**: a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. Give a recommendation and the reason, and write it as an ADR.
+2. **Technology selection**: invoke `scrum:tech-selection`. Write one ADR for each decision.
+3. **Architecture**: invoke `scrum:architecture` to decide the architecture and draw the architecture diagram. At the same time, determine whether cloud services are used (`scrum config set usesCloud=true|false`); when cloud services are used, decide the IaC tool and register each environment (see "Register environments" in `scrum:iac`).
+4. **CI/CD and secrets management**: invoke `scrum:cicd`.
+
+This step only makes decisions and designs; it does not set up environments (environment setup is in step 7).
+
+## 6. Determine the Definition of Ready / Done (definitions)
+
+`scrum/governance/definition-of-ready.md` and `definition-of-done.md` were already put in place with default values at initialization. The default files are generated in English; when the project language (`scrum/config.json` `language`) is not English, translate them into the project language before showing them to the user.
+
+1. Show the user the content of both files, and explain item by item what each means and why it is needed.
+2. Ask the user whether they want to change anything. Conditions can be added, and adjustments can be made to suit this project; but the following items are the plugin's baseline and cannot be removed:
+   - DoR: the acceptance criteria are written as Gherkin; the user has approved
+   - DoD: the E2E tests of the Gherkin scenarios all pass; the line coverage of the unit tests is 80% or higher; the code review has no unresolved critical problems
+3. The coverage threshold can be raised (`scrum config set coverageThreshold=<80 to 100>`); it cannot be set below 80. Explain to the user how coverage is calculated: the number of lines of code actually executed when the unit tests run ÷ the total number of executable lines of code; measured automatically by the test tool, counting business code only, and measured in CI.
+4. If there are changes, update the files, then request approval (type `definitions`, the artifacts are the two files).
+
+## 7. Dev environment setup (environment)
+
+Goal: an empty project that runs end to end and in which writing business code can begin.
+
+1. **Local dev environment**: set up the project skeleton according to the technology selection in the ADRs.
+   - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with coverage measurement, the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrum:e2e`)
+   - A minimal health check (for example, a `/health` endpoint and a home page), together with one corresponding unit test and one E2E scenario, to prove that the whole chain works
+   - Write how to start it locally into the README
+   - `.gitignore` must contain `.env`, build output, and the IaC state
+2. **Confirm that it works locally**: actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.
+3. **Publish the code to the repository**: ask the user for the remote repository's address. If there is none, ask them to create one; after the user agrees, push `sprint/00`.
+4. **CI/CD**: set up the pipeline according to `scrum/tech/cicd.md`, and actually get it to run through once (invoke "Setup" in `scrum:cicd`).
+5. **Cloud environment** (when `usesCloud` is true): invoke `scrum:iac` to set up the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. Once it is set up, deploy the health check to it and confirm that it also works in the cloud.
+6. Put what has been set up into a checklist and tell the user: which things were actually verified, and which have not been done yet and why.
+
+## Finishing
+
+After all the steps are `done` or `skipped`:
+
+1. `scrum validate` to confirm that there are no problems with the files in `scrum/`.
+2. Request approval to merge `sprint/00` into the main branch (type `merge`), and after obtaining agreement, merge according to the git skill.
+3. `scrum state set phase=refinement`.
+4. Tell the user that Sprint 0 is complete, summarize what was settled (Product Goal, technology stack, architecture, environments), and that the next step is Backlog Refinement (`/scrum:next`).

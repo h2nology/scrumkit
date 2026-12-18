@@ -1,0 +1,13 @@
+{
+  "name": "scrum-plugin",
+  "owner": {
+    "name": "hu.shukang.19"
+  },
+  "plugins": [
+    {
+      "name": "scrum",
+      "source": "./plugin",
+      "description": "Build enterprise-grade applications the Scrum way, with the whole process visualized in a dashboard"
+    }
+  ]
+}

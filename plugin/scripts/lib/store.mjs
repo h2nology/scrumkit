@@ -1,0 +1,156 @@
+// Reads and writes the scrum/ directory. Every skill, hook and the CLI goes through this module.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validate } from './schema.mjs';
+
+export const SCHEMA_VERSION = 1;
+export const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+export const SPRINT0_STEPS = [
+  'product-goal',
+  'nfr',
+  'tech-foundation',
+  'ui-theme',
+  'constitution',
+  'definitions',
+  'environment',
+];
+
+export class ScrumError extends Error {}
+
+/** Find the project root: env var first, then walk up looking for scrum/config.json, then the current directory. */
+export function findProjectRoot(start = process.cwd()) {
+  if (process.env.SCRUM_PROJECT_DIR) return path.resolve(process.env.SCRUM_PROJECT_DIR);
+  let dir = path.resolve(start);
+  for (;;) {
+    if (fs.existsSync(path.join(dir, 'scrum', 'config.json'))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  if (process.env.CLAUDE_PROJECT_DIR) return path.resolve(process.env.CLAUDE_PROJECT_DIR);
+  return path.resolve(start);
+}
+
+export function scrumDir(root) {
+  return path.join(root, 'scrum');
+}
+
+export function isInitialized(root) {
+  return fs.existsSync(path.join(scrumDir(root), 'config.json'));
+}
+
+export function requireInitialized(root) {
+  if (!isInitialized(root)) {
+    throw new ScrumError('This project is not initialized yet. Run /scrum:init first.');
+  }
+}
+
+export function now() {
+  return new Date().toISOString();
+}
+
+export function readJson(file, fallback) {
+  if (!fs.existsSync(file)) {
+    if (fallback !== undefined) return fallback;
+    throw new ScrumError(`File not found: ${file}`);
+  }
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new ScrumError(`Failed to parse JSON: ${file}: ${e.message}`);
+  }
+}
+
+/** Write to a temp file, then rename, so the dashboard never reads a half-written file. */
+export function writeFileAtomic(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content);
+  fs.renameSync(tmp, file);
+}
+
+/** Write JSON. When a schema name is given, validate first and refuse to write invalid data. */
+export function writeJson(file, data, schemaName) {
+  if (schemaName) {
+    const errors = validate(schemaName, data);
+    if (errors.length) {
+      throw new ScrumError(`${path.basename(file)} does not match the schema (${schemaName}):\n  - ${errors.join('\n  - ')}`);
+    }
+  }
+  writeFileAtomic(file, JSON.stringify(data, null, 2) + '\n');
+}
+
+// ---- file paths ----
+
+export const files = {
+  config: (root) => path.join(scrumDir(root), 'config.json'),
+  state: (root) => path.join(scrumDir(root), 'state.json'),
+  events: (root) => path.join(scrumDir(root), 'events.jsonl'),
+  backlog: (root) => path.join(scrumDir(root), 'backlog', 'backlog.json'),
+  story: (root, id) => path.join(scrumDir(root), 'backlog', 'stories', `${id}.md`),
+  feature: (root, id) => path.join(scrumDir(root), 'backlog', 'features', `${id}.feature`),
+  storyMap: (root) => path.join(scrumDir(root), 'product', 'story-map.json'),
+  environments: (root) => path.join(scrumDir(root), 'tech', 'environments.json'),
+  constitution: (root) => path.join(scrumDir(root), 'governance', 'constitution.json'),
+  approvalsDir: (root) => path.join(scrumDir(root), 'approvals'),
+  approval: (root, id) => path.join(scrumDir(root), 'approvals', `${id}.json`),
+  sprintDir: (root, n) => path.join(scrumDir(root), 'sprints', `sprint-${String(n).padStart(2, '0')}`),
+  sprint: (root, n) => path.join(files.sprintDir(root, n), 'sprint.json'),
+  acceptance: (root, n) => path.join(files.sprintDir(root, n), 'acceptance.json'),
+  report: (root, n) => path.join(files.sprintDir(root, n), 'report.json'),
+  localDir: (root) => path.join(scrumDir(root), '.local'),
+};
+
+// ---- config / state ----
+
+export function readConfig(root) {
+  return readJson(files.config(root));
+}
+
+export function readState(root) {
+  return readJson(files.state(root));
+}
+
+export function writeState(root, state) {
+  state.updatedAt = now();
+  writeJson(files.state(root), state, 'state');
+}
+
+// ---- activity log ----
+
+/** Append a record to events.jsonl. The dashboard uses it to show live progress. */
+export function appendEvent(root, event) {
+  const file = files.events(root);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  let context = {};
+  try {
+    const s = readState(root);
+    context = { phase: s.phase, sprint: s.sprint ?? null, story: s.story ?? null };
+  } catch {
+    // state does not exist yet during init
+  }
+  const record = { ts: now(), ...context, ...event };
+  fs.appendFileSync(file, JSON.stringify(record) + '\n');
+  return record;
+}
+
+export function readEvents(root, limit = 20) {
+  const file = files.events(root);
+  if (!fs.existsSync(file)) return [];
+  const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+  return lines.slice(-limit).map((l) => {
+    try {
+      return JSON.parse(l);
+    } catch {
+      return { ts: null, type: 'invalid', message: l };
+    }
+  });
+}
+
+/** Normalize a path relative to the project root (always with /). */
+export function relPath(root, p) {
+  const abs = path.isAbsolute(p) ? p : path.join(root, p);
+  return path.relative(root, abs).split(path.sep).join('/');
+}

@@ -64,7 +64,7 @@ UI主题设计，可以导入现有的UI设计，也可以从0开始设计。当
 宪法里的所有规则都统一由hook来检查，按规则能不能写成脚本分为两种检查方式：
 
 - 脚本检查：能写成脚本或lint规则的（例：禁止直接写SQL字符串、禁止提交密钥），由hook执行脚本来检查
-- LLM检查：无法写成脚本的（例：业务逻辑必须放在domain层），由hook把规则和这次的修改内容交给LLM来判断是否违反
+- LLM检查：无法写成脚本的（例：业务逻辑必须放在domain层），由hook记下被修改的文件，在Agent结束之前要求把规则和这些文件交给专用的检查员（constitution-checker subagent，一个没有看过实现过程的LLM）来判断是否违反，没有通过就不能结束
 
 #### 6. 确定 Definition of Ready / Definition of Done
 
@@ -214,8 +214,8 @@ scrum/
 │   ├── story-map.json          # Story Map
 │   └── nfr.md                  # 非功能性需求
 ├── backlog/
-│   ├── backlog.json            # Product Backlog的排序
-│   ├── stories/US-001.md       # Story（frontmatter里有状态、点数、所属Sprint）
+│   ├── backlog.json            # Product Backlog的排序和元数据（状态、点数、所属Sprint等）
+│   ├── stories/US-001.md       # Story的正文（故事、验收标准、备注）
 │   └── features/US-001.feature # Gherkin，E2E测试直接读取这里的文件
 ├── tech/
 │   ├── adr/ADR-0001-*.md       # 技术决策
@@ -229,12 +229,12 @@ scrum/
 │   ├── design-system.md        # 确定下来的UIUX设计规范
 │   └── mockups/US-001/*.html   # mockup
 ├── governance/
-│   ├── constitution.md         # 宪法
+│   ├── constitution.json       # 宪法（每条规则的内容、检查方式、适用的文件）
 │   ├── checks/                 # 宪法里脚本检查的规则对应的脚本
 │   ├── definition-of-ready.md
 │   └── definition-of-done.md
 ├── sprints/sprint-01/
-│   ├── plan.md                 # Sprint Goal、选入的Story
+│   ├── sprint.json             # Sprint Goal、选入的Story、状态、Velocity
 │   ├── code-review.md
 │   ├── ui-review.md
 │   ├── acceptance.json         # 验收结果
@@ -246,10 +246,13 @@ scrum/
 
 - 除了`.local/`以外，全部提交到git
 - JSON文件都要有schema，并带上schema版本号，由plugin在写入时校验
+- 状态的读写统一通过plugin提供的`scrum`命令（CLI），各个skill不直接编辑状态文件
 
 ## 使用者确认
 
 需要使用者确认的事项统一写成`scrum/approvals/`里的一个文件。使用者可以在dashboard上确认，也可以直接在Claude Code的对话里确认，两边的结果都写回同一个文件。Agent在得到确认之前不进入下一步。
+
+`scrum/approvals/`里的文件不能直接编辑（由hook拒绝），只能通过`scrum approval`命令或dashboard写入。
 
 需要确认的时机：
 
@@ -273,11 +276,11 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 | --- | --- | --- |
 | 只读 | 生成变更计划（plan / diff），查询资源状态 | 自动执行 |
 | 变更 | 在开发环境里新建或修改资源 | 先展示变更计划和预估的月费用，使用者确认后才执行 |
-| 高危 | 删除或重建资源，涉及数据存储的变更，修改权限（IAM）或对外公开的网络设置，对开发环境以外的任何操作 | 每一次都必须单独确认，并明确列出会丢失什么；不接受"以后都同意" |
+| 高危 | 删除或重建资源，涉及数据存储的变更，修改权限（IAM）或对外公开的网络设置，对开发环境以外的任何操作 | 每一次都必须单独确认，并明确列出会丢失什么；不接受"以后都同意"。确认之后在执行时，Claude Code还会再弹出一次确认 |
 
 具体的规则：
 
-- 先计划后执行：只能执行已保存并且已经过确认的那一份变更计划。确认时记录计划的hash，执行时hash不一致则拒绝
+- 先计划后执行：只能执行已保存并且已经过确认的那一份变更计划。确认时记录计划的hash，执行时hash不一致则拒绝。一次确认只能使用一次，执行的命令必须和申请确认时完全一致
 - 通过hook强制：用PreToolUse hook拦截IaC的执行和销毁命令，以及云服务CLI里的删除类命令，没有对应的确认记录就拒绝执行。不能只靠skill里的文字说明来约束
 - 核对账号：执行前核对当前凭证的云账号ID和region，是否和`scrum/tech/environments.json`里登记的一致，不一致则拒绝
 - 生产环境：Agent不在本地对生产环境做任何变更，只能通过CI/CD发布，并且CI/CD里要有人工批准的步骤
@@ -323,6 +326,8 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 
 ## 功能性command
 
+（Claude Code已经把command合并到skill里，所以实现上它们也是skill，由使用者通过`/scrum:<名称>`来调用）
+
 - next: 根据当前进度，继续执行下一步（使用者不需要记住该调用哪个skill）
 - status: 用于查看当前进度
 - commit: 用于生成commit message并commit（内部调用git skill）
@@ -330,10 +335,13 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 
 ## hook
 
-- 宪法检查：在修改代码后检查宪法里的所有规则。能写成脚本的规则由command类型的hook执行脚本，不能写成脚本的规则由prompt或agent类型的hook交给LLM判断。违反时阻止继续，并把违反的规则和位置反馈给Agent去修正
+- 宪法检查：在修改代码后检查宪法里的所有规则。能写成脚本的规则由hook立即执行脚本，违反时把违反的规则和位置反馈给Agent去修正；不能写成脚本的规则由hook在Agent结束之前拦截，要求交给constitution-checker来判断，通过之后才能结束
 - 云资源的安全闸：拦截没有经过确认的IaC执行命令和删除类命令
 - 密钥扫描：commit前检查是否包含密钥
-- 进度记录：在各阶段开始和结束时，向`scrum/events.jsonl`追加记录
+- 确认记录的保护：拒绝直接编辑`scrum/approvals/`里的文件
+- 进度提示：session开始时把当前的进度告诉Agent，这样中断后可以继续
+
+进度记录（在各阶段开始和结束时向`scrum/events.jsonl`追加记录）不用hook，而是由`scrum`命令在修改状态时自动完成。
 
 ## dashboard
 
@@ -369,5 +377,5 @@ dashboard不只是用来看的，使用者可以在上面完成所有"使用者�
 
 - 服务端监听`scrum/`目录的变化，通过SSE把变化推送给页面，从而做到实时
 - 使用者的操作由服务端写回`scrum/`里的文件（确认结果写到`approvals/`），dashboard不直接和Claude Code通信
-- Agent等待确认时，通过dashboard提供的CLI命令阻塞等待确认结果，所以使用者在dashboard上点了确认之后，Agent会自动继续
+- Agent等待确认时，通过`scrum approval wait`命令阻塞等待确认结果（轮询同一个文件），所以使用者在dashboard上点了确认之后，Agent会自动继续。没有启动dashboard时也可以在对话里确认
 - 服务只监听本机地址（127.0.0.1），不对外公开

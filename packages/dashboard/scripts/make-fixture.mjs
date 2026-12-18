@@ -1,0 +1,357 @@
+#!/usr/bin/env node
+// Generates a realistic sample project with the plugin's scrum CLI, for the tests and for checking the dashboard by hand.
+// Usage: node scripts/make-fixture.mjs [target directory]   (a temporary directory is created when omitted)
+//
+// The data is English, like a project whose language is "en". A few strings are deliberately Chinese or Japanese
+// (written as \u escapes so this file stays ASCII) to keep non-ASCII rendering, Gherkin keywords in other
+// languages and free-text passthrough exercised.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const CLI = path.resolve(here, '..', '..', '..', 'plugin', 'scripts', 'cli.mjs');
+
+// ---- Non-ASCII samples ----
+// Japanese Story: "Export scores to Excel" / "As a teacher, I want to export the scores to Excel."
+const JA_STORY_TITLE = '\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8';
+const JA_STORY_SUMMARY = '\u8b1b\u5e2b\u3068\u3057\u3066\u3001\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8\u3057\u305f\u3044\u3002';
+// Chinese note written by the agent: "The mockup for US-004 is ready and waiting for approval"
+const ZH_NOTE = 'US-004 \u7684 mockup \u5df2\u751f\u6210\uff0c\u7b49\u5f85\u786e\u8ba4';
+// Chinese theme name ("Calm Blue") shown next to the English one.
+const ZH_THEME = '\u9759\u8c27\u84dd';
+// A Gherkin feature with Simplified Chinese keywords.
+const ZH_FEATURE = `# language: zh-CN
+@US-002
+\u529f\u80fd: \u8bb2\u5e08\u6dfb\u52a0\u5355\u9009\u9898
+
+  \u80cc\u666f:
+    \u5047\u5982 \u8bb2\u5e08 "\u738b\u8001\u5e08" \u5df2\u7ecf\u767b\u5f55
+
+  \u573a\u666f: \u6b63\u5e38\u6d41\u7a0b
+    \u5f53 \u4ed6\u6dfb\u52a0\u4e00\u9053\u5355\u9009\u9898
+    \u90a3\u4e48 \u9875\u9762\u663e\u793a "\u4fdd\u5b58\u6210\u529f"
+    \u800c\u4e14 \u6570\u636e\u88ab\u4fdd\u5b58
+
+  @validation
+  \u573a\u666f\u5927\u7eb2: \u8f93\u5165\u4e0d\u5408\u6cd5
+    \u5f53 \u4ed6\u8f93\u5165 <count> \u4e2a\u9009\u9879
+    \u90a3\u4e48 \u9875\u9762\u663e\u793a "<message>"
+
+    \u4f8b\u5b50:
+      | count | message            |
+      | 1     | \u81f3\u5c11\u9700\u8981 2 \u4e2a\u9009\u9879  |
+      | 11    | \u6700\u591a\u53ea\u80fd\u6709 10 \u4e2a\u9009\u9879 |
+`;
+// A Gherkin feature with Japanese keywords.
+const JA_FEATURE = `# language: ja
+@US-003
+\u6a5f\u80fd: \u53d7\u9a13\u8005\u304c\u8a66\u9a13\u3092\u53d7\u3051\u308b
+
+  \u80cc\u666f:
+    \u524d\u63d0 \u53d7\u9a13\u8005 "\u7530\u4e2d" \u304c\u30ed\u30b0\u30a4\u30f3\u3057\u3066\u3044\u308b
+
+  \u30b7\u30ca\u30ea\u30aa: \u6b63\u5e38\u7cfb
+    \u3082\u3057 \u5236\u9650\u6642\u9593\u5185\u306b\u89e3\u7b54\u3057\u3066\u63d0\u51fa\u3059\u308b
+    \u306a\u3089\u3070 \u753b\u9762\u306b "\u63d0\u51fa\u3057\u307e\u3057\u305f" \u3068\u8868\u793a\u3055\u308c\u308b
+    \u304b\u3064 \u89e3\u7b54\u304c\u4fdd\u5b58\u3055\u308c\u308b
+
+  \u30b7\u30ca\u30ea\u30aa: \u6642\u9593\u5207\u308c
+    \u3082\u3057 \u5236\u9650\u6642\u9593\u3092\u904e\u304e\u308b
+    \u306a\u3089\u3070 \u89e3\u7b54\u304c\u81ea\u52d5\u3067\u63d0\u51fa\u3055\u308c\u308b
+`;
+
+const themeHtml = (name, bg, fg, accent, radius) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>${name}</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:${bg};color:${fg};padding:32px}
+  .card{border:1px solid ${accent}55;border-radius:${radius}px;padding:20px;max-width:420px;background:${bg}}
+  button{background:${accent};color:#fff;border:0;border-radius:${radius}px;padding:10px 18px;font-size:14px;cursor:pointer}
+  h1{font-size:22px;margin:0 0 8px} p{opacity:.75;line-height:1.6}
+  .chips span{display:inline-block;margin:4px 6px 12px 0;padding:2px 10px;border-radius:999px;background:${accent}22;color:${accent};font-size:12px}
+</style></head>
+<body><div class="card"><h1>${name}</h1><div class="chips"><span>In progress</span><span>Submitted</span></div>
+<p>Question 3 of 20. Time left <b id="t">29:59</b></p><button onclick="this.textContent='Saved'">Save and continue</button></div>
+<script>let s=1799;setInterval(()=>{s--;document.getElementById('t').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)</script>
+</body></html>
+`;
+
+const mockupHtml = (title, body) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>${title}</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a}
+header{background:#0f172a;color:#fff;padding:14px 24px;display:flex;justify-content:space-between}
+main{padding:24px;max-width:720px;margin:auto} .q{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:20px;margin-bottom:16px}
+label{display:block;padding:8px 0} footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;padding:12px 24px;text-align:right}
+button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 20px}</style></head>
+<body><header><b>${title}</b><span>29:59 left</span></header><main>${body}</main>
+<footer><button>Submit</button></footer></body></html>
+`;
+
+export function makeFixture(target) {
+  const root = target ? path.resolve(target) : fs.mkdtempSync(path.join(os.tmpdir(), 'scrum-fixture-'));
+  fs.rmSync(path.join(root, 'scrum'), { recursive: true, force: true });
+  fs.mkdirSync(root, { recursive: true });
+  const env = { ...process.env, SCRUM_PROJECT_DIR: root };
+  delete env.CLAUDE_PROJECT_DIR;
+  const scrum = (...args) => execFileSync(process.execPath, [CLI, ...args], { env, cwd: root, encoding: 'utf8' });
+  const json = (...args) => JSON.parse(scrum(...args));
+  const write = (rel, content) => {
+    const f = path.join(root, 'scrum', rel);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, content);
+  };
+
+  scrum('init', '--name', 'Online Exam System');
+  scrum('config', 'set', 'hasUi=true', 'usesCloud=true', 'coverageThreshold=85');
+
+  // ---- Product ----
+  write('product/goal.md', `# Product Goal\n\nLet instructors at training companies publish an online exam **within 10 minutes**, and let examinees answer smoothly on both phones and computers.\n\n## Target platforms\n\n| Platform | Goal |\n| --- | --- |\n| Web (desktop) | Full functionality |\n| Web (mobile) | Full functionality for examinees |\n\n## Languages\n\n- English (launch)\n- Japanese (later)\n`);
+  write('product/personas.md', `# Personas\n\n## Teacher\n\nWrites questions, publishes exams and reviews scores. Not very comfortable with computers and wants as few steps as possible.\n\n## Student\n\nTakes exams and checks scores. Mostly on a phone.\n`);
+  write('product/nfr.md', `# Non-functional requirements\n\n| ID | Category | Requirement |\n| --- | --- | --- |\n| NFR-1 | Performance | The exam page shows its first screen within 2 seconds (on 4G) |\n| NFR-2 | Availability | Answers are not lost when the connection drops and comes back during an exam |\n| NFR-3 | Security | Examinees can only see their own answer sheets |\n`);
+
+  // ---- Backlog ----
+  const stories = [
+    ['Teacher creates an exam', 'As a teacher, I want to create an exam and set its duration so that I can publish it to students.', 'teacher', 'prepare', 'mvp'],
+    ['Teacher adds single-choice questions', 'As a teacher, I want to add single-choice questions to an exam.', 'teacher', 'prepare', 'mvp'],
+    ['Student takes an exam', 'As a student, I want to answer and submit within the time limit.', 'student', 'take', 'mvp'],
+    ['Exam countdown and automatic submission', 'As a student, I want to see the time left and have my answers submitted automatically when time is up.', 'student', 'take', 'mvp'],
+    ['Student views the score', 'As a student, I want to see my score after submitting.', 'student', 'review', 'mvp'],
+    ['Teacher views the score summary', 'As a teacher, I want to see the scores of all students.', 'teacher', 'review', 'mvp'],
+    ['Resume answering after a disconnect', 'As a student, I want to keep answering after the connection comes back.', 'student', 'take', 'mvp'],
+    [JA_STORY_TITLE, JA_STORY_SUMMARY, 'teacher', 'review', 'later'],
+  ];
+  for (const [title, summary, persona, activity, release] of stories) {
+    const item = json('backlog', 'add', '--title', title, '--summary', summary, '--persona', persona, '--activity', activity, '--release', release);
+    write(`backlog/stories/${item.id}.md`, `# ${item.id} ${title}\n\n${summary}\n\n## Acceptance criteria\n\n- The normal flow works end to end\n- Invalid input gets a clear message\n- NFR-1 is met\n\n## Notes\n\n> Generated by the fixture.\n`);
+  }
+  const feature = (id, title) => write(`backlog/features/${id}.feature`, `@${id}\nFeature: ${title}\n\n  Background:\n    Given the teacher "Ms. Wang" is signed in\n\n  Scenario: Normal flow\n    When she completes "${title}"\n    Then the page shows "Saved"\n    And the data is stored\n\n  @validation\n  Scenario Outline: Invalid input\n    When she enters a duration of <minutes> minutes\n    Then the page shows "<message>"\n\n    Examples:\n      | minutes | message                            |\n      | 0       | Duration must be greater than 0    |\n      | 1000    | Duration cannot be longer than 600 |\n`);
+  const ready = (id, points, pages, gherkin) => {
+    if (gherkin) write(`backlog/features/${id}.feature`, gherkin);
+    else feature(id, stories[Number(id.slice(3)) - 1][0]);
+    scrum('backlog', 'update', id, `points=${points}`, 'hasUi=true', `pages=${pages}`, 'status=ready');
+  };
+  ready('US-001', 3, 'exam-new');
+  ready('US-002', 5, 'question-edit', ZH_FEATURE);
+  ready('US-003', 8, 'exam', JA_FEATURE);
+  ready('US-004', 3, 'exam');
+  ready('US-005', 2, 'result');
+  ready('US-006', 5, 'scores');
+
+  write('product/story-map.json', JSON.stringify({
+    schemaVersion: 1,
+    personas: [
+      { id: 'teacher', name: 'Teacher', description: 'Writes questions, publishes exams, reviews scores' },
+      { id: 'student', name: 'Student', description: 'Takes exams, checks scores' },
+    ],
+    activities: [
+      { id: 'prepare', title: 'Prepare an exam', persona: 'teacher', steps: [
+        { id: 'create', title: 'Create the exam', stories: ['US-001'] },
+        { id: 'questions', title: 'Edit questions', stories: ['US-002'] },
+      ] },
+      { id: 'take', title: 'Take an exam', persona: 'student', steps: [
+        { id: 'answer', title: 'Answer', stories: ['US-003', 'US-007'] },
+        { id: 'submit', title: 'Submit', stories: ['US-004'] },
+      ] },
+      { id: 'review', title: 'Review scores', persona: null, steps: [
+        { id: 'own', title: 'Own score', stories: ['US-005'] },
+        { id: 'all', title: 'Score summary', stories: ['US-006', 'US-008'] },
+      ] },
+    ],
+  }, null, 2) + '\n');
+
+  // ---- Tech ----
+  write('tech/adr/ADR-0001-frontend-framework.md', `# ADR-0001 Use React + Vite for the frontend\n\n- Status: accepted\n- Date: 2026-12-01\n\n## Context\n\nBoth desktop and mobile browsers must be supported.\n\n## Decision\n\nUse React + Vite + TypeScript.\n\n## Consequences\n\n- Mature ecosystem with many component libraries to choose from\n- Routing and data fetching have to be handled by us\n`);
+  write('tech/adr/ADR-0002-database.md', `# ADR-0002 Use DynamoDB as the database\n\n- Status: proposed\n\n## Context\n\nWrites are concentrated during exams, and the read and write patterns are simple.\n\n## Options\n\n| Option | Pros | Cons |\n| --- | --- | --- |\n| DynamoDB | No operations, pay per use | Limited query patterns |\n| Aurora Serverless | Flexible SQL | Cold starts, higher cost |\n\n## Decision\n\nUse DynamoDB with a single-table design.\n`);
+  write('tech/architecture/architecture.md', `# Architecture\n\n\`\`\`mermaid\nflowchart LR\n  U[Browser] --> CF[CloudFront]\n  CF --> S3[(S3 static site)]\n  CF --> APIGW[API Gateway]\n  APIGW --> L[Lambda]\n  L --> DDB[(DynamoDB)]\n\`\`\`\n\n## Notes\n\n- The frontend is a static site served through CloudFront.\n- The API is all Lambda; there are no long-running servers.\n`);
+  write('tech/architecture/overview.html', mockupHtml('Architecture (HTML version)', '<div class="q">Browser &rarr; CloudFront &rarr; API Gateway &rarr; Lambda &rarr; DynamoDB</div>'));
+  write('tech/api/openapi.yaml', `openapi: 3.1.0
+info:
+  title: Online Exam System API
+  version: 0.2.0
+tags:
+  - name: exams
+    description: Exams
+  - name: submissions
+    description: Answer sheets
+paths:
+  /exams:
+    get:
+      tags: [exams]
+      summary: List exams
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Exam'
+    post:
+      tags: [exams]
+      summary: Create an exam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exam'
+        '400':
+          description: Invalid input
+  /exams/{examId}/submissions:
+    post:
+      tags: [submissions]
+      summary: Submit answers
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '201':
+          description: Submitted
+components:
+  schemas:
+    ExamInput:
+      type: object
+      required: [title, minutes]
+      properties:
+        title:
+          type: string
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 600
+    Exam:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        minutes:
+          type: integer
+`);
+  write('tech/db/exam.md', `# Exam data\n\n\`\`\`mermaid\nerDiagram\n  EXAM ||--o{ QUESTION : contains\n  EXAM ||--o{ SUBMISSION : receives\n  EXAM {\n    string id PK\n    string title\n    int minutes\n  }\n  QUESTION {\n    string id PK\n    string examId FK\n    string text\n  }\n  SUBMISSION {\n    string id PK\n    string examId FK\n    int score\n  }\n\`\`\`\n\n## Tables\n\n| Table | PK | SK | Description |\n| --- | --- | --- | --- |\n| exam | EXAM#id | META | Exam |\n| exam | EXAM#id | Q#id | Question |\n`);
+  write('tech/cicd.md', `# CI/CD\n\n\`\`\`mermaid\nflowchart LR\n  PR --> Lint --> Test --> Build --> DeployDev[Deploy to dev]\n  main --> DeployProd[Deploy to prod]\n\`\`\`\n\n## Secret management\n\n- GitHub Actions gets temporary AWS credentials through OIDC; no long-lived keys are stored.\n- Application secrets live in SSM Parameter Store.\n`);
+  scrum('env', 'add', '--name', 'dev', '--kind', 'dev', '--provider', 'aws', '--account-id', '111111111111', '--region', 'ap-northeast-1', '--profile', 'exam-dev');
+  scrum('env', 'add', '--name', 'staging', '--kind', 'staging', '--provider', 'aws', '--account-id', '222222222222', '--region', 'ap-northeast-1', '--profile', 'exam-stg');
+  scrum('env', 'set-iac', 'terraform');
+
+  // ---- Design ----
+  const calm = `Calm Blue (${ZH_THEME})`;
+  write('design/themes/calm.html', themeHtml(calm, '#f8fafc', '#0f172a', '#2563eb', 10));
+  write('design/themes/warm.html', themeHtml('Warm Orange', '#fffbf5', '#431407', '#ea580c', 18));
+  write('design/themes/dark.html', themeHtml('Dark Professional', '#0b1220', '#e2e8f0', '#22c55e', 6));
+  write('design/design-system.md', `# Design system\n\n## Colors\n\n| Token | Value |\n| --- | --- |\n| primary | \`#2563eb\` |\n| surface | \`#f8fafc\` |\n\n## Typography\n\nBody text is 16px with a line height of 1.6.\n`);
+  write('design/mockups/US-001/exam-new.html', mockupHtml('Create an exam', '<div class="q"><label>Exam name <input></label><label>Duration (minutes) <input type="number" value="30"></label></div>'));
+  write('design/mockups/US-003/exam.html', mockupHtml('Final exam', '<div class="q"><b>1. Which of these is a prime number?</b><label><input type="radio" name="a"> 21</label><label><input type="radio" name="a"> 23</label></div><div class="q"><b>2. What is the default port of HTTP?</b><label><input type="radio" name="b"> 80</label><label><input type="radio" name="b"> 22</label></div>'));
+  write('design/mockups/US-004/exam.html', mockupHtml('Final exam (countdown)', '<div class="q"><b>00:59 left. Your answers are submitted automatically when time is up.</b></div>'));
+
+  // ---- Governance ----
+  write('governance/checks/no-console.mjs', `#!/usr/bin/env node\nimport fs from 'node:fs';\nconst bad = process.argv.slice(2).filter((f) => /console\\.log/.test(fs.readFileSync(f, 'utf8')));\nif (bad.length) { console.error('console.log must not be committed: ' + bad.join(', ')); process.exit(1); }\n`);
+  scrum('constitution', 'add', '--title', 'No console.log left behind', '--rule', 'Product code must not contain console.log. Use the logger for logging.', '--check', 'script', '--script', 'checks/no-console.mjs', '--applies-to', 'src/**/*.ts,src/**/*.tsx', '--rationale', 'Keeps debug output out of production');
+  scrum('constitution', 'add', '--title', 'Error messages are friendly to the user', '--rule', 'An error message shown to the user must say what went wrong and what to do next. Never show a raw stack trace.', '--check', 'llm', '--applies-to', 'src/**/*.tsx');
+
+  for (const s of ['product-goal', 'nfr', 'tech-foundation', 'ui-theme', 'constitution', 'definitions', 'environment']) scrum('sprint0', s, 'done');
+  scrum('state', 'set', 'phase=refinement');
+
+  // Approvals that already have a decision
+  const a1 = json('approval', 'request', '--type', 'backlog', '--title', 'First Product Backlog', '--summary', '8 Stories, 7 of them in the MVP', '--artifact', 'scrum/product/story-map.json');
+  scrum('approval', 'decide', a1.id, 'approved');
+  const a2 = json('approval', 'request', '--type', 'adr', '--title', 'ADR-0001 Frontend framework', '--artifact', 'scrum/tech/adr/ADR-0001-frontend-framework.md');
+  scrum('approval', 'decide', a2.id, 'rejected', '--comment', 'Please add a comparison with Vue');
+
+  // ---- Sprint 1 (closed) ----
+  scrum('sprint', 'create', '--goal', 'A teacher can create an exam with single-choice questions', '--stories', 'US-001,US-002,US-003');
+  scrum('sprint', 'step', 'implement');
+  for (const id of ['US-001', 'US-002']) {
+    scrum('story', 'start', id);
+    scrum('story', 'step', id, 'tdd');
+    scrum('story', 'done', id);
+  }
+  scrum('story', 'start', 'US-003');
+  scrum('story', 'step', 'US-003', 'mockup');
+  scrum('sprint', 'step', 'acceptance');
+  write('sprints/sprint-01/code-review.md', `# Code review (Sprint 1)\n\n| Severity | Location | Finding | Status |\n| --- | --- | --- | --- |\n| major | \`src/exam/create.ts:42\` | The duration has no upper bound check | Fixed |\n| minor | \`src/exam/form.tsx:10\` | The component is too long | Fixed |\n`);
+  write('sprints/sprint-01/ui-review.md', `# UI review (Sprint 1)\n\n- [x] The create-exam page matches the mockup\n- [x] The mobile layout has no horizontal scrolling\n- [ ] The color contrast of form error messages is too low (recorded, to be handled in the next Sprint)\n`);
+  write('sprints/sprint-01/acceptance.json', JSON.stringify({
+    schemaVersion: 1,
+    sprint: 1,
+    stories: [
+      { id: 'US-001', passed: true, attempts: 1, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
+        { item: 'E2E tests pass for every Gherkin scenario', passed: true }, { item: 'Unit-test line coverage is at or above the threshold', passed: true, note: '88.4%' }, { item: 'UI review passed', passed: true }, { item: 'CI passed', passed: true } ] },
+      { id: 'US-002', passed: true, attempts: 2, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
+        { item: 'E2E tests pass for every Gherkin scenario', passed: true, note: 'Fixed after the first failure' }, { item: 'Unit-test line coverage is at or above the threshold', passed: true }, { item: 'UI review passed', passed: null, note: 'Not applicable' } ] },
+      { id: 'US-003', passed: false, attempts: 3, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'failed', error: 'expected "Duration must be greater than 0" but page showed "Bad Request"' }, { name: 'Offline', status: 'skipped' }], dod: [
+        { item: 'E2E tests pass for every Gherkin scenario', passed: false }, { item: 'Unit-test line coverage is at or above the threshold', passed: false, note: '71.2%' } ] },
+    ],
+    updatedAt: new Date().toISOString(),
+  }, null, 2) + '\n');
+  write('sprints/sprint-01/report.json', JSON.stringify({
+    schemaVersion: 1, sprint: 1, goal: 'A teacher can create an exam with single-choice questions', goalAchieved: true,
+    stories: { planned: 3, done: 2, carriedOver: ['US-003'] }, points: { planned: 16, done: 8 },
+    code: { linesOfCode: 2140, linesAdded: 2310, linesDeleted: 170, filesChanged: 48 },
+    tests: { unit: 96, e2e: 6, unitDensity: 44.9, lineCoverage: 88.4 },
+    codeReview: { critical: 0, major: 1, minor: 4, unresolved: 0 }, uiReview: { issues: 3, unresolved: 1 },
+    acceptanceFailures: 1, generatedAt: new Date().toISOString(),
+  }, null, 2) + '\n');
+  write('sprints/sprint-01/retrospective.md', `# Retrospective (Sprint 1)\n\n## What went well\n\n- The TDD rhythm was steady\n\n## What to improve\n\n- US-003 was underestimated and should have been split\n\n## Improvement actions\n\n1. Split any Story larger than 5 points during Refinement\n`);
+  scrum('sprint', 'step', 'retrospective');
+  scrum('sprint', 'close', '--goal-achieved', 'true');
+
+  // ---- Sprint 2 (in progress) ----
+  scrum('sprint', 'create', '--goal', 'A student can finish an exam within the time limit and see the score', '--stories', 'US-003,US-004,US-005');
+  scrum('sprint', 'step', 'implement');
+  scrum('story', 'start', 'US-003');
+  scrum('story', 'step', 'US-003', 'tdd');
+  scrum('story', 'done', 'US-003');
+  scrum('story', 'start', 'US-004');
+  scrum('story', 'step', 'US-004', 'mockup');
+  scrum('event', '--type', 'note', '--message', ZH_NOTE);
+
+  // ---- Approvals waiting for a decision ----
+  const pending = {};
+  pending.theme = json('approval', 'request', '--type', 'theme', '--title', 'Choose the UI theme', '--summary', 'Three candidate themes were prepared from the Product Goal. "Calm Blue" is recommended.',
+    '--option', `calm=${calm}=scrum/design/themes/calm.html`, '--option', 'warm=Warm Orange=scrum/design/themes/warm.html', '--option', 'dark=Dark Professional=scrum/design/themes/dark.html');
+  pending.mockup = json('approval', 'request', '--type', 'mockup', '--title', 'Mockup of the exam page (countdown)', '--summary', 'The countdown sits in the top right corner and turns red for the last minute. The submit button is fixed to the bottom.',
+    '--artifact', 'scrum/design/mockups/US-004/exam.html', '--story', 'US-004');
+  pending.adr = json('approval', 'request', '--type', 'adr', '--title', 'ADR-0002 Use DynamoDB as the database', '--summary', 'Writes are concentrated during exams and the access patterns are simple, so a single-table DynamoDB design is recommended.',
+    '--artifact', 'scrum/tech/adr/ADR-0002-database.md');
+  pending.story = json('approval', 'request', '--type', 'story', '--title', 'US-006 refined Story and Gherkin', '--artifact', 'scrum/backlog/stories/US-006.md', '--artifact', 'scrum/backlog/features/US-006.feature', '--artifact', 'scrum/tech/api/openapi.yaml', '--story', 'US-006');
+  const plan = path.join(root, 'infra', 'tfplan');
+  fs.mkdirSync(path.dirname(plan), { recursive: true });
+  fs.writeFileSync(plan, 'fake terraform plan: + aws_dynamodb_table.exam\n');
+  pending.cloud = json('cloud', 'request', '--command', 'terraform apply infra/tfplan', '--env', 'dev',
+    '--summary', 'Creates 1 DynamoDB table (exam) and 1 Lambda function (submit-exam), and changes 1 API Gateway route. Nothing is deleted.', '--plan-file', 'infra/tfplan', '--cost', 'About $3 per month');
+  pending.cloudHigh = json('cloud', 'request', '--command', 'terraform destroy -target=aws_dynamodb_table.exam_old', '--env', 'staging',
+    '--summary', 'Deletes the old DynamoDB table exam_old.', '--loss', 'All data in the exam_old table (about 1,200 test answer sheets). There is no backup.', '--cost', 'About $1 less per month');
+
+  return { root, pending: Object.fromEntries(Object.entries(pending).map(([k, v]) => [k, v.id])) };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const r = makeFixture(process.argv[2]);
+  console.log(JSON.stringify(r, null, 2));
+}

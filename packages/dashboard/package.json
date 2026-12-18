@@ -1,0 +1,70 @@
+{
+  "name": "@scrum/dashboard",
+  "version": "0.1.0",
+  "description": "Dashboard for the Scrum plugin: shows the progress and artifacts in a project's scrum/ directory live, and lets the user answer approval requests",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "scrum-dashboard": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web \"pnpm dev:server\" \"pnpm dev:web\"",
+    "dev:server": "SCRUM_SCHEMA_DIR=../../plugin/schemas SCRUM_DASHBOARD_DEV_ORIGIN=http://127.0.0.1:5173,http://localhost:5173 tsx watch src/server/cli.ts serve --port 4310 --project ${SCRUM_PROJECT_DIR:-.fixture}",
+    "dev:web": "vite",
+    "build": "pnpm build:web && pnpm build:server",
+    "build:web": "vite build",
+    "build:server": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+    "fixture": "node scripts/make-fixture.mjs .fixture",
+    "test": "vitest run",
+    "start": "node dist/cli.js start"
+  },
+  "devDependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@radix-ui/react-checkbox": "^1.4.5",
+    "@radix-ui/react-dialog": "^1.3.5",
+    "@radix-ui/react-label": "^2.1.20",
+    "@radix-ui/react-slot": "^1.5.3",
+    "@radix-ui/react-tabs": "^1.2.5",
+    "@radix-ui/react-tooltip": "^1.5.0",
+    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "chokidar": "^6.0.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "concurrently": "^10.1.0",
+    "lucide-react": "^1.94.0",
+    "mermaid": "^13.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3",
+    "remark-gfm": "^4.0.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.16",
+    "tw-animate-css": "^1.5.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

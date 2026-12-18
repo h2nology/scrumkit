@@ -1,0 +1,10 @@
+{
+  "name": "scrum-plugin-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'plugin/tests/*.test.mjs'",
+    "validate": "claude plugin validate ./plugin"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scrum/state",
+  "title": "Current progress",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "phase",
+    "sprint0"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "sprint0",
+        "refinement",
+        "sprint"
+      ]
+    },
+    "sprint0": {
+      "type": "object",
+      "required": [
+        "product-goal",
+        "nfr",
+        "tech-foundation",
+        "ui-theme",
+        "constitution",
+        "definitions",
+        "environment"
+      ],
+      "properties": {
+        "product-goal": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "nfr": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "tech-foundation": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "ui-theme": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "constitution": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "definitions": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "sprint": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "sprintStep": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "planning",
+        "implement",
+        "acceptance",
+        "retrospective",
+        null
+      ]
+    },
+    "story": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "storyStep": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "mockup",
+        "design",
+        "iac",
+        "tdd",
+        "code-review",
+        "ui-review",
+        null
+      ]
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  }
+}

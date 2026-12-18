@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scrum/constitution",
+  "title": "Constitution",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "rules"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "rule",
+          "check"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^R-\\d{3,}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "check": {
+            "type": "string",
+            "enum": [
+              "script",
+              "llm"
+            ]
+          },
+          "script": {
+            "type": "string",
+            "description": "Required when check is script: script path relative to scrum/governance/; it receives the path of the modified file and exits non-zero on a violation"
+          },
+          "appliesTo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "File globs the rule applies to; omitted means all files"
+          },
+          "addedAt": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

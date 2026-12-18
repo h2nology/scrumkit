@@ -1,0 +1,3 @@
+#!/bin/sh
+# Entry point of the scrum CLI. bin/ is added to the Bash PATH while the plugin is enabled.
+exec node "$(dirname "$0")/../scripts/cli.mjs" "$@"

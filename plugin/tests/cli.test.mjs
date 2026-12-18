@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { BIN, readyStory, scrum, tmpProject } from './helpers.mjs';
+
+test('bin/scrum can be executed directly', () => {
+  const r = spawnSync(BIN, ['help'], { encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /scrum init/);
+});
+
+test('before init, next points to init and other commands fail', () => {
+  const dir = tmpProject({ init: false });
+  assert.equal(scrum(dir, ['next', '--json']).json().skill, 'init');
+  const r = scrum(dir, ['backlog', 'list']);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /not initialized/);
+});
+
+test('init creates the directory structure and never overwrites existing files', () => {
+  const dir = tmpProject();
+  for (const f of ['config.json', 'state.json', 'backlog/backlog.json', 'governance/definition-of-done.md', '.gitignore']) {
+    assert.ok(fs.existsSync(path.join(dir, 'scrum', f)), f);
+  }
+  scrum(dir, ['config', 'set', 'projectName=\u8003\u8bd5\u7cfb\u7edf renamed']);
+  assert.match(scrum(dir, ['init']).stdout, /Already initialized/);
+  assert.equal(scrum(dir, ['config', 'get']).json().projectName, '\u8003\u8bd5\u7cfb\u7edf renamed');
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
+test('the coverage threshold cannot go below 80', () => {
+  const dir = tmpProject();
+  assert.equal(scrum(dir, ['config', 'set', 'coverageThreshold=79']).code, 1);
+  assert.equal(scrum(dir, ['config', 'set', 'coverageThreshold=90']).json().coverageThreshold, 90);
+});
+
+test('Sprint 0 advances in order and moves on to refinement when complete', () => {
+  const dir = tmpProject();
+  let next = scrum(dir, ['next', '--json']).json();
+  assert.deepEqual([next.skill, next.step], ['sprint0', 'product-goal']);
+  scrum(dir, ['sprint0', 'product-goal', 'done']);
+  assert.equal(scrum(dir, ['next', '--json']).json().step, 'nfr');
+  for (const s of ['nfr', 'tech-foundation', 'definitions', 'environment']) scrum(dir, ['sprint0', s, 'done']);
+  for (const s of ['ui-theme', 'constitution']) scrum(dir, ['sprint0', s, 'skipped']);
+  next = scrum(dir, ['next', '--json']).json();
+  assert.equal(next.skill, 'refinement');
+});
+
+test('a Story that does not meet the Definition of Ready cannot be set to ready', () => {
+  const dir = tmpProject();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'Auto-submit']).json().id;
+  const r = scrum(dir, ['backlog', 'update', id, 'status=ready']);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /not estimated yet/);
+  assert.match(r.stderr, /Gherkin/);
+  fs.writeFileSync(path.join(dir, 'scrum/backlog/features', `${id}.feature`), 'Feature: x\n');
+  // involves pages but none are listed
+  assert.equal(scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'status=ready']).code, 1);
+  // story points have no upper limit
+  const ok = scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'pages=exam page,submitted page', 'status=ready']);
+  assert.equal(ok.code, 0);
+  assert.deepEqual(ok.json().pages, ['exam page', 'submitted page']);
+});
+
+test('reorder moves the listed Stories to the front', () => {
+  const dir = tmpProject();
+  for (const t of ['a', 'b', 'c']) scrum(dir, ['backlog', 'add', '--title', t]);
+  assert.deepEqual(scrum(dir, ['backlog', 'reorder', 'US-003', 'US-001']).json(), ['US-003', 'US-001', 'US-002']);
+});
+
+test('only ready Stories can be pulled into a Sprint; dependencies must be done or placed earlier', () => {
+  const dir = tmpProject();
+  const a = readyStory(dir, 'A', 3);
+  const b = readyStory(dir, 'B', 5);
+  const draft = scrum(dir, ['backlog', 'add', '--title', 'C']).json().id;
+  scrum(dir, ['backlog', 'update', b, `dependsOn=${a}`]);
+  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', draft]).stderr, /only Stories that meet the Definition of Ready/);
+  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${b},${a}`]).stderr, /depends on/);
+  const s = scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`]).json();
+  assert.equal(s.number, 1);
+  assert.equal(s.plannedPoints, 8);
+  assert.equal(s.branch, 'sprint/01');
+  assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g2', '--stories', a]).stderr, /has not ended yet/);
+});
+
+test('closing a Sprint: done Stories count toward Velocity, unfinished ones return to the Backlog', () => {
+  const dir = tmpProject();
+  const a = readyStory(dir, 'A', 3);
+  const b = readyStory(dir, 'B', 5);
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`]);
+  scrum(dir, ['story', 'start', a]);
+  scrum(dir, ['story', 'step', a, 'tdd']);
+  assert.equal(scrum(dir, ['state', 'get']).json().storyStep, 'tdd');
+  scrum(dir, ['story', 'done', a]);
+  scrum(dir, ['story', 'start', b]);
+  const r = scrum(dir, ['sprint', 'close', '--goal-achieved', 'false']).json();
+  assert.equal(r.sprint.velocity, 3);
+  assert.deepEqual(r.carriedOver, [b]);
+  const item = scrum(dir, ['backlog', 'show', b]).json();
+  assert.deepEqual([item.status, item.sprint], ['ready', null]);
+  assert.equal(scrum(dir, ['state', 'get']).json().phase, 'refinement');
+  assert.deepEqual(scrum(dir, ['sprint', 'velocity']).json(), [{ sprint: 1, velocity: 3 }]);
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
+test('reopen sends a Story back to implementation when acceptance fails', () => {
+  const dir = tmpProject();
+  const a = readyStory(dir, 'A');
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a]);
+  scrum(dir, ['story', 'start', a]);
+  scrum(dir, ['sprint', 'step', 'acceptance']);
+  scrum(dir, ['story', 'reopen', a]);
+  const s = scrum(dir, ['state', 'get']).json();
+  assert.deepEqual([s.sprintStep, s.story, s.storyStep], ['implement', a, 'tdd']);
+});
+
+test('approval: wait, reject needs a reason, options need a choice, no second decision', () => {
+  const dir = tmpProject();
+  fs.writeFileSync(path.join(dir, 'scrum/design/themes/a.html'), '<html></html>');
+  const a = scrum(dir, ['approval', 'request', '--type', 'theme', '--title', 'Choose a theme',
+    '--option', 'a=Minimal=scrum/design/themes/a.html', '--option', 'b=Playful']).json();
+  assert.equal(a.id, 'APR-0001');
+  assert.equal(a.options[0].artifact, 'scrum/design/themes/a.html');
+  assert.equal(scrum(dir, ['approval', 'wait', a.id, '--timeout', '0']).code, 3);
+  assert.equal(scrum(dir, ['next', '--json']).json().waiting[0], a.id);
+  assert.match(scrum(dir, ['approval', 'decide', a.id, 'rejected']).stderr, /reason is required/);
+  assert.match(scrum(dir, ['approval', 'decide', a.id, 'approved']).stderr, /choosing one of the options/);
+  assert.match(scrum(dir, ['approval', 'decide', a.id, 'approved', '--choice', 'z']).stderr, /Option not found/);
+  assert.equal(scrum(dir, ['approval', 'decide', a.id, 'approved', '--choice', 'b']).json().choice, 'b');
+  const w = scrum(dir, ['approval', 'wait', a.id]);
+  assert.equal(w.code, 0);
+  assert.equal(w.json().status, 'approved');
+  assert.match(scrum(dir, ['approval', 'decide', a.id, 'rejected', '--comment', 'x']).stderr, /cannot be decided again/);
+  assert.match(scrum(dir, ['approval', 'request', '--type', 'mockup', '--title', 't', '--artifact', 'nope.html']).stderr, /Artifact not found/);
+});
+
+test('data that does not match the schema is rejected', () => {
+  const dir = tmpProject();
+  assert.equal(scrum(dir, ['state', 'set', 'phase=unknown']).code, 1);
+  assert.equal(scrum(dir, ['state', 'get']).json().phase, 'sprint0');
+  assert.equal(scrum(dir, ['backlog', 'add', '--title', 'x', '--release', 'someday']).code, 1);
+});
+
+test('a ready Story can be added to a running Sprint', () => {
+  const dir = tmpProject();
+  const a = readyStory(dir, 'A', 3);
+  const b = readyStory(dir, 'B', 2);
+  const draft = scrum(dir, ['backlog', 'add', '--title', 'C']).json().id;
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a]);
+  assert.equal(scrum(dir, ['sprint', 'add', draft]).code, 1);
+  const s = scrum(dir, ['sprint', 'add', b]).json();
+  assert.deepEqual([s.stories, s.plannedPoints], [[a, b], 5]);
+  assert.equal(scrum(dir, ['backlog', 'show', b]).json().status, 'planned');
+});

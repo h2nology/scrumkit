@@ -1,0 +1,71 @@
+---
+name: cicd
+description: Design and set up CI/CD and secret management. Use in Sprint 0 for the design (building the technical foundation) and the setup (dev environment setup), and later whenever the pipeline needs to change.
+argument-hint: "[design|setup]"
+---
+
+# CI/CD and secret management
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/adr/`, `scrum/tech/architecture/architecture.md`, and `scrum/product/nfr.md` (release method, security).
+
+There are two phases: **design** (tech-foundation in Sprint 0) and **setup** (environment in Sprint 0).
+
+## Design
+
+### CI (runs on every push and pull request)
+
+In order; if an earlier step fails, the later ones do not run:
+
+1. Install dependencies (from the lock file, so it is reproducible)
+2. Static analysis, format check, type check
+3. Unit tests, with line coverage measured. **Fail when it is below `coverageThreshold` in `scrum/config.json`.** The measured scope is business code; it excludes test code, generated code, and configuration files.
+4. Build
+5. E2E tests (run the Gherkin in `scrum/backlog/features/`)
+6. Security checks: dependency vulnerability scanning and secret scanning; where needed, also static security analysis, container image scanning, and IaC checks
+7. IaC change plan (when there is IaC): only generate the plan and display the result; do not apply it
+
+Decide: which CI service to use (depending on where the code is hosted), which checks are required for merging, and how to use caching to make it fast.
+
+### CD
+
+- What triggers a release to each environment. Recommended: release to the dev environment automatically after merging into the main branch; **a release to the production environment must have a manual approval step**.
+- Release method: it must meet the zero-downtime requirements in the NFR (rolling update, blue-green, canary).
+- When database migrations run, and how rollback is guaranteed.
+- Post-release verification (smoke tests, health checks) and the rollback method.
+- How CI/CD accesses the cloud: use short-lived credentials (e.g. OIDC) and do not store long-lived access keys in CI; grant the minimum permissions that are sufficient.
+
+The local Agent makes no changes to the production environment; the production environment can only be released to through the CD defined here.
+
+### Branching strategy
+
+One branch per Sprint (`sprint/NN`), merged into the main branch when the Sprint ends. Decide: whether to merge through pull requests, and the protection rules for the main branch (CI must pass, force pushes forbidden).
+
+### Secret management
+
+- **Where they are stored**: the cloud's secret management service (e.g. Secrets Manager, Key Vault, Secret Manager) and the CI service's secrets. Local development uses `.env` (not committed), with a `.env.example` provided (variable names only, no values).
+- **How they are read**: the application reads them from environment variables or the secret management service at startup; nothing is hard-coded.
+- **Who can access them**: separated by environment; production secrets can be read only by the production application and the people who need to.
+- **Rotation**: which secrets must be rotated regularly, and how.
+- **What to do on a leak**: revoke and replace immediately, check whether it was used, and remove it from the git history.
+- **Preventing accidental commits**: the plugin's secret-scanning hook checks before each commit; CI must also have secret scanning.
+
+List all the secrets this project needs (name, purpose, where it is stored, who can access it). **Write names only, never values.**
+
+### Deliverable and approval
+
+Write to `scrum/tech/cicd.md`: the pipeline diagram (Mermaid), a description of each step, the release rules for each environment, the branching strategy, and secret management. Write important decisions (choice of CI service, release method) as ADRs.
+
+Request approval (type `cicd`; the artifact is `cicd.md`).
+
+## Setup
+
+1. Write the pipeline definition files according to the design.
+2. For settings the user has to make in the CI service or the cloud console (registering secrets, branch protection, approvers), list them as clear steps and ask the user to do them. **Do not have the user paste secret values into the conversation**; have them enter the values directly into the CI service or the secret management service.
+3. Create the roles and permissions CI/CD needs to access the cloud with IaC (hand over to `scrum:iac`; this is a permission change and must be approved as high-risk).
+4. After pushing, **actually run it end to end once**: confirm every step runs and passes. Then confirm the coverage gate is effective (look at the pipeline settings and output and confirm it fails when coverage is below the threshold).
+5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment).
+6. Tell the user the result: what ran successfully and what still needs them to set up. Do not say it is set up when something has not run successfully.
+
+## When changing the pipeline
+
+Do not remove checks, lower the coverage threshold, or mark failing steps as allowed to fail in order to make CI pass. When CI fails, fix the code or the tests. When the pipeline really does need adjusting, first explain the reason to the user and get their agreement.

@@ -1,0 +1,69 @@
+---
+name: sprint-planning
+description: Sprint Planning - decide which of the ready Stories to implement in this Sprint, set the Sprint Goal, and create a branch for the Sprint. Use when there are Stories that satisfy the Definition of Ready and a new Sprint is to be started.
+---
+
+# Sprint Planning
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
+
+## Preconditions
+
+- There is no Sprint in progress (`scrum status`). If there is one, complete or abort it first.
+- There are Stories whose status is `ready` (`scrum backlog list --status ready`). If there are none, do Refinement first.
+
+## 1. Prepare
+
+Collect the information needed for planning:
+
+- `scrum backlog list`: the Backlog ordered by priority
+- `scrum sprint velocity`: the points actually completed in each past Sprint
+- The previous Sprint's `retrospective.md`: whether there are improvement actions to carry out this time
+- Stories returned to the Backlog from the previous Sprint: has the reason they were not finished been resolved?
+
+## 2. Set the Sprint Goal
+
+The Sprint Goal is **the one thing to be achieved by the end of this Sprint**, stated in one sentence the user can understand.
+
+- Good example: "An examinee can take a multiple-choice exam in full, from logging in to submitting the exam"
+- Bad examples: "Complete US-001 through US-005" (this is a list, not a goal), "Improve code quality" (there is no way to judge whether it has been achieved)
+
+Look at what the first few Stories at the top of the Backlog can achieve together, and give one or two candidates for the user to choose from or modify.
+
+## 3. Select the Stories
+
+- **Only `ready` Stories can be selected.**
+- Select from the front of the Backlog in order, choosing those that contribute to the Sprint Goal. Stories unrelated to the goal can be left for later even if they are near the front; but if you are going to skip one near the front, explain the reason to the user.
+- **Amount**: refer to the average Velocity of the last three Sprints, and do not exceed it. The first Sprint has no reference value, so be conservative (around three Stories); it is better to finish early and then add more. When the previous Sprint had unfinished Stories, be even more conservative this time.
+- **Dependencies**: the Stories that are depended on must already be complete, or be pulled in and placed earlier.
+- **Order**: do the high-risk ones and the ones other Stories depend on first.
+
+Tell the user the proposed plan: the Sprint Goal, the Stories pulled in and their order, the total points compared with the Velocity, and the reasons for the ones not pulled in.
+
+## 4. Approval
+
+After the user has agreed to the plan, create the Sprint (the order of `--stories` is the implementation order):
+
+```bash
+scrum sprint create --goal "An examinee can take a multiple-choice exam in full" --stories US-003,US-001,US-004
+```
+
+This command checks that: the Stories are all `ready`, the dependency order is correct, and there is no other Sprint in progress.
+
+Then request approval (type `sprint-plan`, the artifact is `scrum/sprints/sprint-NN/sprint.json`; in the summary, write the Sprint Goal, the list of Stories, the total points, and the Velocity reference value).
+
+- When the user has already explicitly agreed to the same content in the conversation, you can record their agreement directly with `scrum approval decide`.
+- When rejected: cancel this Sprint with `scrum sprint abort` (the Stories go back to `ready`), adjust according to the reason, and create it again.
+
+## 5. Start
+
+1. Use the git skill to create this Sprint's branch from the main branch (the name is the `branch` in `scrum sprint show`). When the main branch has a remote, fetch the latest first.
+2. Commit (`chore(planning): Sprint 1 plan`).
+3. `scrum sprint step implement`.
+4. Tell the user that the Sprint has started: the Sprint Goal, the Stories to do, and which one comes first. The next step is implementation (`/scrum:next`).
+
+## While the Sprint is in progress
+
+- **Do not add new requirements to a Sprint in progress.** New requirements go into the Product Backlog.
+- When all the Stories are finished early, you can discuss with the user pulling one more `ready` Story in from the Backlog. After the user agrees, run `scrum sprint add <id>`.
+- When the Sprint Goal has lost its meaning (the requirements have changed fundamentally), the user decides whether to abort: `scrum sprint abort`. The unfinished Stories are returned to the Product Backlog.

@@ -16,6 +16,99 @@ const DEADLINE = new Date(Date.now() + 14 * 86400000).toLocaleDateString('sv');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.resolve(here, '..', '..', '..', 'plugin', 'scripts', 'cli.mjs');
 
+// ---- Architecture ----
+// A ```cloud block: the deployment diagram drawn with the AWS icons, VPC, AZs and subnets.
+const AWS_DEPLOYMENT = `provider: aws
+title: Production (ap-northeast-1)
+nodes:
+  - { id: examinee, type: users, label: Examinees }
+  - { id: teacher, type: client, label: Teachers (browser) }
+  - { id: mail, type: external, label: Mail delivery service, note: SaaS }
+  - type: cloud
+    children:
+      - { id: waf, type: waf }
+      - { id: cf, type: cloudfront }
+      - { id: cognito, type: cognito, label: User pool }
+      - type: region
+        label: Tokyo (ap-northeast-1)
+        children:
+          - { id: site, type: s3-bucket, label: Static site }
+          - { id: apigw, type: api-gateway, label: REST API }
+          - { id: ddb, type: dynamodb, label: Exams table, note: on-demand, PITR }
+          - { id: secrets, type: secrets-manager }
+          - type: vpc
+            label: VPC 10.0.0.0/16
+            children:
+              - { id: igw, type: internet-gateway }
+              - { id: vpce-ddb, type: vpc-endpoint, label: DynamoDB endpoint, note: Gateway }
+              - { id: vpce-sm, type: vpc-endpoint, label: Secrets Manager endpoint, note: Interface }
+              - type: az
+                label: ap-northeast-1a
+                children:
+                  - type: public-subnet
+                    label: Public subnet 10.0.0.0/24
+                    children:
+                      - { id: nat-a, type: nat-gateway }
+                  - type: private-subnet
+                    label: Private subnet 10.0.10.0/24
+                    children:
+                      - { id: fn-a, type: lambda, label: API function }
+                      - { id: cache-a, type: elasticache, label: Redis primary }
+              - type: az
+                label: ap-northeast-1c
+                children:
+                  - type: public-subnet
+                    label: Public subnet 10.0.1.0/24
+                    children:
+                      - { id: nat-c, type: nat-gateway }
+                  - type: private-subnet
+                    label: Private subnet 10.0.11.0/24
+                    children:
+                      - { id: fn-c, type: lambda, label: API function }
+                      - { id: cache-c, type: elasticache, label: Redis replica }
+edges:
+  - { from: [examinee, teacher], to: waf, label: HTTPS }
+  - { from: waf, to: cf }
+  - { from: cf, to: site, label: OAC }
+  - { from: cf, to: apigw, label: /api/* }
+  - { from: apigw, to: cognito, label: JWT, style: dashed }
+  - { from: apigw, to: [fn-a, fn-c] }
+  - { from: fn-a, to: cache-a }
+  - { from: fn-c, to: cache-c }
+  - { from: [fn-a, fn-c], to: vpce-ddb }
+  - { from: vpce-ddb, to: ddb }
+  - { from: [fn-a, fn-c], to: vpce-sm }
+  - { from: vpce-sm, to: secrets }
+  - { from: fn-a, to: nat-a }
+  - { from: fn-c, to: nat-c }
+  - { from: [nat-a, nat-c], to: igw }
+  - { from: igw, to: mail, label: SMTP over TLS }
+`;
+const ARCHITECTURE_MD = [
+  '# Architecture',
+  '',
+  '## Component diagram',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  U[Browser] --> CF[CloudFront]',
+  '  CF --> S3[(S3 static site)]',
+  '  CF --> APIGW[API Gateway]',
+  '  APIGW --> L[Lambda]',
+  '  L --> DDB[(DynamoDB)]',
+  '```',
+  '',
+  '## Deployment diagram',
+  '',
+  '```cloud',
+  AWS_DEPLOYMENT.trimEnd(),
+  '```',
+  '',
+  '- The frontend is a static site in S3, served through CloudFront behind AWS WAF.',
+  '- The API functions run in private subnets of two Availability Zones; DynamoDB and Secrets Manager are reached through VPC endpoints, and only mail goes out through the NAT gateways.',
+  '',
+].join('\n');
+
 // ---- Non-ASCII samples ----
 // Japanese Story: "Export scores to Excel" / "As a teacher, I want to export the scores to Excel."
 const JA_STORY_TITLE = '\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8';
@@ -219,8 +312,7 @@ export function makeFixture(target) {
   // ---- Tech ----
   write('tech/adr/ADR-0001-frontend-framework.md', `# ADR-0001 Use React + Vite for the frontend\n\n- Status: accepted\n- Date: 2026-12-01\n\n## Context\n\nBoth desktop and mobile browsers must be supported.\n\n## Decision\n\nUse React + Vite + TypeScript.\n\n## Consequences\n\n- Mature ecosystem with many component libraries to choose from\n- Routing and data fetching have to be handled by us\n`);
   write('tech/adr/ADR-0002-database.md', `# ADR-0002 Use DynamoDB as the database\n\n- Status: proposed\n\n## Context\n\nWrites are concentrated during exams, and the read and write patterns are simple.\n\n## Options\n\n| Option | Pros | Cons |\n| --- | --- | --- |\n| DynamoDB | No operations, pay per use | Limited query patterns |\n| Aurora Serverless | Flexible SQL | Cold starts, higher cost |\n\n## Decision\n\nUse DynamoDB with a single-table design.\n`);
-  write('tech/architecture/architecture.md', `# Architecture\n\n\`\`\`mermaid\nflowchart LR\n  U[Browser] --> CF[CloudFront]\n  CF --> S3[(S3 static site)]\n  CF --> APIGW[API Gateway]\n  APIGW --> L[Lambda]\n  L --> DDB[(DynamoDB)]\n\`\`\`\n\n## Notes\n\n- The frontend is a static site served through CloudFront.\n- The API is all Lambda; there are no long-running servers.\n`);
-  write('tech/architecture/overview.html', mockupHtml('Architecture (HTML version)', '<div class="q">Browser &rarr; CloudFront &rarr; API Gateway &rarr; Lambda &rarr; DynamoDB</div>'));
+  write('tech/architecture/architecture.md', ARCHITECTURE_MD);
   write('tech/api/openapi.yaml', `openapi: 3.1.0
 info:
   title: Online Exam System API

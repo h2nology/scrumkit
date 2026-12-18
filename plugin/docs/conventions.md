@@ -22,7 +22,7 @@ scrum/
 │   └── features/US-001.feature # Gherkin; the E2E tests read these files directly
 ├── tech/
 │   ├── adr/ADR-0001-<slug>.md  # technical decisions
-│   ├── architecture/           # architecture.md (Mermaid) and optional *.html diagrams
+│   ├── architecture/           # architecture.md (Mermaid and ```cloud diagrams)
 │   ├── api/openapi.yaml        # API definition (OpenAPI 3.1)
 │   ├── db/                     # DB design: <name>.md (Mermaid erDiagram + table definitions)
 │   ├── cicd.md                 # CI/CD design and secret management

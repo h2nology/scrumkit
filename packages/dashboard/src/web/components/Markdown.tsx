@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { useI18n } from '@/i18n';
 import { domId } from '@/lib/ids';
 import { cn } from '@/lib/utils';
+import { CloudDiagram } from './cloud/CloudDiagram';
 import { Mermaid } from './Mermaid';
 
 function textOf(node: ReactNode): string {
@@ -13,7 +14,7 @@ function textOf(node: ReactNode): string {
   return '';
 }
 
-/** Renders Markdown. HTML in the source is not executed; ```mermaid code blocks are rendered as diagrams. */
+/** Renders Markdown. HTML in the source is not executed; ```mermaid code blocks are rendered as diagrams, ```cloud blocks as cloud architecture diagrams. */
 export function Markdown({ id, source, className }: { id: string; source: string; className?: string }) {
   const { t } = useI18n();
   return (
@@ -26,6 +27,9 @@ export function Markdown({ id, source, className }: { id: string; source: string
             if (isValidElement<{ className?: string; children?: ReactNode }>(child) && /language-mermaid/.test(child.props.className ?? '')) {
               // A diagram is identified by the line of the source it starts on.
               return <Mermaid id={domId(id, 'mermaid', node?.position?.start.line)} code={textOf(child.props.children).trim()} />;
+            }
+            if (isValidElement<{ className?: string; children?: ReactNode }>(child) && /language-cloud(\s|$)/.test(child.props.className ?? '')) {
+              return <CloudDiagram id={domId(id, 'cloud', node?.position?.start.line)} code={textOf(child.props.children).trim()} />;
             }
             return <pre {...props}>{children}</pre>;
           },

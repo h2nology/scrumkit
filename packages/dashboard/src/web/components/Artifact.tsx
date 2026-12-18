@@ -84,7 +84,7 @@ function prettyJson(text: string) {
  * Shows one file in scrum/, rendered according to its extension. The element that shows the file is
  * `<id>-markdown`, `<id>-gherkin`, `<id>-openapi`, `<id>-code` or `<id>-html`; `<id>-empty` when there is no file.
  */
-export function FileView({ id, path, htmlHeight, emptyTitle, emptyHint }: { id: string; path: string; htmlHeight?: number; emptyTitle?: string; emptyHint?: string }) {
+export function FileView({ id, path, emptyTitle, emptyHint }: { id: string; path: string; emptyTitle?: string; emptyHint?: string }) {
   const e = ext(path);
   const isHtml = e === '.html' || e === '.htm';
   const file = useFileText(isHtml ? null : path);
@@ -92,7 +92,7 @@ export function FileView({ id, path, htmlHeight, emptyTitle, emptyHint }: { id: 
   const { t, errorText } = useI18n();
 
   if (!fileMap.has(path)) return <Empty id={`${id}-empty`} title={emptyTitle ?? t('artifact.notYet')} hint={emptyHint ?? path} />;
-  if (isHtml) return <HtmlPreview id={`${id}-html`} path={path} height={htmlHeight} />;
+  if (isHtml) return <HtmlPreview id={`${id}-html`} path={path} />;
   if (file.error != null) return <ErrorNote id={`${id}-error`} message={errorText(file.error)} />;
   if (file.text === null) return <Loading id={`${id}-loading`} />;
   if (!file.text.trim()) return <Empty id={`${id}-empty`} title={t('artifact.empty')} hint={path} />;

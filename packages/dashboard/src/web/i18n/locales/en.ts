@@ -262,6 +262,24 @@ export const en = {
     image: '[Image: {alt}]',
   },
 
+  cloud: {
+    rendering: 'Drawing the cloud diagram',
+    aria: '{provider} architecture diagram',
+    unknownTypes: 'Not in the icon catalog, drawn with a generic icon: {types}',
+    error: {
+      yaml: 'The cloud diagram could not be drawn: the YAML could not be parsed ({detail}). Showing the source instead.',
+      notObject: 'The cloud diagram could not be drawn: the block must be a YAML mapping. Showing the source instead.',
+      provider: 'The cloud diagram could not be drawn: provider must be aws, gcp or azure (got "{detail}"). Showing the source instead.',
+      noNodes: 'The cloud diagram could not be drawn: nodes is missing or empty. Showing the source instead.',
+      badItem: 'The cloud diagram could not be drawn: an item has no type ({detail}). Showing the source instead.',
+      missingId: 'The cloud diagram could not be drawn: a node has no id ({detail}). Showing the source instead.',
+      duplicateId: 'The cloud diagram could not be drawn: the id "{detail}" is used more than once. Showing the source instead.',
+      badEdge: 'The cloud diagram could not be drawn: an edge needs from and to ({detail}). Showing the source instead.',
+      unknownEndpoint: 'The cloud diagram could not be drawn: an edge refers to an id that does not exist ({detail}). Showing the source instead.',
+      layout: 'The cloud diagram could not be laid out ({detail}). Showing the source instead.',
+    },
+  },
+
   mermaid: {
     failed: 'The Mermaid diagram could not be rendered. Showing the source instead.',
     rendering: 'Rendering the diagram',

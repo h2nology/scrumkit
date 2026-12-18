@@ -18,14 +18,14 @@ function commonDir(paths: string[]) {
  * A reader with the file list on the left and the content on the right. The list is hidden when there is only one file.
  * Each entry is `<id>-<file name>`, where the file name is relative to the directory the files share.
  */
-export function DocList({ id, files, empty, label = (f) => baseName(f.path), htmlHeight }: { id: string; files: FileEntry[]; empty: ReactNode; label?: (f: FileEntry) => string; htmlHeight?: number }) {
+export function DocList({ id, files, empty, label = (f) => baseName(f.path) }: { id: string; files: FileEntry[]; empty: ReactNode; label?: (f: FileEntry) => string }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<string | null>(null);
   if (!files.length) return <>{empty}</>;
   const current = files.find((f) => f.path === selected) ?? files[0];
   const view = (
     <Card id={`${id}-view`} className="min-w-0">
-      <CardContent className="pt-4"><FileView key={current.path} id={`${id}-file`} path={current.path} htmlHeight={htmlHeight} /></CardContent>
+      <CardContent className="pt-4"><FileView key={current.path} id={`${id}-file`} path={current.path} /></CardContent>
     </Card>
   );
   if (files.length === 1) return view;

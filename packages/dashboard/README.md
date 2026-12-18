@@ -34,6 +34,7 @@ Some patterns repeat everywhere:
 | Tabs | `<prefix>-tabs`, `<prefix>-tablist`, `<prefix>-tab-<value>`, `<prefix>-panel-<value>` (for example `tech-tab-adr`, `tech-panel-adr`) |
 | A file from `scrum/` | `<id>-markdown`, `<id>-gherkin` (lines: `<id>-gherkin-line-<n>`), `<id>-openapi`, `<id>-code`, `<id>-html` (with `-frame`, `-enlarge`, `-open`, `-dialog`), or `<id>-empty` |
 | Mermaid diagram | `<markdown id>-mermaid-<line of the source it starts on>` |
+| Cloud diagram (```` ```cloud ```` block) | `<markdown id>-cloud-<line>`, with `-title`, `-enlarge`, `-svg`, `-unknown`, `-error`, `-source`, `-dialog`; inside the drawing `<svg id>-node-<node id>` and `<svg id>-group-<group id>` |
 | OpenAPI operation | `<openapi id>-op-<operationId>`, or `-op-<method>-<path>` without an operationId; `-toggle` and `-details` inside it |
 | Stat tile | `<id>`, `<id>-label`, `<id>-value`, `<id>-sub` |
 | Empty state | `<id>`, `<id>-title`, `<id>-hint` |

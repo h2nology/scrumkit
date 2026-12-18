@@ -28,11 +28,11 @@ Write one ADR for each architecturally significant decision (e.g. whether to spl
 
 ## Deliverable
 
-Write to `scrum/tech/architecture/architecture.md`. Draw the diagrams with Mermaid, with a text explanation under each diagram. Include at least:
+Write to `scrum/tech/architecture/architecture.md`. Draw the deployment diagram as a ```` ```cloud ```` block (see [cloud-diagram.md](cloud-diagram.md)), which the dashboard draws with the cloud provider's own icons, VPCs, availability zones and subnets; draw the other diagrams with Mermaid. Put a text explanation under each diagram. Include at least:
 
 1. **System context diagram**: the system, its users, external systems
 2. **Component diagram**: the components and the communication between them
-3. **Deployment diagram** (when using cloud services): services, regions, network
+3. **Deployment diagram** (when using cloud services): a ```` ```cloud ```` block showing the services, the region, the network (VPC, availability zones, public and private subnets) and how private resources reach other services (VPC endpoints, NAT); read [cloud-diagram.md](cloud-diagram.md) before writing it
 4. **Sequence diagrams of the main scenarios**: one to three
 5. **Code structure**: the directory tree and the dependency rules
 6. **Mapping to the non-functional requirements**: a table showing how each NFR that affects the architecture is met
@@ -52,7 +52,32 @@ flowchart LR
 - **API**: handles the business logic, stateless, can scale horizontally...
 ````
 
-Keep Mermaid diagrams simple: one diagram says one thing, and node names use words the user understands. When a more polished architecture diagram is needed, you can additionally generate a single-file HTML at `scrum/tech/architecture/<name>.html` (use the archify skill to generate it when it is available).
+````markdown
+## Deployment diagram
+
+```cloud
+provider: aws
+nodes:
+  - { id: users, type: users, label: Examinees }
+  - type: region
+    label: Tokyo (ap-northeast-1)
+    children:
+      - type: vpc
+        children:
+          - type: az
+            label: ap-northeast-1a
+            children:
+              - type: private-subnet
+                children:
+                  - { id: api, type: fargate, label: API }
+      - { id: db, type: dynamodb }
+edges:
+  - { from: users, to: api, label: HTTPS }
+  - { from: api, to: db }
+```
+````
+
+Keep diagrams simple: one diagram says one thing, and node names use words the user understands.
 
 ## Approval
 

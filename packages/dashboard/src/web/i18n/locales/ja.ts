@@ -259,6 +259,24 @@ export const ja: Messages = {
     image: '[画像：{alt}]',
   },
 
+  cloud: {
+    rendering: 'クラウド構成図を描画しています',
+    aria: '{provider} の構成図',
+    unknownTypes: 'アイコン一覧にないため汎用アイコンで表示しています: {types}',
+    error: {
+      yaml: 'クラウド構成図を描画できませんでした。YAML を解析できません ({detail})。ソースを表示します。',
+      notObject: 'クラウド構成図を描画できませんでした。ブロックは YAML のマッピングにしてください。ソースを表示します。',
+      provider: 'クラウド構成図を描画できませんでした。provider は aws、gcp、azure のいずれかです (指定値: "{detail}")。ソースを表示します。',
+      noNodes: 'クラウド構成図を描画できませんでした。nodes がないか空です。ソースを表示します。',
+      badItem: 'クラウド構成図を描画できませんでした。type のない要素があります ({detail})。ソースを表示します。',
+      missingId: 'クラウド構成図を描画できませんでした。id のないノードがあります ({detail})。ソースを表示します。',
+      duplicateId: 'クラウド構成図を描画できませんでした。id "{detail}" が重複しています。ソースを表示します。',
+      badEdge: 'クラウド構成図を描画できませんでした。edge には from と to が必要です ({detail})。ソースを表示します。',
+      unknownEndpoint: 'クラウド構成図を描画できませんでした。edge が存在しない id を参照しています ({detail})。ソースを表示します。',
+      layout: 'クラウド構成図をレイアウトできませんでした ({detail})。ソースを表示します。',
+    },
+  },
+
   mermaid: {
     failed: 'Mermaid 図を描画できませんでした。ソースを表示します。',
     rendering: '図を描画しています',

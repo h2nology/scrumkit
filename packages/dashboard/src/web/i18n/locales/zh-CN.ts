@@ -257,6 +257,24 @@ export const zhCN: Messages = {
     image: '[图片：{alt}]',
   },
 
+  cloud: {
+    rendering: '正在绘制云架构图',
+    aria: '{provider} 架构图',
+    unknownTypes: '以下类型不在图标目录中，已用通用图标显示：{types}',
+    error: {
+      yaml: '云架构图绘制失败：YAML 解析出错（{detail}）。显示原文。',
+      notObject: '云架构图绘制失败：代码块必须是 YAML 映射。显示原文。',
+      provider: '云架构图绘制失败：provider 必须是 aws、gcp 或 azure（实际为 "{detail}"）。显示原文。',
+      noNodes: '云架构图绘制失败：缺少 nodes 或 nodes 为空。显示原文。',
+      badItem: '云架构图绘制失败：有元素没有 type（{detail}）。显示原文。',
+      missingId: '云架构图绘制失败：有节点没有 id（{detail}）。显示原文。',
+      duplicateId: '云架构图绘制失败：id "{detail}" 重复。显示原文。',
+      badEdge: '云架构图绘制失败：连线需要 from 和 to（{detail}）。显示原文。',
+      unknownEndpoint: '云架构图绘制失败：连线引用了不存在的 id（{detail}）。显示原文。',
+      layout: '云架构图布局失败（{detail}）。显示原文。',
+    },
+  },
+
   mermaid: {
     failed: 'Mermaid 图渲染失败，显示原文。',
     rendering: '正在渲染图表',

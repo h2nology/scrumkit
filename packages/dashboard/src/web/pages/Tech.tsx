@@ -20,13 +20,13 @@ export function Tech() {
   const { tab } = useParams();
   const navigate = useNavigate();
   const current = (TABS as readonly string[]).includes(tab ?? '') ? tab! : 'architecture';
-  const architecture = useFiles('scrum/tech/architecture/', ['.md', '.html', '.htm']);
+  const architecture = useFiles('scrum/tech/architecture/', '.md');
   const adrs = useFiles('scrum/tech/adr/', '.md');
   const db = useFiles('scrum/tech/db/', ['.md', '.html']);
   const product = useFiles('scrum/product/', '.md');
   const envs = s.environments?.environments ?? [];
   // architecture.md comes first.
-  const archSorted = [...architecture].sort((a, b) => Number(b.path.endsWith('.md')) - Number(a.path.endsWith('.md')) || a.path.localeCompare(b.path));
+  const archSorted = [...architecture].sort((a, b) => Number(b.path.endsWith('/architecture.md')) - Number(a.path.endsWith('/architecture.md')) || a.path.localeCompare(b.path));
   const th = 'whitespace-nowrap px-3 py-2 font-medium';
 
   return (
@@ -43,7 +43,7 @@ export function Tech() {
           <TabsTrigger value="product">{t('tech.tabProduct')}</TabsTrigger>
         </TabsList>
         <TabsContent value="architecture">
-          <DocList id="tech-architecture" files={archSorted} htmlHeight={560} empty={<Empty id="tech-architecture-empty" icon={Network} title={t('tech.architectureEmptyTitle')} hint={t('tech.architectureEmptyHint')} />} />
+          <DocList id="tech-architecture" files={archSorted} empty={<Empty id="tech-architecture-empty" icon={Network} title={t('tech.architectureEmptyTitle')} hint={t('tech.architectureEmptyHint')} />} />
         </TabsContent>
         <TabsContent value="adr">
           <DocList id="tech-adr" files={adrs} label={(f) => stripExt(f.path)} empty={<Empty id="tech-adr-empty" icon={ScrollText} title={t('tech.adrEmptyTitle')} hint={t('tech.adrEmptyHint')} />} />

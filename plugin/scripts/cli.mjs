@@ -169,6 +169,7 @@ async function main() {
             config[k] = n;
           } else if (['hasUi', 'usesCloud'].includes(k)) config[k] = v === 'null' ? null : v === 'true';
           else if (['projectName', 'language', 'mainBranch'].includes(k)) config[k] = v;
+          else if (k === 'uiLibrary') config[k] = v === 'null' || v === '' ? null : v;
           else throw new ScrumError(`Field cannot be changed: ${k}`);
         }
         writeJson(files.config(root), config, 'config');

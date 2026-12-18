@@ -65,19 +65,72 @@ const JA_FEATURE = `# language: ja
     \u306a\u3089\u3070 \u89e3\u7b54\u304c\u81ea\u52d5\u3067\u63d0\u51fa\u3055\u308c\u308b
 `;
 
-const themeHtml = (name, bg, fg, accent, radius) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${name}</title>
-<style>
-  body{margin:0;font-family:system-ui,sans-serif;background:${bg};color:${fg};padding:32px}
-  .card{border:1px solid ${accent}55;border-radius:${radius}px;padding:20px;max-width:420px;background:${bg}}
-  button{background:${accent};color:#fff;border:0;border-radius:${radius}px;padding:10px 18px;font-size:14px;cursor:pointer}
-  h1{font-size:22px;margin:0 0 8px} p{opacity:.75;line-height:1.6}
-  .chips span{display:inline-block;margin:4px 6px 12px 0;padding:2px 10px;border-radius:999px;background:${accent}22;color:${accent};font-size:12px}
-</style></head>
-<body><div class="card"><h1>${name}</h1><div class="chips"><span>In progress</span><span>Submitted</span></div>
-<p>Question 3 of 20. Time left <b id="t">29:59</b></p><button onclick="this.textContent='Saved'">Save and continue</button></div>
-<script>let s=1799;setInterval(()=>{s--;document.getElementById('t').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)</script>
-</body></html>
+// The theme previews are built from real shadcn/ui components by fixture/design-workbench (`pnpm fixture` builds
+// them first). Without that build, for example in the tests, a note stands in for each preview.
+const THEME_BUILD = path.resolve(here, '..', 'fixture', 'design-workbench', 'dist', 'themes');
+const themeHtml = (id, name) => {
+  const built = path.join(THEME_BUILD, `${id}.html`);
+  if (fs.existsSync(built)) return fs.readFileSync(built, 'utf8');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>${name}</title></head>
+<body style="font-family:system-ui,sans-serif;padding:32px"><h1>${name}</h1>
+<p>This preview has not been built. Run <code>pnpm fixture</code> in packages/dashboard: it builds the previews from shadcn/ui components in fixture/design-workbench.</p></body></html>
+`;
+};
+
+const DESIGN_SYSTEM = `# Design system
+
+## Colors
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| primary | \`#2563eb\` | \`#60a5fa\` | The primary action, links, the selected item |
+| surface | \`#ffffff\` | \`#131c2e\` | Cards, dialogs, inputs |
+| success | \`#15803d\` | \`#4ade80\` | Saved, passed |
+| error | \`#b91c1c\` | \`#f87171\` | Validation errors, failed, destructive actions |
+
+## Typography
+
+Body text is 16px with a line height of 1.6.
+
+## Motion
+
+Motion explains a change of state. Nothing moves for decoration, and nothing moves while a student is reading a question.
+
+### Tokens
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| duration-fast | 150ms | Hover, press, focus, tooltips, menus |
+| duration-base | 200ms | Switches, tabs, accordions, notifications |
+| duration-slow | 280ms | Dialogs, page transitions, progress |
+| ease-enter | \`cubic-bezier(.2,0,0,1)\` | Elements that enter or change |
+| ease-exit | \`cubic-bezier(.4,0,1,1)\` | Elements that leave |
+
+In code these are the CSS variables \`--duration-fast\`, \`--duration-base\`, \`--duration-slow\`, \`--ease-enter\` and \`--ease-exit\`. Do not write a duration or an easing as a literal value.
+
+### Which motion on which occasion
+
+| Occasion | Motion | Duration | Easing |
+| --- | --- | --- | --- |
+| Hover and focus | Background and border color | fast | enter |
+| Press a button | Scale to 0.97 and back | fast | enter |
+| Open a menu or tooltip | Fade in, move 4px | fast | enter |
+| Open a dialog | Fade in and scale from 0.96; the backdrop fades | slow | enter |
+| Close a dialog or dismiss a notification | Fade out, no scale | base | exit |
+| Notification appears | Slide in 24px from the right | base | enter |
+| Expand and collapse | Height, content fades | base | enter |
+| Go to the next question | New content fades in and moves up 8px | slow | enter |
+| Loading longer than 300ms | Skeleton shimmer in place of the content | 1.4s loop | linear |
+| Submitting | Spinner inside the button; the button is disabled | 0.7s loop | linear |
+| The countdown reaches 5 minutes | The timer changes color once. It does not blink | base | enter |
+
+### Rules
+
+- Animate only \`opacity\` and \`transform\` (and colors). Do not animate \`width\`, \`height\`, \`top\` or \`left\`; for expand and collapse use the grid-rows technique.
+- An element leaves faster than it enters, and never longer than 300ms.
+- At most one thing moves at a time in the exam page.
+- With \`prefers-reduced-motion: reduce\`, every transition and animation is switched off; loading still shows the skeleton, without the shimmer.
 `;
 
 const mockupHtml = (title, body) => `<!doctype html>
@@ -106,7 +159,7 @@ export function makeFixture(target) {
   };
 
   scrum('init', '--name', 'Online Exam System');
-  scrum('config', 'set', 'hasUi=true', 'usesCloud=true', 'coverageThreshold=85');
+  scrum('config', 'set', 'hasUi=true', 'usesCloud=true', 'coverageThreshold=85', 'uiLibrary=shadcn/ui');
 
   // ---- Product ----
   write('product/goal.md', `# Product Goal\n\nLet instructors at training companies publish an online exam **within 10 minutes**, and let examinees answer smoothly on both phones and computers.\n\n## Target platforms\n\n| Platform | Goal |\n| --- | --- |\n| Web (desktop) | Full functionality |\n| Web (mobile) | Full functionality for examinees |\n\n## Languages\n\n- English (launch)\n- Japanese (later)\n`);
@@ -263,10 +316,10 @@ components:
 
   // ---- Design ----
   const calm = `Calm Blue (${ZH_THEME})`;
-  write('design/themes/calm.html', themeHtml(calm, '#f8fafc', '#0f172a', '#2563eb', 10));
-  write('design/themes/warm.html', themeHtml('Warm Orange', '#fffbf5', '#431407', '#ea580c', 18));
-  write('design/themes/dark.html', themeHtml('Dark Professional', '#0b1220', '#e2e8f0', '#22c55e', 6));
-  write('design/design-system.md', `# Design system\n\n## Colors\n\n| Token | Value |\n| --- | --- |\n| primary | \`#2563eb\` |\n| surface | \`#f8fafc\` |\n\n## Typography\n\nBody text is 16px with a line height of 1.6.\n`);
+  write('design/themes/calm.html', themeHtml('calm', calm));
+  write('design/themes/warm.html', themeHtml('warm', 'Warm Orange'));
+  write('design/themes/dark.html', themeHtml('dark', 'Dark Professional'));
+  write('design/design-system.md', DESIGN_SYSTEM);
   write('design/mockups/US-001/exam-new.html', mockupHtml('Create an exam', '<div class="q"><label>Exam name <input></label><label>Duration (minutes) <input type="number" value="30"></label></div>'));
   write('design/mockups/US-003/exam.html', mockupHtml('Final exam', '<div class="q"><b>1. Which of these is a prime number?</b><label><input type="radio" name="a"> 21</label><label><input type="radio" name="a"> 23</label></div><div class="q"><b>2. What is the default port of HTTP?</b><label><input type="radio" name="b"> 80</label><label><input type="radio" name="b"> 22</label></div>'));
   write('design/mockups/US-004/exam.html', mockupHtml('Final exam (countdown)', '<div class="q"><b>00:59 left. Your answers are submitted automatically when time is up.</b></div>'));

@@ -1,0 +1,56 @@
+/* Calm Blue: low-contrast surfaces, one accent color, quiet motion. */
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f7;
+  --secondary-foreground: #0f172a;
+  --muted: #eef2f7;
+  --muted-foreground: #5b6779;
+  --accent: #e8f0fe;
+  --accent-foreground: #0f172a;
+  --destructive: #b91c1c;
+  --border: #dbe2ea;
+  --input: #dbe2ea;
+  --ring: #2563eb;
+  --success: #15803d;
+  --warning: #b45309;
+  --info: #0369a1;
+  --radius: 0.625rem;
+  --theme-font-sans: 'Geist Variable', system-ui, sans-serif;
+  --theme-font-heading: 'Geist Variable', system-ui, sans-serif;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #131c2e;
+  --card-foreground: #e2e8f0;
+  --popover: #131c2e;
+  --popover-foreground: #e2e8f0;
+  --primary: #60a5fa;
+  --primary-foreground: #0b1220;
+  --secondary: #1b2740;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1b2740;
+  --muted-foreground: #94a3b8;
+  --accent: #1c2a47;
+  --accent-foreground: #e2e8f0;
+  --destructive: #f87171;
+  --border: #27344d;
+  --input: #27344d;
+  --ring: #60a5fa;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #38bdf8;
+}

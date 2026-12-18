@@ -21,7 +21,7 @@
     "build:web": "vite build",
     "build:server": "tsup",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
-    "fixture": "node scripts/make-fixture.mjs .fixture",
+    "fixture": "pnpm --filter @scrum/design-workbench build && node scripts/make-fixture.mjs .fixture",
     "test": "vitest run",
     "start": "node dist/cli.js start"
   },

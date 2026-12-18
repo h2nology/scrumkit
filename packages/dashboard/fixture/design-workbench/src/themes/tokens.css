@@ -1,0 +1,22 @@
+/* Tokens that shadcn/ui does not define, added for this product and available as utilities (text-success, bg-warning…). */
+@theme inline {
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  /* Utilities without a duration or easing of their own follow the theme. */
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-enter);
+}
+
+/* The fonts of a theme (--theme-font-sans, --theme-font-heading) are wired into --font-sans and --font-heading in index.css. */
+@layer base {
+  h1, h2, h3 { font-family: var(--theme-font-heading); }
+}
+
+/* The page (or step) transition of the product. */
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } }
+.page-enter { animation: page-enter var(--duration-slow) var(--ease-enter); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

@@ -303,6 +303,8 @@ export const zhCN: Messages = {
 
   design: {
     description: '主题、设计规范和 mockup',
+    library: 'UI 组件库',
+    libraryHint: '下面的主题和 mockup 都是用它的真实组件构建的。',
     tabThemes: '主题（{count}）',
     tabSystem: '设计规范',
     tabMockups: 'Mockup（{count}）',

@@ -1,2 +1,8 @@
 packages:
   - packages/*
+  # Private: builds the theme previews of the dashboard's fixture. Never published.
+  - packages/dashboard/fixture/*
+
+# esbuild works without its install script (the binary comes from an optional dependency).
+allowBuilds:
+  esbuild: false

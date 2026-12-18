@@ -66,6 +66,7 @@ This step only makes decisions and designs; it does not set up environments (env
 Goal: an empty project that runs end to end and in which writing business code can begin.
 
 1. **Local dev environment**: set up the project skeleton according to the technology selection in the ADRs.
+   - When there are pages: the UI component library and the chosen theme, taken from the design workbench (see "Apply it to the code" in `scrum:ui-design`)
    - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with coverage measurement, the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrum:e2e`)
    - A minimal health check (for example, a `/health` endpoint and a home page), together with one corresponding unit test and one E2E scenario, to prove that the whole chain works
    - Write how to start it locally into the README

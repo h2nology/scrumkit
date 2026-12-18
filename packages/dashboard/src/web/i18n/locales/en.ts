@@ -308,6 +308,8 @@ export const en = {
 
   design: {
     description: 'Themes, the design system and mockups',
+    library: 'UI component library',
+    libraryHint: 'The themes and mockups below are built from its real components.',
     tabThemes: 'Themes ({count})',
     tabSystem: 'Design system',
     tabMockups: 'Mockups ({count})',

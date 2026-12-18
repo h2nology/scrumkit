@@ -305,6 +305,8 @@ export const ja: Messages = {
 
   design: {
     description: 'テーマ、デザインシステム、モックアップ',
+    library: 'UI コンポーネントライブラリ',
+    libraryHint: '以下のテーマとモックアップは、実際のコンポーネントで作られています。',
     tabThemes: 'テーマ（{count}）',
     tabSystem: 'デザインシステム',
     tabMockups: 'モックアップ（{count}）',

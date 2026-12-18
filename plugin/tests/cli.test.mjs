@@ -88,6 +88,13 @@ test('only ready Stories can be pulled into a Sprint; dependencies must be done 
   assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g2', '--stories', a, '--deadline', DEADLINE]).stderr, /has not ended yet/);
 });
 
+test('the UI component library is recorded in the configuration', () => {
+  const dir = tmpProject();
+  assert.equal(scrum(dir, ['config', 'set', 'uiLibrary=shadcn/ui']).json().uiLibrary, 'shadcn/ui');
+  assert.equal(scrum(dir, ['config', 'set', 'uiLibrary=null']).json().uiLibrary, null);
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
 test('a Sprint is created with a deadline that is a real date and not in the past', () => {
   const dir = tmpProject();
   const a = readyStory(dir, 'A', 3);

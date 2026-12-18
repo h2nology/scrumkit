@@ -1,4 +1,4 @@
-import { Images, Palette } from 'lucide-react';
+import { Blocks, Images, Palette } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { FileView, HtmlPreview } from '@/components/Artifact';
 import { Empty, PageHeader, StoryLink } from '@/components/bits';
@@ -42,6 +42,14 @@ export function Design() {
   return (
     <div id="design-page">
       <PageHeader id="design-header" title={t('nav.design')} description={t('design.description')} />
+      {s.config?.uiLibrary && (
+        <p id="design-library" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-card px-4 py-2.5 text-sm">
+          <Blocks className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="text-muted-foreground">{t('design.library')}</span>
+          <b id="design-library-name">{s.config.uiLibrary}</b>
+          <span className="text-xs text-muted-foreground">{t('design.libraryHint')}</span>
+        </p>
+      )}
       <Tabs idPrefix="design" value={tab} onValueChange={(v) => setParams(v === 'themes' ? {} : { view: v }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="themes"><Palette /> {t('design.tabThemes', { count: themes.length })}</TabsTrigger>
@@ -60,7 +68,7 @@ export function Design() {
                     {chosen.has(th.path) && <Badge variant="success">{t('design.chosen')}</Badge>}
                     {waiting.has(th.path) && <Badge variant="warning">{t('design.waiting')}</Badge>}
                   </h3>
-                  <HtmlPreview id={`${themeId}-preview`} path={th.path} height={320} title={labelOf(th.path)} />
+                  <HtmlPreview id={`${themeId}-preview`} path={th.path} height={520} title={labelOf(th.path)} />
                 </section>
                 );
               })}

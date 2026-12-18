@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The fixture's design workbench is another project; its class names do not belong in this stylesheet. */
+@source not '../../fixture';
 @import 'tw-animate-css';
 @plugin '@tailwindcss/typography';
 

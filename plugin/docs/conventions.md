@@ -28,9 +28,9 @@ scrum/
 │   ├── cicd.md                 # CI/CD design and secret management
 │   └── environments.json       # cloud account ID, region, profile per environment (no secrets) ← change via CLI
 ├── design/
-│   ├── themes/<id>.html        # HTML preview of a candidate theme (single file, opens standalone)
+│   ├── themes/<id>.html        # HTML preview of a candidate theme, built from the real UI components (single file, opens standalone)
 │   ├── design-system.md        # the agreed UI/UX design system
-│   └── mockups/US-001/<page>.html  # mockups (single file, opens standalone)
+│   └── mockups/US-001/<page>.html  # mockups, built from the real UI components (single file, opens standalone)
 ├── governance/
 │   ├── constitution.json       # constitution                                           ← change via CLI
 │   ├── checks/                 # scripts for the constitution's script-check rules
@@ -51,6 +51,7 @@ scrum/
 - Write the other files (Markdown, HTML, YAML, feature) directly with Write/Edit.
 - The only JSON files you write directly are `story-map.json`, `acceptance.json` and `report.json`. Their schemas are in `${CLAUDE_PLUGIN_ROOT}/schemas/`. Run `scrum validate` after writing them.
 - Everything in `scrum/` except `.local/` is committed to git.
+- The sources of the theme previews and mockups are in `design-workbench/` at the project root: a small project with the real UI component library that builds them into `scrum/design/` (see `scrum:ui-design`).
 
 ## 2. The scrum CLI
 

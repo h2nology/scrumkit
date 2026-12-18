@@ -36,6 +36,13 @@
         "null"
       ]
     },
+    "uiLibrary": {
+      "description": "The UI component library decided in the ADR (for example shadcn/ui); the theme previews and mockups are built from its components",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "mainBranch": {
       "type": "string"
     }

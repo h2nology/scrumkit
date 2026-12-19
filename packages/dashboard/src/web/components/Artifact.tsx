@@ -6,6 +6,7 @@ import { baseName } from '@/lib/format';
 import { useFileText, useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { Empty, ErrorNote, Loading, OpenInNewTab } from './bits';
+import { CicdView } from './cicd/CicdView';
 import { DbSchemaView } from './db/DbSchema';
 import { Gherkin } from './Gherkin';
 import { Markdown } from './Markdown';
@@ -85,7 +86,7 @@ function prettyJson(text: string) {
 
 /**
  * Shows one file in scrum/, rendered according to its extension. The element that shows the file is
- * `<id>-markdown`, `<id>-gherkin`, `<id>-openapi`, `<id>-db`, `<id>-code` or `<id>-html`; `<id>-empty` when there is no file.
+ * `<id>-markdown`, `<id>-gherkin`, `<id>-openapi`, `<id>-db`, `<id>-cicd`, `<id>-code` or `<id>-html`; `<id>-empty` when there is no file.
  */
 export function FileView({ id, path, emptyTitle, emptyHint, docsBase }: { id: string; path: string; emptyTitle?: string; emptyHint?: string; docsBase?: string }) {
   const e = ext(path);
@@ -101,6 +102,10 @@ export function FileView({ id, path, emptyTitle, emptyHint, docsBase }: { id: st
   if (!file.text.trim()) return <Empty id={`${id}-empty`} title={t('artifact.empty')} hint={path} />;
   if (e === '.md' || e === '.markdown') return <Markdown id={`${id}-markdown`} source={file.text} />;
   if (e === '.feature') return <Gherkin id={`${id}-gherkin`} source={file.text} />;
+  if (path === 'scrum/tech/cicd.yaml') {
+    const notes = 'scrum/tech/cicd.md';
+    return <CicdView id={`${id}-cicd`} source={file.text} notes={fileMap.has(notes) ? <FileView id={`${id}-notes`} path={notes} /> : undefined} />;
+  }
   if ((e === '.yaml' || e === '.yml') && path.startsWith('scrum/tech/db/')) {
     // The schema's notes are the .md of the same name.
     const notes = path.replace(/\.ya?ml$/i, '.md');

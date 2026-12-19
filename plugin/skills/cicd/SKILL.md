@@ -32,7 +32,7 @@ Decide: which CI service to use (depending on where the code is hosted), which c
 - Release method: it must meet the zero-downtime requirements in the NFR (rolling update, blue-green, canary).
 - When database migrations run, and how rollback is guaranteed.
 - Post-release verification (smoke tests, health checks) and the rollback method.
-- How CI/CD accesses the cloud: use short-lived credentials (e.g. OIDC) and do not store long-lived access keys in CI; grant the minimum permissions that are sufficient.
+- How CI/CD accesses the cloud: a CI service outside the cloud uses short-lived credentials (e.g. OIDC); a service that runs inside the cloud (CodePipeline and CodeBuild, Cloud Build, Azure Pipelines with a managed identity) uses its service role, assuming a role in each environment's account when they differ. Do not store long-lived access keys in CI; grant the minimum permissions that are sufficient.
 
 The local Agent makes no changes to the production environment; the production environment can only be released to through the CD defined here.
 
@@ -53,9 +53,16 @@ List all the secrets this project needs (name, purpose, where it is stored, who 
 
 ### Deliverable and approval
 
-Write to `scrum/tech/cicd.md`: the pipeline diagram (Mermaid), a description of each step, the release rules for each environment, the branching strategy, and secret management. Write important decisions (choice of CI service, release method) as ADRs.
+Write two files:
 
-Request approval (type `cicd`; the artifact is `cicd.md`).
+1. **`scrum/tech/cicd.yaml`: the design**, in the format of `${CLAUDE_PLUGIN_ROOT}/skills/cicd/pipeline-format.md` (read it before writing): every pipeline with its jobs, what each job waits for, its gate and whether it is required for merging; the release flow through the environments with approvals, release method, migrations, verification and rollback; the branching strategy and branch protection; how CI/CD accesses the cloud; and every secret, by name only. The dashboard draws the pipelines and the release flow from it, so do not draw them by hand.
+2. **`scrum/tech/cicd.md`: the notes**, for what the design file cannot say: the reasons for the main choices, how caching keeps CI fast, what to do when a secret leaks, and anything the user has to set up by hand.
+
+Write important decisions (choice of CI service, release method) as ADRs. Open the CI/CD page of the dashboard after writing and fix any error it reports before requesting approval.
+
+Keep `cicd.yaml` in step with the pipeline definition files: when a job, a gate or a release rule changes in one, change it in the other in the same commit.
+
+Request approval (type `cicd`; the artifact is `scrum/tech/cicd.yaml`, and its notes are shown with it).
 
 ## Setup
 

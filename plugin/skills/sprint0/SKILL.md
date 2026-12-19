@@ -73,7 +73,7 @@ Goal: an empty project that runs end to end and in which writing business code c
    - `.gitignore` must contain `.env`, build output, and the IaC state
 2. **Confirm that it works locally**: actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.
 3. **Publish the code to the repository**: ask the user for the remote repository's address. If there is none, ask them to create one; after the user agrees, push `sprint/00`.
-4. **CI/CD**: set up the pipeline according to `scrum/tech/cicd.md`, and actually get it to run through once (invoke "Setup" in `scrum:cicd`).
+4. **CI/CD**: set up the pipeline according to `scrum/tech/cicd.yaml`, and actually get it to run through once (invoke "Setup" in `scrum:cicd`).
 5. **Cloud environment** (when `usesCloud` is true): invoke `scrum:iac` to set up the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. Once it is set up, deploy the health check to it and confirm that it also works in the cloud.
 6. Put what has been set up into a checklist and tell the user: which things were actually verified, and which have not been done yet and why.
 

@@ -1,4 +1,6 @@
-import { parse as parseYaml } from 'yaml';
+import { fail, flag, list, obj, oneOf, readStrict, text, texts, unique, type Obj, type SchemaError } from '@/lib/strictYaml';
+
+export type { SchemaError } from '@/lib/strictYaml';
 
 /**
  * Parses and checks a database schema file (scrum/tech/db/<name>.yaml). The format is documented for the plugin in
@@ -100,67 +102,8 @@ export interface DbSchema {
   accessPatterns: AccessPattern[];
 }
 
-export type SchemaErrorCode = 'yaml' | 'notObject' | 'required' | 'unknownField' | 'unquotedComma' | 'badValue' | 'duplicate' | 'unknownRef';
-export type SchemaError = { code: SchemaErrorCode; where: string; detail?: string };
 export type SchemaResult = { ok: true; schema: DbSchema } | { ok: false; error: SchemaError };
 
-class Fail extends Error {
-  constructor(readonly error: SchemaError) {
-    super(error.code);
-  }
-}
-const fail = (code: SchemaErrorCode, where: string, detail?: string): never => {
-  throw new Fail({ code, where, detail });
-};
-
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-function obj(v: unknown, where: string, allowed: string[]): Obj {
-  if (!isObj(v)) fail('badValue', where, 'expected a mapping');
-  const o = v as Obj;
-  for (const k of Object.keys(o)) {
-    if (allowed.includes(k) || (allowed.includes('*pk/sk') && /^[a-z0-9_]+(pk|sk)$/.test(k))) continue;
-    // `{ type: numeric(5,2) }` reads as type "numeric(5" plus an empty field "2)": the value needed quotes.
-    if (o[k] === null) fail('unquotedComma', where, k);
-    fail('unknownField', `${where}.${k}`);
-  }
-  return o;
-}
-function text(o: Obj, key: string, where: string, required: true): string;
-function text(o: Obj, key: string, where: string, required?: false): string | undefined;
-function text(o: Obj, key: string, where: string, required = false) {
-  const v = o[key];
-  if (v == null || v === '') {
-    if (required) fail('required', `${where}.${key}`);
-    return undefined;
-  }
-  if (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') fail('badValue', `${where}.${key}`, 'expected text');
-  return String(v).trim();
-}
-function flag(o: Obj, key: string, where: string) {
-  const v = o[key];
-  if (v == null) return false;
-  if (typeof v !== 'boolean') fail('badValue', `${where}.${key}`, 'expected true or false');
-  return v as boolean;
-}
-function list(o: Obj, key: string, where: string): unknown[] {
-  const v = o[key];
-  if (v == null) return [];
-  if (!Array.isArray(v)) fail('badValue', `${where}.${key}`, 'expected a list');
-  return v as unknown[];
-}
-function texts(o: Obj, key: string, where: string) {
-  return list(o, key, where).map((x, i) => {
-    if (typeof x !== 'string' && typeof x !== 'number') fail('badValue', `${where}.${key}[${i}]`, 'expected text');
-    return String(x).trim();
-  });
-}
-function oneOf<T extends string>(value: string | undefined, allowed: readonly T[], where: string): T | undefined {
-  if (value === undefined) return undefined;
-  if (!allowed.includes(value as T)) fail('badValue', where, `one of ${allowed.join(', ')}`);
-  return value as T;
-}
 function pii(o: Obj, where: string): true | string | undefined {
   const v = o.pii;
   if (v == null || v === false) return undefined;
@@ -168,34 +111,15 @@ function pii(o: Obj, where: string): true | string | undefined {
   if (typeof v === 'string' && v.trim()) return v.trim();
   return fail('badValue', `${where}.pii`, 'expected true or a description');
 }
-function unique<T>(items: T[], name: (t: T) => string, where: string) {
-  const seen = new Set<string>();
-  items.forEach((it, i) => {
-    const n = name(it);
-    if (seen.has(n)) fail('duplicate', `${where}[${i}]`, n);
-    seen.add(n);
-  });
-}
 /** "created_at desc" names the column created_at. */
 const columnOf = (spec: string) => spec.replace(/\s+(asc|desc)$/i, '').trim();
 
 export function parseDbSchema(source: string): SchemaResult {
-  try {
-    return { ok: true, schema: build(source) };
-  } catch (e) {
-    if (e instanceof Fail) return { ok: false, error: e.error };
-    throw e;
-  }
+  const r = readStrict(source, build);
+  return r.ok ? { ok: true, schema: r.value } : r;
 }
 
-function build(source: string): DbSchema {
-  let doc: unknown;
-  try {
-    doc = parseYaml(source);
-  } catch (e) {
-    fail('yaml', '', e instanceof Error ? e.message.split('\n')[0] : String(e));
-  }
-  if (!isObj(doc)) fail('notObject', '');
+function build(doc: Obj): DbSchema {
   const root = obj(doc, '$', ['name', 'engine', 'description', 'tables', 'relations', 'keys', 'accessPatterns']);
   const name = text(root, 'name', '$', true);
   const engine = oneOf(text(root, 'engine', '$', true), ENGINES, '$.engine')!;
@@ -268,7 +192,7 @@ function build(source: string): DbSchema {
 
     const entities: Entity[] = list(t, 'entities', w).map((re, ei) => {
       const ew = `${w}.entities[${ei}]`;
-      const e = obj(re, ew, ['name', 'pk', 'sk', 'attributes', 'description', '*pk/sk']);
+      const e = obj(re, ew, ['name', 'pk', 'sk', 'attributes', 'description'], (k) => /^[a-z0-9_]+(pk|sk)$/.test(k));
       const attributes = texts(e, 'attributes', ew);
       attributes.forEach((a, k) => needColumn(a, `${ew}.attributes[${k}]`));
       return {

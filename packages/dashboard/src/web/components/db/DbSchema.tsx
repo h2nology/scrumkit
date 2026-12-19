@@ -3,7 +3,7 @@ import { lazy, Suspense, useMemo, useState, type ComponentType, type ReactNode, 
 import { useI18n } from '@/i18n';
 import { domId } from '@/lib/ids';
 import { cn } from '@/lib/utils';
-import { ErrorNote } from '../bits';
+import { Grid, Mono, SchemaErrorView, td } from '../spec';
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { ErDiagram } from './ErDiagram';
@@ -36,24 +36,6 @@ const ENGINE_ICON: Partial<Record<Engine, Svg>> = {
 };
 
 export type DbView = 'er' | 'tables' | 'keys' | 'access' | 'notes';
-
-const th = 'whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-muted-foreground';
-const td = 'px-3 py-2 align-top';
-
-function Grid({ id, head, children }: { id: string; head: ReactNode[]; children: ReactNode }) {
-  return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table id={id} className="w-full text-sm">
-        <thead className="border-b bg-muted/40">
-          <tr>{head.map((h, i) => <th key={i} className={th}>{h}</th>)}</tr>
-        </thead>
-        <tbody className="[&>tr]:border-b [&>tr:last-child]:border-b-0">{children}</tbody>
-      </table>
-    </div>
-  );
-}
-
-const Mono = ({ children, className }: { children: ReactNode; className?: string }) => <code className={cn('font-mono text-[12px]', className)}>{children}</code>;
 
 function PiiBadge({ value }: { value: true | string }) {
   const { t } = useI18n();
@@ -260,21 +242,13 @@ export interface DbSchemaProps {
 
 /** A database schema file shown as an ER diagram, a browsable list of tables, the Redis keys and the access patterns. */
 export function DbSchemaView({ id, source, notes, view, table, onNavigate }: DbSchemaProps) {
-  const { t, tx } = useI18n();
+  const { t } = useI18n();
   const parsed = useMemo(() => parseDbSchema(source), [source]);
   // Without a parent that keeps the state in the URL (e.g. in an approval), the view and the table are local.
   const [localView, setLocalView] = useState<DbView>('er');
   const [localTable, setLocalTable] = useState<string | undefined>();
 
-  if (!parsed.ok) {
-    const e = parsed.error;
-    return (
-      <div id={id} className="space-y-2">
-        <ErrorNote id={`${id}-error`} message={tx('db.error', e.code, undefined, { where: e.where, detail: e.detail ?? '' })} />
-        <pre id={`${id}-source`} className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs">{source}</pre>
-      </div>
-    );
-  }
+  if (!parsed.ok) return <SchemaErrorView id={id} error={parsed.error} source={source} />;
   const s = parsed.schema;
   const hasEr = s.tables.length > 0;
   const tabs: DbView[] = [...(hasEr ? (['er'] as const) : []), ...(s.tables.length ? (['tables'] as const) : []), ...(s.keys.length ? (['keys'] as const) : []), ...(s.accessPatterns.length ? (['access'] as const) : []), ...(notes ? (['notes'] as const) : [])];

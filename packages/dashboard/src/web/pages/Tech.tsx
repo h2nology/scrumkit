@@ -2,10 +2,10 @@ import { Cloud, Database, FileCode2, GitPullRequest, Network, ScrollText } from 
 import { useNavigate, useParams } from 'react-router-dom';
 import { FileView } from '@/components/Artifact';
 import { Empty, PageHeader } from '@/components/bits';
+import { CicdPage } from '@/components/cicd/CicdPage';
 import { DbPage } from '@/components/db/DbPage';
 import { DocList } from '@/components/DocList';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { stripExt } from '@/lib/format';
@@ -55,7 +55,7 @@ export function Tech() {
           <DbPage />
         </TabsContent>
         <TabsContent value="cicd">
-          <Card id="tech-cicd-card"><CardContent className="pt-4"><FileView id="tech-cicd" path="scrum/tech/cicd.md" emptyTitle={t('tech.cicdEmptyTitle')} emptyHint={t('tech.cicdEmptyHint')} /></CardContent></Card>
+          <CicdPage />
         </TabsContent>
         <TabsContent value="environments">
           {envs.length ? (

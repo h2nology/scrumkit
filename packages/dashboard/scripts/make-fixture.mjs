@@ -109,6 +109,89 @@ const ARCHITECTURE_MD = [
   '',
 ].join('\n');
 
+// ---- CI/CD design ----
+// scrum/tech/cicd.yaml and its notes, as written by the cicd skill (format: plugin/skills/cicd/pipeline-format.md).
+const CICD = `name: Online exam system
+service: github-actions
+description: GitHub Actions builds and checks every push; merges to main release to dev, tags release to staging and then to prod.
+pipelines:
+  - name: CI
+    file: .github/workflows/ci.yml
+    on: [pull request, push to sprint/*]
+    jobs:
+      - { name: install, kind: install, run: pnpm install --frozen-lockfile, description: pnpm store cached by lock file hash }
+      - { name: lint, kind: lint, run: pnpm lint && pnpm typecheck, needs: [install], required: true }
+      - name: unit-test
+        kind: test
+        run: pnpm test --coverage
+        needs: [install]
+        gate: "line coverage < 80% (scrum/config.json)"
+        required: true
+      - { name: audit, kind: security, run: pnpm audit --audit-level high && gitleaks detect, needs: [install], gate: a high or critical vulnerability, required: true }
+      - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test] , required: true }
+      - { name: e2e, kind: e2e, run: pnpm e2e, needs: [build], required: true, description: Runs the Gherkin in scrum/backlog/features/ against a local stack }
+      - { name: plan, kind: plan, run: terraform plan -out tfplan, needs: [build], description: Posts the plan to the pull request; never applies it }
+  - name: Deploy
+    file: .github/workflows/deploy.yml
+    on: [push to main, tag v*]
+    jobs:
+      - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
+      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: terraform apply tfplan }
+      - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
+      - { name: deploy-staging, kind: deploy, environment: staging, needs: [smoke-dev], run: terraform apply tfplan, description: Tags only }
+      - { name: smoke-staging, kind: verify, environment: staging, needs: [deploy-staging], run: pnpm smoke --env staging }
+      - { name: approve-prod, kind: approval, environment: prod, needs: [smoke-staging], description: "GitHub environment protection: the Product Owner approves" }
+      - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: terraform apply tfplan }
+      - { name: verify-prod, kind: verify, environment: prod, needs: [deploy-prod], gate: 5xx rate above 1% in 15 minutes rolls back }
+releases:
+  - environment: dev
+    trigger: Every merge to main
+    method: rolling
+    migrations: Before the new version starts; additive changes only
+    verify: Smoke tests against /health and one sample exam
+    rollback: Redeploy the previous image tag
+  - environment: staging
+    trigger: A tag v* on main
+    method: rolling
+    verify: Smoke tests and the E2E suite against staging
+    rollback: Redeploy the previous tag
+  - environment: prod
+    trigger: The same tag, after staging passes
+    approval: Product Owner, in the GitHub environment "prod"
+    method: blue-green
+    migrations: Expand before the switch, contract in the next release
+    verify: Health checks before the traffic switch; 5xx rate watched for 15 minutes
+    rollback: Switch the traffic back to the previous colour
+branches:
+  main: main
+  work: sprint/NN
+  merge: pull-request
+  protection: [CI jobs marked required must pass, 1 approving review, No force pushes, No deletion]
+cloudAccess:
+  - { environment: dev, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-deploy", permissions: Deploy the application stack; no IAM changes }
+  - { environment: staging, method: oidc, identity: "arn:aws:iam::222222222222:role/exam-ci-deploy", permissions: Same as dev }
+  - { environment: prod, method: oidc, identity: "arn:aws:iam::333333333333:role/exam-ci-deploy", permissions: Same as dev; usable only from the prod environment }
+secrets:
+  - { name: SMTP_PASSWORD, purpose: Sends score notifications by mail, store: "AWS Secrets Manager (exam/<env>/smtp)", environments: [dev, staging, prod], access: "The API's Lambda role of the same environment", rotation: Every 90 days }
+  - { name: SESSION_SIGNING_KEY, purpose: Signs examinee sessions, store: "AWS Secrets Manager (exam/<env>/session)", environments: [dev, staging, prod], access: "The API's Lambda role of the same environment", rotation: "Every 30 days, automatic" }
+  - { name: SLACK_WEBHOOK_URL, purpose: Release notifications, store: GitHub Actions secret, environments: [prod], access: The Deploy workflow }
+`;
+const CICD_NOTES = `# CI/CD notes
+
+## Why GitHub Actions
+
+The code is on GitHub, and environment protection rules give the production approval step without another tool (ADR-0003).
+
+## Keeping CI fast
+
+- The pnpm store and the Playwright browsers are cached by the hash of the lock file.
+- lint, unit-test and audit run in parallel after install.
+
+## When a secret leaks
+
+Revoke it in Secrets Manager, deploy so that every function reads the new value, check CloudTrail for its use, and remove it from the git history.
+`;
+
 // ---- Database designs ----
 // scrum/tech/db/<name>.yaml: a DynamoDB single-table design and a Redis cache, as written by the db-design skill.
 const DB_EXAM = `name: Exam data
@@ -478,7 +561,8 @@ components:
   write('tech/db/exam.yaml', DB_EXAM);
   write('tech/db/exam.md', DB_EXAM_NOTES);
   write('tech/db/cache.yaml', DB_CACHE);
-  write('tech/cicd.md', `# CI/CD\n\n\`\`\`mermaid\nflowchart LR\n  PR --> Lint --> Test --> Build --> DeployDev[Deploy to dev]\n  main --> DeployProd[Deploy to prod]\n\`\`\`\n\n## Secret management\n\n- GitHub Actions gets temporary AWS credentials through OIDC; no long-lived keys are stored.\n- Application secrets live in SSM Parameter Store.\n`);
+  write('tech/cicd.yaml', CICD);
+  write('tech/cicd.md', CICD_NOTES);
   scrum('env', 'add', '--name', 'dev', '--kind', 'dev', '--provider', 'aws', '--account-id', '111111111111', '--region', 'ap-northeast-1', '--profile', 'exam-dev');
   scrum('env', 'add', '--name', 'staging', '--kind', 'staging', '--provider', 'aws', '--account-id', '222222222222', '--region', 'ap-northeast-1', '--profile', 'exam-stg');
   scrum('env', 'set-iac', 'terraform');

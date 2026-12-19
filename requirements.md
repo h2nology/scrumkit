@@ -379,5 +379,5 @@ dashboard不只是用来看的，使用者可以在上面完成所有"使用者�
 
 - 服务端监听`scrum/`目录的变化，通过SSE把变化推送给页面，从而做到实时
 - 使用者的操作由服务端写回`scrum/`里的文件（确认结果写到`approvals/`），dashboard不直接和Claude Code通信
-- Agent等待确认时，通过`scrum approval wait`命令阻塞等待确认结果（轮询同一个文件），所以使用者在dashboard上点了确认之后，Agent会自动继续。没有启动dashboard时也可以在对话里确认
+- Agent发起确认后，在后台运行`scrum approval wait`（不设超时，轮询同一个文件），然后结束这一轮。使用者在dashboard上点了确认之后，后台命令结束，Claude Code唤醒Agent自动继续；等待期间使用者也可以照常在对话里提问。会话重启等导致后台等待不在时，由UserPromptSubmit / SessionStart hook提示Agent处理dashboard上已做出但尚未读取的确认。没有启动dashboard时也可以在对话里确认
 - 服务只监听本机地址（127.0.0.1），不对外公开

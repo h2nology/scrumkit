@@ -1,10 +1,17 @@
 {
-  "description": "Hooks of the Scrum plugin: cloud safety gate, secret scan, constitution check, progress reminder",
+  "description": "Hooks of the Scrum plugin: cloud safety gate, secret scan, constitution check, progress reminder, unread approval decisions",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}\"/scripts/hooks/session-start.mjs", "timeout": 10 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}\"/scripts/hooks/user-prompt-submit.mjs", "timeout": 10 }
         ]
       }
     ],

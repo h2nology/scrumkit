@@ -42,7 +42,7 @@ const HELP = `scrum - state management CLI of the Scrum plugin
 
   scrum approval request --type <t> --title <t> [--summary <s>] [--artifact <path>]...
                          [--option <id>=<label>[=<artifact>]]... [--story <id>]
-  scrum approval wait <id> [--timeout <seconds>]  exit code 0=decided 3=still pending
+  scrum approval wait <id> [--timeout <seconds>]  wait until decided (no timeout: wait indefinitely); exit code 0=decided 3=still pending
   scrum approval decide <id> <approved|rejected> [--comment <c>] [--choice <optionId>]
   scrum approval list [--pending] | show <id>
 
@@ -299,7 +299,9 @@ async function main() {
         }));
       }
       if (sub === 'wait') {
-        const a = await waitApproval(root, rest[0], flags.timeout ? Number(flags.timeout) : 100);
+        const timeout = flags.timeout === undefined ? null : Number(flags.timeout);
+        if (timeout !== null && !(timeout >= 0)) throw new ScrumError(`--timeout must be a number of seconds: ${flags.timeout}`);
+        const a = await waitApproval(root, rest[0], timeout);
         out(a);
         if (a.status === 'pending') process.exitCode = 3;
         return;

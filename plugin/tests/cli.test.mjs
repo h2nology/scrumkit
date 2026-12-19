@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { spawnSync } from 'node:child_process';
-import { BIN, readyStory, scrum, tmpProject } from './helpers.mjs';
+import { spawn, spawnSync } from 'node:child_process';
+import { decideApproval } from '../scripts/lib/approvals.mjs';
+import { BIN, PLUGIN, readyStory, scrum, tmpProject } from './helpers.mjs';
 
 // A deadline that is never in the past.
 const DEADLINE = '2999-12-31';
@@ -157,6 +158,28 @@ test('approval: wait, reject needs a reason, options need a choice, no second de
   assert.equal(w.json().status, 'approved');
   assert.match(scrum(dir, ['approval', 'decide', a.id, 'rejected', '--comment', 'x']).stderr, /cannot be decided again/);
   assert.match(scrum(dir, ['approval', 'request', '--type', 'mockup', '--title', 't', '--artifact', 'nope.html']).stderr, /Artifact not found/);
+});
+
+test('approval wait: no timeout waits until decided and marks the decision as read', async () => {
+  const dir = tmpProject();
+  const a = scrum(dir, ['approval', 'request', '--type', 'backlog', '--title', 'Backlog']).json();
+  assert.equal(a.acknowledgedAt, null);
+  assert.match(scrum(dir, ['approval', 'wait', a.id, '--timeout', 'soon']).stderr, /--timeout must be a number/);
+  const child = spawn(process.execPath, [path.join(PLUGIN, 'scripts/cli.mjs'), 'approval', 'wait', a.id], {
+    cwd: dir, env: { ...process.env, SCRUM_PROJECT_DIR: '', CLAUDE_PROJECT_DIR: '' },
+  });
+  let stdout = '';
+  child.stdout.on('data', (d) => { stdout += d; });
+  const exited = new Promise((resolve) => child.on('exit', resolve));
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal(child.exitCode, null, 'still waiting while pending');
+  decideApproval(dir, a.id, 'approved', { via: 'dashboard' });
+  assert.equal(scrum(dir, ['approval', 'show', a.id]).json().acknowledgedAt, null);
+  assert.equal(await exited, 0);
+  assert.equal(JSON.parse(stdout).status, 'approved');
+  assert.ok(scrum(dir, ['approval', 'show', a.id]).json().acknowledgedAt);
+  const b = scrum(dir, ['approval', 'request', '--type', 'nfr', '--title', 'NFR']).json();
+  assert.ok(scrum(dir, ['approval', 'decide', b.id, 'approved']).json().acknowledgedAt, 'a decision from the chat is already read');
 });
 
 test('data that does not match the schema is rejected', () => {

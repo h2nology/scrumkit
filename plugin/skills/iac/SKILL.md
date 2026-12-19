@@ -83,7 +83,7 @@ scrum cloud request \
 - For high-risk operations, add `--loss` to state what will be lost (e.g. `--loss "The RDS instance will be recreated and all data in it will be lost; there is no backup to restore from"`). When nothing at all will be lost, state the reason for that too. When the command itself is a delete-type command, or the environment is not the dev environment, it is automatically treated as high-risk; when the plan contains deletes, recreates, data store changes, or changes to permissions or public networking, add `--high-risk` yourself.
 - When you do not know what level a command is: `scrum cloud classify --command "<command>"`.
 
-Then wait for approval following the flow in conventions (`scrum approval wait`). When explaining to the user in the conversation, make the summary of the change, the cost, and what will be lost all clear.
+Then wait for approval in the background following the flow in conventions (`scrum approval wait` with `run_in_background`). When explaining to the user in the conversation, make the summary of the change, the cost, and what will be lost all clear.
 
 ### 5. Apply
 

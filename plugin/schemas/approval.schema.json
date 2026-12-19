@@ -142,6 +142,13 @@
         "string",
         "null"
       ]
+    },
+    "acknowledgedAt": {
+      "description": "When the agent read the decision (approval wait, or a decision recorded from the chat). null while unread.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }

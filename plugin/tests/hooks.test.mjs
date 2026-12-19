@@ -12,6 +12,8 @@ import { evaluate as protect } from '../scripts/hooks/protect-approvals.mjs';
 import { evaluate as constitutionCheck } from '../scripts/hooks/constitution-check.mjs';
 import { evaluate as constitutionStop } from '../scripts/hooks/constitution-stop.mjs';
 import { evaluate as sessionStart } from '../scripts/hooks/session-start.mjs';
+import { evaluate as userPromptSubmit } from '../scripts/hooks/user-prompt-submit.mjs';
+import { decideApproval } from '../scripts/lib/approvals.mjs';
 import { PLUGIN, git, scrum, tmpProject } from './helpers.mjs';
 
 // Fake secrets for tests: built by concatenation so this file itself is not flagged
@@ -150,6 +152,24 @@ test('SessionStart provides the current progress as context', () => {
   assert.equal(sessionStart({ cwd: tmpProject({ init: false }) }), null);
   const out = sessionStart({ cwd: tmpProject() });
   assert.match(out.hookSpecificOutput.additionalContext, /Sprint 0/);
+});
+
+test('UserPromptSubmit and SessionStart report dashboard decisions the agent has not read', () => {
+  assert.equal(userPromptSubmit({ cwd: tmpProject({ init: false }) }), null);
+  const dir = tmpProject();
+  const a = scrum(dir, ['approval', 'request', '--type', 'backlog', '--title', 'Backlog']).json();
+  assert.equal(userPromptSubmit({ cwd: dir }), null, 'nothing while pending');
+  decideApproval(dir, a.id, 'rejected', { via: 'dashboard', comment: 'split US-002' });
+  const ctx = userPromptSubmit({ cwd: dir }).hookSpecificOutput;
+  assert.equal(ctx.hookEventName, 'UserPromptSubmit');
+  assert.match(ctx.additionalContext, /APR-0001 \(backlog\) Backlog: rejected, comment: split US-002/);
+  assert.match(sessionStart({ cwd: dir }).hookSpecificOutput.additionalContext, /APR-0001/);
+  assert.equal(scrum(dir, ['approval', 'wait', a.id]).code, 0);
+  assert.equal(userPromptSubmit({ cwd: dir }), null, 'nothing once read');
+  assert.doesNotMatch(sessionStart({ cwd: dir }).hookSpecificOutput.additionalContext, /APR-0001/);
+  const b = scrum(dir, ['approval', 'request', '--type', 'nfr', '--title', 'NFR']).json();
+  scrum(dir, ['approval', 'decide', b.id, 'approved']);
+  assert.equal(userPromptSubmit({ cwd: dir }), null, 'a decision from the chat is already read');
 });
 
 test('hooks run as scripts: read stdin, print JSON, exit 0', () => {

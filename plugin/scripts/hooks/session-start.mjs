@@ -2,15 +2,17 @@
 import { finish, isMain, readHookInput } from '../lib/hookio.mjs';
 import { buildStatus, formatStatus } from '../lib/status.mjs';
 import { findProjectRoot, isInitialized } from '../lib/store.mjs';
+import { decisionsNotice } from './user-prompt-submit.mjs';
 
 export function evaluate(input) {
   const root = findProjectRoot(input.cwd || process.cwd());
   if (!isInitialized(root)) return null;
   const text = formatStatus(buildStatus(root));
+  const notice = decisionsNotice(root);
   return {
     hookSpecificOutput: {
       hookEventName: 'SessionStart',
-      additionalContext: `This project is managed with the scrum plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrum:next.`,
+      additionalContext: `This project is managed with the scrum plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrum:next.${notice ? `\n\n${notice}` : ''}`,
     },
   };
 }

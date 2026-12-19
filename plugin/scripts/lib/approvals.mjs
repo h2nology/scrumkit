@@ -62,6 +62,7 @@ export function requestApproval(root, { type, title, summary = '', artifacts = [
     decidedAt: null,
     decidedVia: null,
     consumedAt: null,
+    acknowledgedAt: null,
   };
   writeJson(files.approval(root, approval.id), approval, 'approval');
   appendEvent(root, { type: 'approval.requested', approval: approval.id, message: `Waiting for approval: ${title}` });
@@ -77,7 +78,9 @@ export function decideApproval(root, id, status, { comment = '', choice = null, 
     if (!approval.options.some((o) => o.id === choice)) throw new ScrumError(`Option not found: ${choice}`);
   }
   if (status === 'rejected' && !comment) throw new ScrumError('A reason is required when rejecting (--comment)');
-  Object.assign(approval, { status, comment, choice, decidedAt: now(), decidedVia: via });
+  const decidedAt = now();
+  // A decision recorded from the chat is already known to the agent; one from the dashboard is not, until it reads it.
+  Object.assign(approval, { status, comment, choice, decidedAt, decidedVia: via, acknowledgedAt: via === 'chat' ? decidedAt : null });
   writeJson(files.approval(root, id), approval, 'approval');
   appendEvent(root, {
     type: `approval.${status}`,
@@ -87,14 +90,33 @@ export function decideApproval(root, id, status, { comment = '', choice = null, 
   return approval;
 }
 
-/** Block until the approval is decided. Returns the still-pending record on timeout. */
-export async function waitApproval(root, id, timeoutSec = 100) {
-  const deadline = Date.now() + timeoutSec * 1000;
+/**
+ * Block until the approval is decided, then mark the decision as acknowledged by the agent.
+ * With no timeout it waits for as long as it takes; on timeout it returns the still-pending record.
+ */
+export async function waitApproval(root, id, timeoutSec = null) {
+  const deadline = timeoutSec == null ? Infinity : Date.now() + timeoutSec * 1000;
   for (;;) {
     const approval = getApproval(root, id);
-    if (approval.status !== 'pending' || Date.now() >= deadline) return approval;
+    if (approval.status !== 'pending') return acknowledgeApproval(root, approval);
+    if (Date.now() >= deadline) return approval;
     await new Promise((r) => setTimeout(r, 1000));
   }
+}
+
+function acknowledgeApproval(root, approval) {
+  if (approval.acknowledgedAt !== null) return approval;
+  approval.acknowledgedAt = now();
+  writeJson(files.approval(root, approval.id), approval, 'approval');
+  return approval;
+}
+
+/**
+ * Decisions the agent has not read yet: made on the dashboard while no `approval wait` was running.
+ * Records written before acknowledgedAt existed have no such field and are not reported.
+ */
+export function unacknowledgedDecisions(root) {
+  return listApprovals(root).filter((a) => a.status !== 'pending' && a.acknowledgedAt === null);
 }
 
 /** Mark as consumed. A cloud-change approval can be used only once. */

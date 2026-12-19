@@ -96,10 +96,11 @@ The flow:
      --artifact scrum/design/mockups/US-001/exam.html --story US-001
    ```
    When the user must pick one of several (for example a theme), use `--option <id>=<label>=<file>`, repeated per option.
-3. Tell the user in one or two sentences what needs approval, and that they can decide on the dashboard or answer directly in the chat.
-4. Wait for the result: `scrum approval wait <id> --timeout 100`.
-   - Exit code 0: decided. `status` is `approved` or `rejected`, `comment` holds the reason for a rejection, `choice` holds the chosen option.
-   - Exit code 3: still pending. Run wait again. After 3 waits in a row with no result, stop and hand the question back to the user. Do not wait forever.
+3. Start waiting in the background: run `scrum approval wait <id>` with Bash's `run_in_background`. Without `--timeout` it waits until the approval is decided, however long that takes, and Claude Code wakes you when it exits. Never wait in the foreground: it occupies the turn, and the user cannot talk to you meanwhile.
+4. Tell the user in one or two sentences what needs approval, and that they can decide on the dashboard or answer directly in the chat. Then end the turn; do not continue with work that depends on the decision.
+   - When woken by the background wait, read its output: `status` is `approved` or `rejected`, `comment` holds the reason for a rejection, `choice` holds the chosen option. Then continue (or revise, step 6).
+   - If you already handled that approval (the user answered in the chat), ignore the wake-up.
+   - When the session was restarted, the background wait is gone. A hook then tells you about decisions made on the dashboard that you have not read; run `scrum approval wait <id>` for each (it returns at once) and handle them. To pick up a still-pending approval in a new session, start the background wait again.
 5. When the user answers in the chat, record their decision:
    ```bash
    scrum approval decide <id> approved [--choice <optionId>]

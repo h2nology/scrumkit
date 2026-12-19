@@ -54,6 +54,7 @@ export interface Approval {
   decidedAt?: string | null;
   decidedVia?: 'dashboard' | 'chat' | null;
   consumedAt?: string | null;
+  acknowledgedAt?: string | null;
 }
 
 export interface Report {

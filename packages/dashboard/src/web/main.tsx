@@ -12,6 +12,7 @@ import { Governance } from './pages/Governance';
 import { Overview } from './pages/Overview';
 import { Reports } from './pages/Reports';
 import { Story } from './pages/Story';
+import { Product } from './pages/Product';
 import { Tech } from './pages/Tech';
 
 createRoot(document.getElementById('root')!).render(
@@ -27,6 +28,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="sprint" element={<Navigate to="/" replace />} />
             <Route path="sprint/:number" element={<Overview />} />
             <Route path="stories/:id" element={<Story />} />
+            <Route path="product" element={<Product />} />
+            <Route path="product/:doc" element={<Product />} />
+            <Route path="tech/product" element={<Navigate to="/product" replace />} />
             <Route path="tech" element={<Tech />} />
             <Route path="tech/:tab/*" element={<Tech />} />
             <Route path="design" element={<Design />} />

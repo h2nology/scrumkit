@@ -32,6 +32,7 @@ export const en = {
   nav: {
     overview: 'Overview',
     approvals: 'Approvals',
+    product: 'Product',
     backlog: 'Product Backlog',
     tech: 'Tech',
     design: 'Design',
@@ -625,6 +626,13 @@ export const en = {
     relatedApprovals: 'Related approvals ({count})',
   },
 
+  product: {
+    description: 'Product Goal, personas and non-functional requirements',
+    doc: { goal: 'Product Goal', personas: 'Personas', nfr: 'Non-functional requirements' },
+    emptyTitle: 'No Product Goal yet',
+    emptyHint: 'The first step of Sprint 0 is to define the Product Goal with you.',
+  },
+
   tech: {
     description: 'Architecture, technical decisions, API, DB, CI/CD and environments',
     tabArchitecture: 'Architecture',
@@ -633,7 +641,6 @@ export const en = {
     tabDb: 'DB',
     tabCicd: 'CI/CD',
     tabEnvironments: 'Environments ({count})',
-    tabProduct: 'Product Goal / NFR',
     architectureEmptyTitle: 'No architecture diagram yet',
     architectureEmptyHint: 'The "Lay the technical foundation" step of Sprint 0 writes scrum/tech/architecture/architecture.md.',
     adrEmptyTitle: 'No ADRs yet',
@@ -654,8 +661,5 @@ export const en = {
     envProfile: 'Profile',
     envEmptyTitle: 'No environments registered yet',
     envEmptyHint: 'Projects that use cloud resources register the account and region of each environment in Sprint 0.',
-    productEmptyTitle: 'No Product Goal yet',
-    productEmptyHint: 'The first step of Sprint 0 is to define the Product Goal with you.',
-    productDoc: { goal: 'Product Goal', personas: 'Personas', nfr: 'Non-functional requirements' },
   },
 };

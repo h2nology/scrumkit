@@ -32,6 +32,7 @@ export const ja: Messages = {
   nav: {
     overview: '概要',
     approvals: '承認',
+    product: 'プロダクト',
     backlog: 'Product Backlog',
     tech: '技術',
     design: 'デザイン',
@@ -622,6 +623,13 @@ export const ja: Messages = {
     relatedApprovals: '関連する承認（{count}）',
   },
 
+  product: {
+    description: 'プロダクトゴール、ペルソナ、非機能要件',
+    doc: { goal: 'プロダクトゴール', personas: 'ペルソナ', nfr: '非機能要件' },
+    emptyTitle: 'プロダクトゴールはまだありません',
+    emptyHint: 'Sprint 0 の最初のステップで、一緒にプロダクトゴールを決めます。',
+  },
+
   tech: {
     description: 'アーキテクチャ、技術的な決定、API、DB、CI/CD、環境',
     tabArchitecture: 'アーキテクチャ',
@@ -630,7 +638,6 @@ export const ja: Messages = {
     tabDb: 'DB',
     tabCicd: 'CI/CD',
     tabEnvironments: '環境（{count}）',
-    tabProduct: 'Product Goal / NFR',
     architectureEmptyTitle: 'アーキテクチャ図はまだありません',
     architectureEmptyHint: 'Sprint 0 の「技術基盤の構築」で scrum/tech/architecture/architecture.md が作成されます。',
     adrEmptyTitle: 'ADR はまだありません',
@@ -651,8 +658,5 @@ export const ja: Messages = {
     envProfile: 'プロファイル',
     envEmptyTitle: '環境はまだ登録されていません',
     envEmptyHint: 'クラウドリソースを使うプロジェクトでは、Sprint 0 で各環境のアカウントとリージョンを登録します。',
-    productEmptyTitle: 'Product Goal はまだありません',
-    productEmptyHint: 'Sprint 0 の最初のステップで、あなたと一緒に Product Goal を決めます。',
-    productDoc: { goal: 'Product Goal', personas: 'ペルソナ', nfr: '非機能要件' },
   },
 };

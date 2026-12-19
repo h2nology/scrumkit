@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, BarChart3, BookOpenCheck, ChevronRight, Cpu, Inbox, KanbanSquare, Languages, LayoutDashboard, ListOrdered, Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, BookOpenCheck, ChevronRight, Cpu, Inbox, KanbanSquare, Languages, LayoutDashboard, ListOrdered, Monitor, Moon, Palette, Sun, Target, type LucideIcon } from 'lucide-react';
 import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 const NAV: { key: string; to: string; label: MessageKey; icon: LucideIcon; end?: boolean }[] = [
   { key: 'overview', to: '/', label: 'nav.overview', icon: LayoutDashboard, end: true },
   { key: 'approvals', to: '/approvals', label: 'nav.approvals', icon: Inbox },
+  { key: 'product', to: '/product', label: 'nav.product', icon: Target },
   { key: 'backlog', to: '/backlog', label: 'nav.backlog', icon: ListOrdered },
   { key: 'tech', to: '/tech', label: 'nav.tech', icon: Cpu },
   { key: 'design', to: '/design', label: 'nav.design', icon: Palette },
@@ -23,8 +24,9 @@ const NAV: { key: string; to: string; label: MessageKey; icon: LucideIcon; end?:
 
 /** The nav entry a path belongs to. Story pages belong to the Product Backlog, and a Sprint is shown on the Overview. */
 function navFor(pathname: string) {
-  if (pathname.startsWith('/stories')) return NAV[2];
-  if (pathname.startsWith('/sprint')) return NAV[0];
+  const byKey = (key: string) => NAV.find((n) => n.key === key)!;
+  if (pathname.startsWith('/stories')) return byKey('backlog');
+  if (pathname.startsWith('/sprint')) return byKey('overview');
   return NAV.find((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/'))) ?? NAV[0];
 }
 

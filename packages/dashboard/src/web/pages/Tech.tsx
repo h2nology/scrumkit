@@ -12,7 +12,7 @@ import { stripExt } from '@/lib/format';
 import { domId } from '@/lib/ids';
 import { useFiles, useSnapshot } from '@/lib/store';
 
-const TABS = ['architecture', 'adr', 'api', 'db', 'cicd', 'environments', 'product'] as const;
+const TABS = ['architecture', 'adr', 'api', 'db', 'cicd', 'environments'] as const;
 const KIND_VARIANT: Record<string, 'success' | 'warning' | 'danger'> = { dev: 'success', staging: 'warning', prod: 'danger' };
 
 export function Tech() {
@@ -23,7 +23,6 @@ export function Tech() {
   const current = (TABS as readonly string[]).includes(tab ?? '') ? tab! : 'architecture';
   const architecture = useFiles('scrum/tech/architecture/', '.md');
   const adrs = useFiles('scrum/tech/adr/', '.md');
-  const product = useFiles('scrum/product/', '.md');
   const envs = s.environments?.environments ?? [];
   // architecture.md comes first.
   const archSorted = [...architecture].sort((a, b) => Number(b.path.endsWith('/architecture.md')) - Number(a.path.endsWith('/architecture.md')) || a.path.localeCompare(b.path));
@@ -40,7 +39,6 @@ export function Tech() {
           <TabsTrigger value="db"><Database /> {t('tech.tabDb')}</TabsTrigger>
           <TabsTrigger value="cicd"><GitPullRequest /> {t('tech.tabCicd')}</TabsTrigger>
           <TabsTrigger value="environments"><Cloud /> {t('tech.tabEnvironments', { count: envs.length })}</TabsTrigger>
-          <TabsTrigger value="product">{t('tech.tabProduct')}</TabsTrigger>
         </TabsList>
         <TabsContent value="architecture">
           <DocList id="tech-architecture" files={archSorted} empty={<Empty id="tech-architecture-empty" icon={Network} title={t('tech.architectureEmptyTitle')} hint={t('tech.architectureEmptyHint')} />} />
@@ -84,9 +82,6 @@ export function Tech() {
               </div>
             </div>
           ) : <Empty id="tech-environments-empty" icon={Cloud} title={t('tech.envEmptyTitle')} hint={t('tech.envEmptyHint')} />}
-        </TabsContent>
-        <TabsContent value="product">
-          <DocList id="tech-product" files={product} label={(f) => tx('tech.productDoc', stripExt(f.path))} empty={<Empty id="tech-product-empty" title={t('tech.productEmptyTitle')} hint={t('tech.productEmptyHint')} />} />
         </TabsContent>
       </Tabs>
     </div>

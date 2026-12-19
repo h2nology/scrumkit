@@ -30,6 +30,7 @@ export const zhCN: Messages = {
   nav: {
     overview: '概览',
     approvals: '待确认',
+    product: '产品',
     backlog: 'Product Backlog',
     tech: '技术',
     design: '设计',
@@ -620,6 +621,13 @@ export const zhCN: Messages = {
     relatedApprovals: '相关的确认（{count}）',
   },
 
+  product: {
+    description: '产品目标、用户画像和非功能需求',
+    doc: { goal: '产品目标', personas: '用户画像', nfr: '非功能需求' },
+    emptyTitle: '还没有产品目标',
+    emptyHint: 'Sprint 0 的第一步就是和你一起确定产品目标。',
+  },
+
   tech: {
     description: '架构、技术决策、API、DB、CI/CD 和环境',
     tabArchitecture: '架构',
@@ -628,7 +636,6 @@ export const zhCN: Messages = {
     tabDb: 'DB',
     tabCicd: 'CI/CD',
     tabEnvironments: '环境（{count}）',
-    tabProduct: '产品目标 / NFR',
     architectureEmptyTitle: '还没有架构图',
     architectureEmptyHint: 'Sprint 0 的「搭建技术基础」会写出 scrum/tech/architecture/architecture.md。',
     adrEmptyTitle: '还没有 ADR',
@@ -649,8 +656,5 @@ export const zhCN: Messages = {
     envProfile: 'Profile',
     envEmptyTitle: '还没有登记环境',
     envEmptyHint: '使用云资源的项目会在 Sprint 0 里登记各个环境的账号和 region。',
-    productEmptyTitle: '还没有产品目标',
-    productEmptyHint: 'Sprint 0 的第一步会和你一起确定产品目标。',
-    productDoc: { goal: '产品目标', personas: '角色', nfr: '非功能性需求' },
   },
 };

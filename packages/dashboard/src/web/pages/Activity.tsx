@@ -50,7 +50,7 @@ export function Activity() {
   return (
     <div id="activity-page">
       <PageHeader id="activity-header" title={t('nav.activity')} description={t('activity.description')} />
-      <Card id="activity-card" className="max-w-3xl">
+      <Card id="activity-card" className="w-full">
         <CardContent className="pt-4">
           <ActivityFeed id="activity-feed" events={s.events} context={s} />
         </CardContent>

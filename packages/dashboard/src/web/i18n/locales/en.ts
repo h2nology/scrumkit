@@ -514,7 +514,6 @@ export const en = {
     emptyTitle: 'No Sprint reports yet',
     emptyHint: 'A report is generated when each Sprint ends: whether the goal was achieved, Velocity, code size, test density, coverage and review results.',
     reportOf: 'Sprint {n} report',
-    sprintInProgress: 'Sprint {n} (in progress)',
     velocityDescription: 'Planned and completed points for each Sprint',
     velocityAria: 'Velocity trend: {items}',
     velocityAriaItem: '{sprint}: planned {planned}, completed {done}',

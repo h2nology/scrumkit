@@ -509,7 +509,6 @@ export const zhCN: Messages = {
     emptyTitle: '还没有 Sprint 报告',
     emptyHint: '每个 Sprint 结束时会生成报告：目标是否达成、Velocity、代码规模、测试密度、覆盖率和审查结果。',
     reportOf: 'Sprint {n} 的报告',
-    sprintInProgress: 'Sprint {n}（进行中）',
     velocityDescription: '每个 Sprint 计划的点数和完成的点数',
     velocityAria: 'Velocity 趋势：{items}',
     velocityAriaItem: '{sprint} 计划 {planned} 完成 {done}',

@@ -1,9 +1,10 @@
-import { BarChart3, CheckCircle2, XCircle } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, XCircle } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FileView } from '@/components/Artifact';
 import { Empty, PageHeader, StoryLink } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
@@ -284,27 +285,46 @@ function ReportBody({ sprint }: { sprint: Sprint }) {
 
 export function Reports() {
   const s = useSnapshot();
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const { number } = useParams();
+  const navigate = useNavigate();
   const threshold = s.config?.coverageThreshold ?? 80;
   if (!s.sprints.length) {
     return <div id="reports-page"><PageHeader id="reports-header" title={t('nav.reports')} /><Empty id="reports-empty" icon={BarChart3} title={t('reports.emptyTitle')} hint={t('reports.emptyHint')} /></div>;
   }
   const withReport = s.sprints.filter((x) => x.report);
   const selected = s.sprints.find((x) => x.number === Number(number)) ?? withReport[withReport.length - 1] ?? s.sprints[s.sprints.length - 1];
+  const at = s.sprints.indexOf(selected);
+  const older = at > 0 ? s.sprints[at - 1] : undefined;
+  const newer = s.sprints[at + 1];
   return (
     <div id="reports-page" className="space-y-5">
       <PageHeader id="reports-header" title={t('nav.reports')} description={t('reports.description')} />
       <Trends sprints={s.sprints} threshold={threshold} />
       <section id="reports-report">
-        <div id="reports-selector" className="mb-3 flex flex-wrap items-center gap-2">
-          <h2 id="reports-report-title" className="mr-2 text-base font-semibold">{t('reports.reportOf', { n: selected.number })}</h2>
-          {s.sprints.map((x) => (
-            <Link key={x.number} id={`reports-select-${x.number}`} to={`/reports/${x.number}`} aria-current={x.number === selected.number ? 'page' : undefined}
-              className={cn('whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium', x.number === selected.number ? 'border-primary bg-primary/10' : 'bg-card text-muted-foreground hover:text-foreground')}>
-              {x.report ? t('common.sprintN', { n: x.number }) : t('reports.sprintInProgress', { n: x.number })}
-            </Link>
-          ))}
+        <div id="reports-selector" className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="reports-report-title" className="text-base font-semibold">{t('reports.reportOf', { n: selected.number })}</h2>
+          {s.sprints.length > 1 && (
+            // The same control as the Overview's: a menu with a step to either side, the same size with a hundred Sprints.
+            <nav id="reports-sprint-selector" className="flex items-center gap-1" aria-label={t('sprint.select')}>
+              <Button id="reports-sprint-prev" variant="outline" size="icon" className="size-8" disabled={!older} aria-label={t('sprint.previous')} title={t('sprint.previous')} onClick={() => older && navigate(`/reports/${older.number}`)}>
+                <ChevronLeft />
+              </Button>
+              {/* The browser's own arrow sits against the edge, so the menu draws its own. */}
+              <span className="relative flex items-center">
+                <select id="reports-sprint-select" aria-label={t('sprint.select')} value={selected.number} onChange={(e) => navigate(`/reports/${e.target.value}`)}
+                  className="h-8 cursor-pointer appearance-none rounded-md border bg-card pl-2.5 pr-8 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-accent">
+                  {[...s.sprints].reverse().map((x) => (
+                    <option key={x.number} value={x.number}>{t('common.sprintN', { n: x.number })} · {tx('sprintStatus', x.status)}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 size-3.5 text-muted-foreground" aria-hidden />
+              </span>
+              <Button id="reports-sprint-next" variant="outline" size="icon" className="size-8" disabled={!newer} aria-label={t('sprint.next')} title={t('sprint.next')} onClick={() => newer && navigate(`/reports/${newer.number}`)}>
+                <ChevronRight />
+              </Button>
+            </nav>
+          )}
         </div>
         <ReportBody key={selected.number} sprint={selected} />
       </section>

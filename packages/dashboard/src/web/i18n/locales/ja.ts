@@ -511,7 +511,6 @@ export const ja: Messages = {
     emptyTitle: 'Sprint レポートはまだありません',
     emptyHint: 'Sprint が終了するたびにレポートが作成されます。内容は、Sprint Goal の達成状況、Velocity、コード規模、テスト密度、カバレッジ、レビュー結果です。',
     reportOf: 'Sprint {n} のレポート',
-    sprintInProgress: 'Sprint {n}（進行中）',
     velocityDescription: 'Sprint ごとの計画ポイントと完了ポイント',
     velocityAria: 'Velocity の推移：{items}',
     velocityAriaItem: '{sprint} 計画 {planned} 完了 {done}',

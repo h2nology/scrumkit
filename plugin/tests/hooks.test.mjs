@@ -35,6 +35,13 @@ test('schema validation', () => {
   assert.match(validate('backlog', { schemaVersion: 1, items: [{ id: 'X-1', title: 't', status: 'draft' }] })[0], /does not match the pattern/);
 });
 
+test('report coverage: every kind, each a percentage, null when not measured', () => {
+  const report = (coverage) => ({ schemaVersion: 1, sprint: 1, tests: { unit: 10, coverage } });
+  assert.deepEqual(validate('report', report({ line: 87.2, branch: 78.5, function: 91, statement: null })), []);
+  assert.match(validate('report', report({ line: 101 }))[0], /must not be more than 100/);
+  assert.match(validate('report', report({ lines: 80 }))[0], /lines/);
+});
+
 test('secret scan: detects common secrets and ignores placeholders', () => {
   assert.equal(scanLine(`key = ${AWS_KEY}`), 'AWS Access Key');
   assert.equal(scanLine(PRIVATE_KEY), 'Private key');

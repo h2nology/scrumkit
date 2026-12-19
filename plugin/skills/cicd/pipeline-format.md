@@ -4,7 +4,7 @@ The CI/CD design is written as YAML so that the dashboard can draw it: each pipe
 
 Only the fields below are read; anything else is reported by the dashboard as an error, so a typo does not go unnoticed. Open the CI/CD page of the dashboard after writing the file and fix any error it shows.
 
-In the one-line `{ key: value, ... }` form, a value that contains a comma, a colon followed by a space, `#`, `{`, `}`, `[` or `]` must be quoted: `{ name: unit-test, gate: "line coverage < 80%, from scrum/config.json" }`. Without the quotes the comma ends the value and the rest is read as another field.
+In the one-line `{ key: value, ... }` form, a value that contains a comma, a colon followed by a space, `#`, `{`, `}`, `[` or `]` must be quoted: `{ name: unit-test, gate: "coverage < 80%, from scrum/config.json" }`. Without the quotes the comma ends the value and the rest is read as another field.
 
 **Never write a secret value in this file**, not even an example or a placeholder that looks like one. Secrets are listed by name only; a `value` field is an error.
 
@@ -72,7 +72,7 @@ pipelines:
         kind: test
         run: pnpm test --coverage
         needs: [install]
-        gate: "line coverage < 80% (coverageThreshold in scrum/config.json)"
+        gate: "any coverage < 80% (coverageThreshold in scrum/config.json)"
         required: true
       - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test], required: true }
       - { name: e2e, kind: e2e, run: pnpm e2e, needs: [build], required: true, description: Runs the Gherkin in scrum/backlog/features/ }
@@ -209,7 +209,7 @@ pipelines:
         service: aws-codebuild
         run: buildspec-test.yml
         needs: [build]
-        gate: "line coverage < 80% (scrum/config.json)"
+        gate: "any coverage < 80% (scrum/config.json)"
       - { name: deploy-dev, kind: deploy, service: aws-codedeploy, environment: dev, needs: [unit-test] }
       - { name: approve-prod, kind: approval, environment: prod, needs: [deploy-dev], description: CodePipeline manual approval action; the Product Owner approves in the console }
       - { name: deploy-prod, kind: deploy, service: aws-codedeploy, environment: prod, needs: [approve-prod] }

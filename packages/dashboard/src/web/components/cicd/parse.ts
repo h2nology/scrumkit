@@ -18,7 +18,7 @@ export interface Job {
   kind: JobKind;
   run?: string;
   needs: string[];
-  /** The condition that fails the job, e.g. "line coverage ≥ 80%". */
+  /** The condition that fails the job, e.g. "any coverage < 80%". */
   gate?: string;
   /** Must pass before a pull request can be merged. */
   required: boolean;

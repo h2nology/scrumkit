@@ -26,7 +26,7 @@ For each Story, check **every item** in `definition-of-done.md` (including the o
 | Item | How to confirm |
 | --- | --- |
 | E2E tests for the Gherkin scenarios pass | In the results of step 2, every scenario of this Story passed. Skipped and undefined do not count |
-| Unit tests pass and line coverage is at or above the threshold | Actually run the unit tests and the coverage measurement, read the number in the output, and compare it with `coverageThreshold` from `scrum config get` |
+| Unit tests pass and every kind of coverage is at or above the threshold | Actually run the unit tests and the coverage measurement, read each kind (line, branch, function, statement) in the output, and compare every one of them with `coverageThreshold` from `scrum config get` |
 | Static analysis, formatting, and type checks pass | Actually run them |
 | Code review has no unresolved critical issues | This Story's record in `code-review.md` |
 | UI review passed (when there are pages) | This Story's record in `ui-review.md`; a code-level-only check does not count as passed |
@@ -58,7 +58,7 @@ Write `scrum/sprints/sprint-NN/acceptance.json` (schema: `${CLAUDE_PLUGIN_ROOT}/
       ],
       "dod": [
         { "item": "E2E tests for the Gherkin scenarios pass", "passed": true, "note": "All 3 scenarios passed" },
-        { "item": "Unit test line coverage is 80% or higher", "passed": true, "note": "86.4%" }
+        { "item": "Unit-test coverage is 80% or higher for every kind", "passed": true, "note": "line 86.4% / branch 82.1% / function 90.3% / statement 85.9%" }
       ]
     }
   ],

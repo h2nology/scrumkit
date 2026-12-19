@@ -55,31 +55,104 @@
     "code": {
       "type": "object",
       "properties": {
+        "modules": {
+          "type": "array",
+          "description": "One entry per module, with the same names and paths every Sprint (they are recorded in scrum/sprints/README.md).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The module's name, e.g. Frontend, Backend, IaC"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "frontend",
+                  "backend",
+                  "mobile",
+                  "iac",
+                  "shared",
+                  "other"
+                ],
+                "description": "What the module is"
+              },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The directories counted for the module"
+              },
+              "linesOfCode": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Lines of product code in the module at the end of the Sprint"
+              },
+              "linesAdded": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Lines added in the module during the Sprint"
+              },
+              "linesDeleted": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Lines deleted in the module during the Sprint"
+              },
+              "filesChanged": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Files of the module changed during the Sprint"
+              }
+            }
+          }
+        },
         "linesOfCode": {
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "Deprecated: reports before code.modules existed. Write linesOfCode for each module instead."
         },
         "linesAdded": {
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "Deprecated: reports before code.modules existed. Write linesAdded for each module instead."
         },
         "linesDeleted": {
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "Deprecated: reports before code.modules existed. Write linesDeleted for each module instead."
         },
         "filesChanged": {
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "Deprecated: reports before code.modules existed. Write filesChanged for each module instead."
         }
-      }
+      },
+      "description": "Size of the product code (excluding tests, generated code, dependencies and build output), by module."
     },
     "tests": {
       "type": "object",
@@ -103,12 +176,55 @@
           ],
           "description": "Number of unit tests per 1000 lines of business code"
         },
+        "coverage": {
+          "type": "object",
+          "description": "Unit-test coverage (%) by kind. null when the coverage tool does not measure that kind. Every kind is compared with coverageThreshold.",
+          "properties": {
+            "line": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Lines executed ÷ executable lines"
+            },
+            "branch": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Branches taken ÷ all branches"
+            },
+            "function": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Functions or methods called ÷ all functions or methods"
+            },
+            "statement": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Statements (JaCoCo: instructions) executed ÷ all statements"
+            }
+          },
+          "additionalProperties": false
+        },
         "lineCoverage": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Unit-test line coverage (%)"
+          "description": "Deprecated: reports before coverage.line existed. Write coverage.line instead."
         }
       }
     },

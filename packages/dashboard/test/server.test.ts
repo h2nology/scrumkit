@@ -64,7 +64,7 @@ describe('snapshot', () => {
     expect(s.status.next.waiting.length).toBe(7);
     expect(s.backlog).toHaveLength(8);
     expect(s.sprints).toHaveLength(2);
-    expect(s.sprints[0].report.tests.lineCoverage).toBe(88.4);
+    expect(s.sprints[0].report.tests.coverage).toEqual({ line: 88.4, branch: 85.6, function: 92.5, statement: 87.9 });
     expect(s.sprints[0].acceptance.stories).toHaveLength(3);
     expect(s.approvals).toHaveLength(9);
     expect(s.approvals.filter((a: { status: string }) => a.status === 'pending')).toHaveLength(7);

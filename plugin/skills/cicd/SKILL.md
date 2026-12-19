@@ -18,7 +18,7 @@ In order; if an earlier step fails, the later ones do not run:
 
 1. Install dependencies (from the lock file, so it is reproducible)
 2. Static analysis, format check, type check
-3. Unit tests, with line coverage measured. **Fail when it is below `coverageThreshold` in `scrum/config.json`.** The measured scope is business code; it excludes test code, generated code, and configuration files.
+3. Unit tests, with coverage measured (line, branch, function and statement, each kind the tool supports). **Fail when any of them is below `coverageThreshold` in `scrum/config.json`.** The measured scope is business code; it excludes test code, generated code, and configuration files.
 4. Build
 5. E2E tests (run the Gherkin in `scrum/backlog/features/`)
 6. Security checks: dependency vulnerability scanning and secret scanning; where needed, also static security analysis, container image scanning, and IaC checks

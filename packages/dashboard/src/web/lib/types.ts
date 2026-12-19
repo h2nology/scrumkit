@@ -62,8 +62,23 @@ export interface Report {
   goalAchieved?: boolean | null;
   stories?: { planned?: number; done?: number; carriedOver?: string[] };
   points?: { planned?: number; done?: number };
-  code?: { linesOfCode?: number | null; linesAdded?: number | null; linesDeleted?: number | null; filesChanged?: number | null };
-  tests?: { unit?: number | null; e2e?: number | null; unitDensity?: number | null; lineCoverage?: number | null };
+  code?: {
+    modules?: CodeModule[];
+    /** Reports written before `modules` existed: the whole product as one. */
+    linesOfCode?: number | null;
+    linesAdded?: number | null;
+    linesDeleted?: number | null;
+    filesChanged?: number | null;
+  };
+  tests?: {
+    unit?: number | null;
+    e2e?: number | null;
+    unitDensity?: number | null;
+    /** Unit-test coverage (%) by kind; null when the tool does not measure that kind. */
+    coverage?: Partial<Record<CoverageKind, number | null>>;
+    /** Reports written before `coverage` existed. */
+    lineCoverage?: number | null;
+  };
   codeReview?: { critical?: number; major?: number; minor?: number; unresolved?: number };
   uiReview?: { issues?: number; unresolved?: number };
   acceptanceFailures?: number;
@@ -151,6 +166,21 @@ export interface Rule {
   appliesTo?: string[];
   addedAt?: string;
 }
+
+/** The size of one module of the product (frontend, backend, IaC...) in a Sprint report. */
+export interface CodeModule {
+  name: string;
+  kind?: 'frontend' | 'backend' | 'mobile' | 'iac' | 'shared' | 'other';
+  paths?: string[];
+  linesOfCode?: number | null;
+  linesAdded?: number | null;
+  linesDeleted?: number | null;
+  filesChanged?: number | null;
+}
+
+/** The kinds of coverage a report can carry. The threshold applies to every one of them. */
+export const COVERAGE_KINDS = ['line', 'branch', 'function', 'statement'] as const;
+export type CoverageKind = (typeof COVERAGE_KINDS)[number];
 
 export interface Environment {
   name: string;

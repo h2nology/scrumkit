@@ -61,7 +61,7 @@ Critical problems found in review must be fixed, and after fixing, **reviewed ag
 After it has passed code review (and UI review), check it yourself against `definition-of-done.md`. At this point the following should already hold:
 
 - All of this Story's Gherkin scenarios pass locally
-- All unit tests pass, and line coverage is at or above the threshold
+- All unit tests pass, and every kind of coverage the tool measures (line, branch, function, statement) is at or above the threshold
 - Static analysis, formatting, and type checks pass
 - The reviews have no unresolved critical problems
 - Constitution checks pass

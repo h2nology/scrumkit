@@ -57,8 +57,8 @@ This step only makes decisions and designs; it does not set up environments (env
 1. Show the user the content of both files, and explain item by item what each means and why it is needed.
 2. Ask the user whether they want to change anything. Conditions can be added, and adjustments can be made to suit this project; but the following items are the plugin's baseline and cannot be removed:
    - DoR: the acceptance criteria are written as Gherkin; the user has approved
-   - DoD: the E2E tests of the Gherkin scenarios all pass; the line coverage of the unit tests is 80% or higher; the code review has no unresolved critical problems
-3. The coverage threshold can be raised (`scrum config set coverageThreshold=<80 to 100>`); it cannot be set below 80. Explain to the user how coverage is calculated: the number of lines of code actually executed when the unit tests run ÷ the total number of executable lines of code; measured automatically by the test tool, counting business code only, and measured in CI.
+   - DoD: the E2E tests of the Gherkin scenarios all pass; every kind of unit-test coverage (line, branch, function, statement) is 80% or higher; the code review has no unresolved critical problems
+3. The coverage threshold can be raised (`scrum config set coverageThreshold=<80 to 100>`); it cannot be set below 80. Explain to the user how coverage is calculated: line coverage is the lines of code executed when the unit tests run ÷ all executable lines; branch coverage the branches taken ÷ all branches (both sides of each `if`); function coverage the functions called ÷ all functions; statement coverage the statements executed ÷ all statements. They are measured automatically by the test tool, counting business code only, and measured in CI. **One threshold applies to every kind the tool measures**: each of them must reach it, because a high line coverage can still leave conditions untested. Turn branch measurement on where the tool needs it (`coverage run --branch`, for example).
 4. If there are changes, update the files, then request approval (type `definitions`, the artifacts are the two files).
 
 ## 7. Dev environment setup (environment)
@@ -67,7 +67,7 @@ Goal: an empty project that runs end to end and in which writing business code c
 
 1. **Local dev environment**: set up the project skeleton according to the technology selection in the ADRs.
    - When there are pages: the UI component library and the chosen theme, taken from the design workbench (see "Apply it to the code" in `scrum:ui-design`)
-   - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with coverage measurement, the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrum:e2e`)
+   - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with line, branch, function and statement coverage measured where the tool supports them, each with the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrum:e2e`)
    - A minimal health check (for example, a `/health` endpoint and a home page), together with one corresponding unit test and one E2E scenario, to prove that the whole chain works
    - Write how to start it locally into the README
    - `.gitignore` must contain `.env`, build output, and the IaC state

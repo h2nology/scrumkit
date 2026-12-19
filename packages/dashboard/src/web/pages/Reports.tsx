@@ -2,14 +2,14 @@ import { BarChart3, CheckCircle2, XCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FileView } from '@/components/Artifact';
-import { Empty, PageHeader, Stat, StoryLink } from '@/components/bits';
+import { Empty, PageHeader, StoryLink } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { domId } from '@/lib/ids';
 import { useSnapshot, useStore } from '@/lib/store';
-import type { Sprint } from '@/lib/types';
+import { COVERAGE_KINDS, type CodeModule, type CoverageKind, type Sprint } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AcceptanceResult } from './Story';
 
@@ -20,11 +20,37 @@ const tooltipStyle = {
   itemStyle: { color: 'var(--popover-foreground)' },
 };
 
+/** Series colour of each kind of coverage, in the fixed order of the categorical palette. */
+const KIND_COLOR: Record<CoverageKind, string> = { line: 'var(--series-1)', branch: 'var(--series-2)', function: 'var(--series-3)', statement: 'var(--series-4)' };
+
+/** The coverage of a report by kind (only the kinds it measured). Older reports only have `lineCoverage`. */
+function coverageOf(sprint: Sprint): Partial<Record<CoverageKind, number>> {
+  const tests = sprint.report?.tests;
+  const raw = { line: tests?.lineCoverage ?? undefined, ...tests?.coverage };
+  return Object.fromEntries(COVERAGE_KINDS.filter((k) => raw[k] != null).map((k) => [k, raw[k] as number]));
+}
+
+/** The categorical series colours, in their fixed order. A ninth module would reuse none of them: it is left out of the chart. */
+const SERIES = Array.from({ length: 8 }, (_, i) => `var(--series-${i + 1})`);
+
+/** The modules of a report. Older reports counted the whole product as one: it is shown under `allName`. */
+function modulesOf(sprint: Sprint, allName: string): CodeModule[] {
+  const code = sprint.report?.code;
+  if (code?.modules?.length) return code.modules;
+  if (code && (code.linesOfCode != null || code.linesAdded != null)) return [{ name: allName, linesOfCode: code.linesOfCode, linesAdded: code.linesAdded, linesDeleted: code.linesDeleted, filesChanged: code.filesChanged }];
+  return [];
+}
+
+/** Every module name, in the order the modules first appear: a module keeps its colour from Sprint to Sprint. */
+function moduleNames(sprints: Sprint[], allName: string): string[] {
+  return [...new Set(sprints.flatMap((s) => modulesOf(s, allName).map((m) => m.name)))];
+}
+
 /** Approximate rendered width of an 11px chart label: CJK characters are about twice as wide as Latin ones. */
 const labelWidth = (text: string) => [...text].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e80 ? 11 : 6.5), 0);
 
 function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }) {
-  const { t, num } = useI18n();
+  const { t, tx, num } = useI18n();
   const closed = sprints.filter((s) => s.status === 'done' || s.report);
   const nameOf = (s: Sprint) => t('common.sprintN', { n: s.number });
   const velocity = closed.map((s) => ({
@@ -32,15 +58,71 @@ function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }
     planned: s.report?.points?.planned ?? s.plannedPoints ?? null,
     done: s.report?.points?.done ?? s.velocity ?? null,
   }));
-  const coverage = closed.filter((s) => s.report?.tests?.lineCoverage != null).map((s) => ({ name: nameOf(s), coverage: s.report!.tests!.lineCoverage as number }));
-  const minCov = Math.min(threshold, ...coverage.map((c) => c.coverage));
+  const coverage = closed.map((s) => ({ name: nameOf(s), ...coverageOf(s) })).filter((c) => Object.keys(c).length > 1);
+  // Only the kinds some report measured get a line.
+  const kinds = COVERAGE_KINDS.filter((k) => coverage.some((c) => c[k] != null));
+  const minCov = Math.min(threshold, ...coverage.flatMap((c) => kinds.map((k) => c[k] ?? 100)));
+  // The axis starts at a multiple of 10 below every value and has a tick every 10%.
+  const covFloor = Math.max(0, Math.floor((minCov - 10) / 10) * 10);
+  const covTicks = Array.from({ length: (100 - covFloor) / 10 + 1 }, (_, i) => covFloor + i * 10);
   const separator = t('common.listSeparator');
   const value = (v: number | null) => (v == null ? t('reports.ariaNoValue') : num(v, 1));
   const velocityAria = t('reports.velocityAria', {
     items: velocity.map((v) => t('reports.velocityAriaItem', { sprint: v.name, planned: value(v.planned), done: value(v.done) })).join(separator),
   });
-  const coverageAria = t('reports.coverageAria', { items: coverage.map((c) => `${c.name} ${num(c.coverage, 1)}%`).join(separator), threshold });
+  const coverageAria = t('reports.coverageAria', { items: coverage.map((c) => `${c.name} ${kinds.filter((k) => c[k] != null).map((k) => `${tx('reports.coverageKind', k)} ${num(c[k]!, 1)}%`).join(separator)}`).join(separator), threshold });
   const thresholdLabel = t('reports.thresholdLabel', { threshold });
+  const allName = t('reports.allCode');
+  const modules = moduleNames(closed, allName).slice(0, SERIES.length);
+  // One row per Sprint: { name, <module>: lines of code, ... }
+  const code = closed
+    .map((s) => {
+      const measured = modulesOf(s, allName).filter((m) => m.linesOfCode != null);
+      return { sprint: nameOf(s), lines: Object.fromEntries(measured.map((m) => [m.name, m.linesOfCode as number])) as Record<string, number>, modules: new Map(measured.map((m) => [m.name, m])) };
+    })
+    .filter((c) => c.modules.size > 0);
+  // The tooltip: one row per module, its size at the end of the Sprint and what changed in it during the Sprint, with every column named.
+  const codeTooltip = ({ active, label }: { active?: boolean; label?: unknown }) => {
+    const row = active ? code.find((c) => c.sprint === label) : undefined;
+    if (!row) return null;
+    const measured = modules.filter((m) => row.modules.has(m));
+    const cell = 'px-2 py-1 text-right tabular-nums';
+    return (
+      <div id="reports-code-tooltip" className="rounded-lg border bg-popover p-3 text-xs text-popover-foreground shadow-md">
+        <div className="mb-1 font-semibold">{row.sprint}</div>
+        <p className="mb-2 max-w-80 text-muted-foreground">{t('reports.codeTipHint')}</p>
+        <table>
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-2 text-left font-medium">{t('reports.codeTipModule')}</th>
+              <th className={cn(cell, 'font-medium')}>{t('reports.codeTipLines')}</th>
+              <th className={cn(cell, 'font-medium')}>{t('reports.codeTipAdded')}</th>
+              <th className={cn(cell, 'font-medium')}>{t('reports.codeTipDeleted')}</th>
+              <th className={cn(cell, 'pr-0 font-medium')}>{t('reports.codeTipFiles')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {measured.map((name) => {
+              const m = row.modules.get(name)!;
+              return (
+                <tr key={name}>
+                  <td className="py-1 pr-2"><span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-3 rounded-full" style={{ background: SERIES[modules.indexOf(name)] }} aria-hidden />{name}</span></td>
+                  <td className={cn(cell, 'font-medium')}>{num(m.linesOfCode)}</td>
+                  <td className={cell}>{m.linesAdded != null ? `+${num(m.linesAdded)}` : '—'}</td>
+                  <td className={cell}>{m.linesDeleted != null ? `−${num(m.linesDeleted)}` : '—'}</td>
+                  <td className={cn(cell, 'pr-0')}>{num(m.filesChanged)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+  const codeRows = code.map((c) => ({ ...c.lines, name: c.sprint }));
+  const codeAria = t('reports.codeAria', {
+    items: code.map((c) => `${c.sprint} ${modules.filter((m) => c.lines[m] != null).map((m) => `${m} ${num(c.lines[m])}`).join(separator)}`).join(separator),
+  });
   return (
     <div id="reports-trends" className="grid gap-4 lg:grid-cols-2">
       <Card id="reports-velocity" className="min-w-0">
@@ -53,7 +135,8 @@ function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={{ stroke: 'var(--chart-grid)' }} />
                   <YAxis tick={axis} tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip cursor={{ fill: 'var(--muted)' }} {...tooltipStyle} />
+                  {/* No hover band: the chart keeps its background and grid, and the tooltip names the Sprint. */}
+                  <Tooltip cursor={false} {...tooltipStyle} itemSorter={(item) => (item.dataKey === 'planned' ? 0 : 1)} />
                   <Legend itemSorter={null} iconType="square" iconSize={9} wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: 'var(--foreground)' }}>{v}</span>} />
                   <Bar dataKey="planned" name={t('reports.planned')} fill="var(--series-muted)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
                   <Bar dataKey="done" name={t('reports.completed')} fill="var(--series-1)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
@@ -73,25 +156,48 @@ function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }
                 <LineChart data={coverage} margin={{ top: 8, right: Math.ceil(labelWidth(thresholdLabel)) + 14, left: -18, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={{ stroke: 'var(--chart-grid)' }} padding={{ left: 24, right: 24 }} />
-                  <YAxis tick={axis} tickLine={false} axisLine={false} domain={[Math.max(0, Math.floor((minCov - 10) / 10) * 10), 100]} unit="%" />
-                  <Tooltip {...tooltipStyle} formatter={(v) => [`${v}%`, t('reports.lineCoverage')]} />
+                  <YAxis tick={axis} tickLine={false} axisLine={false} domain={[covFloor, 100]} ticks={covTicks} unit="%" />
+                  <Tooltip {...tooltipStyle} formatter={(v, name) => [`${num(Number(v), 1)}%`, name]} itemSorter={(item) => kinds.indexOf(item.dataKey as CoverageKind)} />
+                  {kinds.length > 1 && <Legend itemSorter={null} iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: 'var(--foreground)' }}>{v}</span>} />}
                   <ReferenceLine y={threshold} stroke="var(--muted-foreground)" strokeDasharray="4 4" label={{ value: thresholdLabel, position: 'right', fontSize: 11, fill: 'var(--muted-foreground)' }} />
-                  <Line type="linear" dataKey="coverage" name={t('reports.lineCoverage')} stroke="var(--series-1)" strokeWidth={2} dot={{ r: 4, fill: 'var(--series-1)', stroke: 'var(--card)', strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
+                  {kinds.map((k) => (
+                    <Line key={k} type="linear" dataKey={k} name={tx('reports.coverageKind', k)} stroke={KIND_COLOR[k]} strokeWidth={2} dot={{ r: 4, fill: KIND_COLOR[k], stroke: 'var(--card)', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls isAnimationActive={false} />
+                  ))}
                 </LineChart>
               </ResponsiveContainer>
             </div>
           ) : <p id="reports-coverage-empty" className="py-8 text-center text-xs text-muted-foreground">{t('reports.coverageEmpty')}</p>}
         </CardContent>
       </Card>
+      <Card id="reports-code" className="min-w-0 lg:col-span-2">
+        <CardHeader id="reports-code-header"><CardTitle id="reports-code-title">{t('reports.codeTitle')}</CardTitle><CardDescription id="reports-code-description">{t('reports.codeDescription')}</CardDescription></CardHeader>
+        <CardContent>
+          {code.length ? (
+            <div id="reports-code-chart" className="h-64" role="img" aria-label={codeAria}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={codeRows} margin={{ top: 8, right: 12, left: -6, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+                  <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={{ stroke: 'var(--chart-grid)' }} padding={{ left: 24, right: 24 }} />
+                  <YAxis tick={axis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v: number) => num(v)} />
+                  <Tooltip content={codeTooltip} />
+                  {modules.length > 1 && <Legend itemSorter={null} iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: 'var(--foreground)' }}>{v}</span>} />}
+                  {modules.map((m, i) => (
+                    <Line key={m} type="linear" dataKey={m} name={m} stroke={SERIES[i]} strokeWidth={2} dot={{ r: 4, fill: SERIES[i], stroke: 'var(--card)', strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <p id="reports-code-empty" className="py-8 text-center text-xs text-muted-foreground">{t('reports.codeEmpty')}</p>}
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-function ReportBody({ sprint, threshold }: { sprint: Sprint; threshold: number }) {
+function ReportBody({ sprint }: { sprint: Sprint }) {
   const { fileMap } = useStore();
   const { t, num } = useI18n();
   const r = sprint.report;
-  const cov = r?.tests?.lineCoverage;
   // DOM ids of this report's elements: `reports-sprint-<n>-<element>`.
   const id = domId('reports-sprint', sprint.number);
   const docs = [
@@ -118,26 +224,7 @@ function ReportBody({ sprint, threshold }: { sprint: Sprint; threshold: number }
 
       {r ? (
         <>
-          <div id={`${id}-stats`} className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat id={`${id}-stories`} label={t('reports.storiesDone')} value={`${num(r.stories?.done)} / ${num(r.stories?.planned)}`}
-              sub={r.stories?.carriedOver?.length ? <span className="flex flex-wrap items-center gap-1">{t('reports.carriedOver')} {r.stories.carriedOver.map((story) => <StoryLink key={story} linkId={domId(id, 'carried-over', story)} id={story} />)}</span> : t('reports.allDone')} />
-            <Stat id={`${id}-points`} label={t('reports.pointsDone')} value={`${num(r.points?.done, 1)} / ${num(r.points?.planned, 1)}`} sub={t('reports.doneOverPlanned')} />
-            <Stat id={`${id}-coverage`} label={t('reports.coverageTitle')} value={cov != null ? `${num(cov, 1)}%` : '—'} tone={cov == null ? undefined : cov >= threshold ? 'success' : 'danger'}
-              sub={cov == null ? t('reports.noData') : cov >= threshold ? t('reports.aboveThreshold', { threshold }) : t('reports.belowThreshold', { threshold })} />
-            <Stat id={`${id}-acceptance-failures`} label={t('reports.acceptanceFailures')} value={num(r.acceptanceFailures)} tone={r.acceptanceFailures ? 'warning' : undefined} sub={t('reports.acceptanceFailuresSub')} />
-          </div>
-          <div id={`${id}-details`} className="grid gap-4 lg:grid-cols-3">
-            <Card id={`${id}-code`}>
-              <CardHeader id={`${id}-code-header`}><CardTitle id={`${id}-code-title`}>{t('reports.codeTitle')}</CardTitle></CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 text-sm">
-                  <dt className={label}>{t('reports.linesOfCode')}</dt><dd id={`${id}-code-lines`} className="text-right font-medium tabular-nums">{num(r.code?.linesOfCode)}</dd>
-                  <dt className={label}>{t('reports.linesAdded')}</dt><dd id={`${id}-code-added`} className="text-right tabular-nums text-success">+{num(r.code?.linesAdded)}</dd>
-                  <dt className={label}>{t('reports.linesDeleted')}</dt><dd id={`${id}-code-deleted`} className="text-right tabular-nums text-destructive">−{num(r.code?.linesDeleted)}</dd>
-                  <dt className={label}>{t('reports.filesChanged')}</dt><dd id={`${id}-code-files`} className="text-right tabular-nums">{num(r.code?.filesChanged)}</dd>
-                </dl>
-              </CardContent>
-            </Card>
+          <div id={`${id}-details`} className="grid gap-4 lg:grid-cols-2">
             <Card id={`${id}-tests`}>
               <CardHeader id={`${id}-tests-header`}><CardTitle id={`${id}-tests-title`}>{t('reports.testsTitle')}</CardTitle></CardHeader>
               <CardContent>
@@ -145,8 +232,6 @@ function ReportBody({ sprint, threshold }: { sprint: Sprint; threshold: number }
                   <dt className={label}>{t('reports.unitTests')}</dt><dd id={`${id}-tests-unit`} className="text-right font-medium tabular-nums">{num(r.tests?.unit)}</dd>
                   <dt className={label}>{t('reports.e2eTests')}</dt><dd id={`${id}-tests-e2e`} className="text-right tabular-nums">{num(r.tests?.e2e)}</dd>
                   <dt className={label}>{t('reports.unitDensity')}</dt><dd id={`${id}-tests-density`} className="text-right tabular-nums">{num(r.tests?.unitDensity, 1)} <span className="text-xs text-muted-foreground">{t('reports.unitDensityUnit')}</span></dd>
-                  <dt className={label}>{t('reports.lineCoverage')}</dt>
-                  <dd id={`${id}-tests-coverage`} className={cn('text-right tabular-nums', cov != null && (cov >= threshold ? 'text-success' : 'text-destructive'))}>{cov != null ? `${num(cov, 1)}%` : '—'} <span className="text-xs text-muted-foreground">/ {threshold}%</span></dd>
                 </dl>
               </CardContent>
             </Card>
@@ -221,7 +306,7 @@ export function Reports() {
             </Link>
           ))}
         </div>
-        <ReportBody key={selected.number} sprint={selected} threshold={threshold} />
+        <ReportBody key={selected.number} sprint={selected} />
       </section>
     </div>
   );

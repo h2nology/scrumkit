@@ -22,7 +22,7 @@
     "coverageThreshold": {
       "type": "number",
       "minimum": 80,
-      "description": "Threshold for unit-test line coverage; the floor is 80"
+      "description": "Threshold for unit-test coverage, applied to every kind measured (line, branch, function, statement); the floor is 80"
     },
     "hasUi": {
       "type": [

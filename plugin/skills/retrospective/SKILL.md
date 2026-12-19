@@ -70,7 +70,7 @@ When there is no improvement worth making, say so honestly; do not force one.
 | --- | --- | --- |
 | Sprint Goal | Achieved | — |
 | Points (planned / done) | 13 / 13 | — |
-| Line coverage | 87.2% | — |
+| Coverage (line / branch / function) | 87.2% / 78.5% / 91.0% | — |
 | Code review findings (critical / major / minor) | 1 / 4 / 7 | — |
 | Acceptance failures | 1 | — |
 | Rejected approvals | 2 (mockup 1, Story 1) | — |

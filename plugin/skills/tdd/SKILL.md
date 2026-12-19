@@ -61,12 +61,15 @@ The frontend is likewise written test-first:
 
 ## Coverage
 
-The Definition of Done requires the **line coverage** of the unit tests to be at or above `coverageThreshold` in `scrum/config.json` (minimum 80%):
+The Definition of Done requires **every kind of unit-test coverage the tool measures** to be at or above `coverageThreshold` in `scrum/config.json` (minimum 80%):
 
-- Line coverage = the number of lines of code actually executed when the unit tests run ÷ the total number of executable lines of code
+- Line coverage = the lines of code executed when the unit tests run ÷ all executable lines
+- Branch coverage = the branches taken ÷ all branches (both sides of each `if`, every `case`)
+- Function coverage = the functions or methods called ÷ all of them
+- Statement coverage = the statements executed ÷ all statements
 - Measured automatically by the test tool; the scope is business code (excluding test code, generated code, and configuration files); only unit tests count, E2E does not
 
-Do TDD seriously and the coverage will be high naturally; there is no need to add tests for the sake of the number. When the coverage is insufficient, it shows that some code was not written driven by tests: look at which lines were not executed and add meaningful tests for the **behavior** they correspond to; if that code is not used at all, delete it.
+Do TDD seriously and the coverage will be high naturally; there is no need to add tests for the sake of the number. When the coverage is insufficient, it shows that some code was not written driven by tests: look at which lines and branches were not executed and add meaningful tests for the **behavior** they correspond to; if that code is not used at all, delete it.
 
 Coverage only shows that the code has been run, not that it has been verified correctly. So:
 

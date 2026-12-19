@@ -125,7 +125,7 @@ pipelines:
         kind: test
         run: pnpm test --coverage
         needs: [install]
-        gate: "line coverage < 80% (scrum/config.json)"
+        gate: "any coverage < 80% (scrum/config.json)"
         required: true
       - { name: audit, kind: security, run: pnpm audit --audit-level high && gitleaks detect, needs: [install], gate: a high or critical vulnerability, required: true }
       - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test] , required: true }
@@ -609,19 +609,25 @@ components:
     sprint: 1,
     stories: [
       { id: 'US-001', passed: true, attempts: 1, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
-        { item: 'E2E tests pass for every Gherkin scenario', passed: true }, { item: 'Unit-test line coverage is at or above the threshold', passed: true, note: '88.4%' }, { item: 'UI review passed', passed: true }, { item: 'CI passed', passed: true } ] },
+        { item: 'E2E tests pass for every Gherkin scenario', passed: true }, { item: 'Unit-test coverage is at or above the threshold for every kind', passed: true, note: 'line 88.4% / branch 85.6% / function 92.5% / statement 87.9%' }, { item: 'UI review passed', passed: true }, { item: 'CI passed', passed: true } ] },
       { id: 'US-002', passed: true, attempts: 2, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
-        { item: 'E2E tests pass for every Gherkin scenario', passed: true, note: 'Fixed after the first failure' }, { item: 'Unit-test line coverage is at or above the threshold', passed: true }, { item: 'UI review passed', passed: null, note: 'Not applicable' } ] },
+        { item: 'E2E tests pass for every Gherkin scenario', passed: true, note: 'Fixed after the first failure' }, { item: 'Unit-test coverage is at or above the threshold for every kind', passed: true }, { item: 'UI review passed', passed: null, note: 'Not applicable' } ] },
       { id: 'US-003', passed: false, attempts: 3, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'failed', error: 'expected "Duration must be greater than 0" but page showed "Bad Request"' }, { name: 'Offline', status: 'skipped' }], dod: [
-        { item: 'E2E tests pass for every Gherkin scenario', passed: false }, { item: 'Unit-test line coverage is at or above the threshold', passed: false, note: '71.2%' } ] },
+        { item: 'E2E tests pass for every Gherkin scenario', passed: false }, { item: 'Unit-test coverage is at or above the threshold for every kind', passed: false, note: 'branch 71.2%' } ] },
     ],
     updatedAt: new Date().toISOString(),
   }, null, 2) + '\n');
   write('sprints/sprint-01/report.json', JSON.stringify({
     schemaVersion: 1, sprint: 1, goal: 'A teacher can create an exam with single-choice questions', goalAchieved: true,
     stories: { planned: 3, done: 2, carriedOver: ['US-003'] }, points: { planned: 16, done: 8 },
-    code: { linesOfCode: 2140, linesAdded: 2310, linesDeleted: 170, filesChanged: 48 },
-    tests: { unit: 96, e2e: 6, unitDensity: 44.9, lineCoverage: 88.4 },
+    code: {
+      modules: [
+        { name: 'Frontend', kind: 'frontend', paths: ['web/src'], linesOfCode: 1020, linesAdded: 1100, linesDeleted: 80, filesChanged: 22 },
+        { name: 'Backend', kind: 'backend', paths: ['api/src'], linesOfCode: 880, linesAdded: 960, linesDeleted: 60, filesChanged: 18 },
+        { name: 'IaC', kind: 'iac', paths: ['infra'], linesOfCode: 240, linesAdded: 250, linesDeleted: 30, filesChanged: 8 },
+      ],
+    },
+    tests: { unit: 96, e2e: 6, unitDensity: 44.9, coverage: { line: 88.4, branch: 85.6, function: 92.5, statement: 87.9 } },
     codeReview: { critical: 0, major: 1, minor: 4, unresolved: 0 }, uiReview: { issues: 3, unresolved: 1 },
     acceptanceFailures: 1, generatedAt: new Date().toISOString(),
   }, null, 2) + '\n');

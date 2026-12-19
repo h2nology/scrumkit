@@ -1,6 +1,6 @@
 // A minimal JSON Schema validator (zero dependencies).
 // Supports only the keywords the plugin's schemas use:
-// type / enum / required / properties / additionalProperties / items / minimum / pattern
+// type / enum / required / properties / additionalProperties / items / minimum / maximum / pattern
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,9 @@ function check(schema, value, where, errors) {
   }
   if (typeof value === 'number' && schema.minimum !== undefined && value < schema.minimum) {
     errors.push(`${where}: must not be less than ${schema.minimum}`);
+  }
+  if (typeof value === 'number' && schema.maximum !== undefined && value > schema.maximum) {
+    errors.push(`${where}: must not be more than ${schema.maximum}`);
   }
   if (typeof value === 'string' && schema.pattern && !new RegExp(schema.pattern).test(value)) {
     errors.push(`${where}: does not match the pattern ${schema.pattern}`);

@@ -43,7 +43,7 @@ The other steps cannot be skipped.
 
 Do these in order; the conclusion of each is the premise of the next:
 
-1. **Repository organization**: a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. Give a recommendation and the reason, and write it as an ADR.
+1. **Repository organization**: a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. This is the first ADR, so first write the selection criteria as described in `scrum:tech-selection` (ask about the team and the constraints, then get `scrum/tech/adr/selection-criteria.md` approved), then score the options and write the ADR in its format.
 2. **Technology selection**: invoke `scrum:tech-selection`. Write one ADR for each decision.
 3. **Architecture**: invoke `scrum:architecture` to decide the architecture and draw the architecture diagram. At the same time, determine whether cloud services are used (`scrum config set usesCloud=true|false`); when cloud services are used, decide the IaC tool and register each environment (see "Register environments" in `scrum:iac`).
 4. **CI/CD and secrets management**: invoke `scrum:cicd`.

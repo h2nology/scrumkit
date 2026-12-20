@@ -469,7 +469,66 @@ export function makeFixture(target) {
 
   // ---- Tech ----
   write('tech/adr/ADR-0001-frontend-framework.md', `# ADR-0001 Use React + Vite for the frontend\n\n- Status: accepted\n- Date: 2026-12-01\n\n## Context\n\nBoth desktop and mobile browsers must be supported.\n\n## Decision\n\nUse React + Vite + TypeScript.\n\n## Consequences\n\n- Mature ecosystem with many component libraries to choose from\n- Routing and data fetching have to be handled by us\n`);
-  write('tech/adr/ADR-0002-database.md', `# ADR-0002 Use DynamoDB as the database\n\n- Status: proposed\n\n## Context\n\nWrites are concentrated during exams, and the read and write patterns are simple.\n\n## Options\n\n| Option | Pros | Cons |\n| --- | --- | --- |\n| DynamoDB | No operations, pay per use | Limited query patterns |\n| Aurora Serverless | Flexible SQL | Cold starts, higher cost |\n\n## Decision\n\nUse DynamoDB with a single-table design.\n`);
+  write('tech/adr/ADR-0002-database.md', `# ADR-0002: Use DynamoDB as the database
+
+- Status: Proposed
+- Date: 2026-01-15
+
+## Context
+
+Writes are concentrated during exams (NFR-P-001), and the read and write patterns are simple.
+
+## Decision
+
+Use DynamoDB with a single-table design.
+
+## Options considered
+
+Excluded before scoring: none
+
+Weights: as in selection-criteria.md.
+
+| Criterion (weight) | DynamoDB | Aurora Serverless |
+| --- | --- | --- |
+| C1 Project fit (30) | 5: absorbs the write peak during exams without tuning (NFR-P-001) | 4: handles the peak, but scaling up lags behind sudden load |
+| C2 Team stack fit (20) | 3: the team has used it once; single-table design is new to them | 5: the team works with PostgreSQL every day |
+| C3 Scalability (10) | 5: scales with no capacity planning | 4: scales within the configured ACU range |
+| C4 Maintainability (15) | 5: fully managed, no version upgrades | 4: managed, but major version upgrades must be planned |
+| C5 Cost (10) | 5: pay per request, close to zero outside exams | 3: a minimum capacity is billed all the time |
+| C6 Security (10) | 4: IAM per table, encryption by default | 4: encryption by default, needs a VPC and secrets for the connection |
+| C7 Fit with the other choices (5) | 5: native to Lambda, no connection pooling | 3: needs RDS Proxy for Lambda |
+| **Weighted total** | **4.50** | **4.05** |
+
+## Rationale
+
+DynamoDB wins on project fit, cost and maintainability; Aurora is ahead only on team stack fit. The access patterns are known and few, so the team's learning cost is limited.
+
+## What is given up
+
+Ad hoc queries and joins; reports that need them will have to export the data.
+`);
+write('tech/adr/selection-criteria.md', `# Selection criteria
+
+## The team
+
+Three developers: TypeScript and React daily, PostgreSQL daily, AWS Lambda in one past project.
+
+## Constraints
+
+AWS (an existing company contract).
+
+## Weights
+
+| Criterion | Weight | Why |
+| --- | --- | --- |
+| C1 Project fit | 30 | The exam peak (NFR-P-001) is the hardest requirement. |
+| C2 Team stack fit | 20 | A small team with a fixed release date. |
+| C3 Scalability | 10 | Growth is gradual after the first release. |
+| C4 Maintainability | 15 | The system is run for years by the same small team. |
+| C5 Cost | 10 | Load is idle outside exams. |
+| C6 Security | 10 | Exam answers are personal data (NFR-S-001). |
+| C7 Fit with the other choices | 5 | Mostly covered by the cloud constraint. |
+`);
   write('tech/architecture/architecture.md', ARCHITECTURE_MD);
   write('tech/api/openapi.yaml', `openapi: 3.1.0
 info:

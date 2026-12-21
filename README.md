@@ -101,7 +101,7 @@ scrum config set coverageThreshold=85
 | 阶段 | 做什么 | 需要你确认的 |
 |---|---|---|
 | Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期，开分支 `sprint/NN` | Sprint Goal 和 Story |
-| 实现 | 一次一个 Story，依次经过：mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 | mockup、DB 设计和 API 的变更、云资源变更 |
+| 实现 | 一次一个 Story，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的（TDD 开发和代码审查每个 Story 都有） | mockup、DB 设计和 API 的变更、云资源变更 |
 | 验收 | 运行每个 Story 的 Gherkin E2E 测试，逐项核对 DoD，生成 Sprint 报告，合并到主分支 | Sprint 报告、合并 |
 | Retrospective | 用本 Sprint 的实际数据回顾，得出改进行动，并落实到宪法、DoR / DoD 和 CLAUDE.md | 改进行动 |
 
@@ -195,7 +195,7 @@ scrum help                # 全部用法
 plugin 目前是为从零开始的项目设计的。在已有代码的项目里也可以运行 `/scrum:init`：Sprint 0 会以现有代码为前提整理，例如技术选型沿用现状，并补写 ADR。
 
 **和 Claude 用什么语言交流？**
-`/scrum:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文。以后可以用 `scrum config set language=zh-CN` 修改。
+`/scrum:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文；Gherkin 的关键字（Feature、Scenario、Given、When、Then 等）也一律用英文，只有关键字后面的内容用这个语言。以后可以用 `scrum config set language=zh-CN` 修改。
 
 **中途想改需求怎么办？**
 直接告诉 Claude。新需求会加进 Product Backlog，经过 Refinement 后放进之后的 Sprint。

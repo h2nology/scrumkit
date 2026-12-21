@@ -61,6 +61,8 @@ Every deploy is followed by smoke tests against that environment (see "Smoke tes
 ## Accounts and roles
 
 - Put the pipelines in a **tools account**; each environment (dev, it, main) is its own account. The pipeline's role assumes a deploy role in each environment account; that deploy role is defined in **that environment's IAM stack**, trusting only the tools account's pipeline role.
+- When non-production environments share an account, prefer **a separate deploy role per environment** in it (`exam-dev-deploy`, `exam-lt-deploy`), each limited to its own environment's stacks and resources (see "Several environments in one account" in [`iac/references/aws.md`](../../iac/references/aws.md)), and set it as the `RoleArn` of that environment's CloudFormation and CodeDeploy actions.
+- When the user wants **one deploy role shared by those environments**, every action of those environments uses it, with the controls in "When the environments share roles" of the same reference. Session tags cannot be passed through an action's `RoleArn`, so attribute-based access control is only possible in CodeBuild steps that assume the role themselves; the CloudFormation actions rely on the stack names, the parameters per environment and the stack policies.
 - The artifact bucket is encrypted with a customer-managed KMS key that the environment accounts' deploy roles can use (a cross-account requirement of CodePipeline).
 - Name the pipelines, CodeBuild projects, CodeDeploy applications and deployment groups with the environment: `exam-main-release`, `exam-dev-smoke`.
 

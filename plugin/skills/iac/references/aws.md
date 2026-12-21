@@ -48,7 +48,7 @@ The props to set include `functionName`, `roleName`, `managedPolicyName`, `bucke
 
 ## IAM: one stack owns it
 
-All IAM resources live in **one IAM stack per environment** (`<project>-<env>-iam`): roles, managed policies, instance profiles, OIDC providers, service-linked role creation. **No other stack creates or changes IAM**: no `iam.Role`, no `iam.Policy`, no inline policy statements added to a role, and no construct that does it for you.
+All IAM resources live in **one IAM stack per environment** (`<project>-<env>-iam`), plus `<project>-shared-iam` only when environments of one account share roles (see "When the environments share roles"): roles, managed policies, instance profiles, OIDC providers, service-linked role creation. **No other stack creates or changes IAM**: no `iam.Role`, no `iam.Policy`, no inline policy statements added to a role, and no construct that does it for you.
 
 Why: a permission change is high-risk in the cloud safety gate. With IAM in one stack, the plan of every other stack shows no permission changes at all, and every permission change is one reviewable diff of one stack.
 
@@ -121,11 +121,39 @@ for (const stack of [network, data, app]) {
 // The IAM stack holds only IAM resources, and no custom resources either.
 ```
 
-Add a test that every resource with a name prop has one that contains the environment name. These tests are part of the IaC's unit tests and of the coverage rules.
+Add a test that every resource with a name prop has one that contains the environment name (the roles of `<project>-shared-iam` contain `shared` instead). These tests are part of the IaC's unit tests and of the coverage rules.
+
+## Several environments in one account
+
+When environments share an account (see "Environments that share an account" in [SKILL.md](../SKILL.md)), the account boundary is gone and IAM has to replace it:
+
+- **Scope every policy to its environment.** Resource ARNs with the environment's prefix (`arn:aws:s3:::exam-lt-*`, `arn:aws:dynamodb:<region>:<account>:table/exam-lt-*`), and for actions that cannot be scoped by ARN, the tag conditions `aws:ResourceTag/Environment` and `aws:RequestTag/Environment` equal to the environment. No `Resource: "*"` for anything that changes resources.
+- **One deploy role per environment** (`exam-dev-deploy`, `exam-lt-deploy`) is recommended, each in that environment's IAM stack and allowed to change only that environment's stacks (`arn:aws:cloudformation:<region>:<account>:stack/exam-lt-*`). The CDK bootstrap roles are shared by the whole account and can deploy any stack, so CI/CD deploys through the per-environment roles, not through the bootstrap roles directly.
+- **One set of application roles per environment** (`exam-dev-api`, `exam-lt-api`), each reading and writing only its own environment's data, is recommended as well. When the user wants the environments to share roles, see the next section.
+- **Secrets Manager and SSM Parameter Store paths per environment** (`exam/lt/*`, `/exam/lt/*`), and the KMS keys per environment when they are customer-managed.
+- **Networks**: a VPC per environment with CIDRs that do not overlap, so one environment's security groups never admit another's traffic.
+- **Quotas**: list the shared quotas the NFR cares about (Lambda concurrent executions, API Gateway throttling, RDS connections) in `architecture.md`; reserve concurrency per environment, or keep a load-test environment in its own account.
+- **Deploy one named stack per command**: `cdk deploy --app cdk.out exam-lt-api`, never `--all`, so the safety gate can tell which environment changes.
+
+### When the environments share roles
+
+The user may want the environments of the account to use the same IAM roles: one deploy role (for CI/CD and for local work), one application role per workload (the Lambda execution role, the ECS task role), or both. It is the user's decision, but they decide it knowing what it costs, so before writing it:
+
+1. **Tell the user what is lost**, for each kind of role they want to share:
+   - **A shared deploy role**: nothing in IAM keeps a release to one environment out of another. A wrong environment value in a pipeline, or a local command, can change or replace lt or st when dev was meant. Only the names in the commands keep them apart: the safety gate checks them locally, and the pipeline's own configuration in CI/CD. CloudTrail shows the same role for every environment.
+   - **A shared application role** (the larger risk): the dev application, running code that has not been accepted yet, **can read and write the data of lt and st**: their tables, buckets, queues and secrets. A bug, or one wrong configuration value (a table name, a secret path), and it writes into the wrong environment's data, and IAM does not stop it.
+2. **Record it in an ADR**: which roles are shared by which environments, why (an organization rule, a role handed over by another team), and the compensating controls below. If only one kind of role has to be shared, keep the other per environment.
+3. **Apply the compensating controls**:
+   - **Where the shared roles live**: in one IAM stack for the account, `<project>-shared-iam`, with names `<project>-shared-<purpose>` (`exam-shared-deploy`, `exam-shared-api`); not in one environment's IAM stack, where tearing that environment down would take the others' roles with it. It is the only exception to "names contain the environment": the naming test allows `shared` for exactly these roles. Deploy it like any IAM stack (high-risk); its command names no single environment, so the gate also asks to confirm it again.
+   - **Scope the policies to the environments that share them, listed one by one**: `exam-dev-*`, `exam-lt-*`, `exam-st-*`; never `exam-*`, which would let the role reach any environment added to the account later. A role created outside the IaC (handed over by another team) is registered in `architecture.md` with its ARN and policy, and imported by name.
+   - **Protect the data of every environment but dev from a wrong deploy**: termination protection on its stacks, a stack policy that denies `Update:Replace` and `Update:Delete` on its data stores, `removalPolicy: RETAIN` and deletion protection (already required outside dev), and backups that the shared roles cannot delete.
+   - **Name the sessions with the environment**: assume the deploy role with a session name such as `exam-deploy-lt-<run id>`, so CloudTrail shows which environment each change was for.
+   - **Make the application check its own environment**: every resource name and secret path it is configured with must contain its environment name (`ENV=lt` and `exam-lt-exams`), or it refuses to start. This takes the place of the IAM boundary against a wrong configuration value.
+   - **Optional, for the deploy role: attribute-based access control.** Where the caller assumes the role itself (a CodeBuild step running `aws sts assume-role --tags Key=Environment,Value=lt`), it can pass a session tag, and the policy allows changes only where `aws:ResourceTag/Environment` equals `${aws:PrincipalTag/Environment}` (the trust policy also allows `sts:TagSession`). One role then has per-environment permissions again. It does not work for roles AWS assumes for you: a CodePipeline action's `RoleArn`, a Lambda execution role, an ECS task role.
 
 ## Other AWS rules
 
-- **Bootstrap**: `cdk bootstrap` creates roles and a bucket in each account; it is a change that needs approval (high-risk: it creates IAM). Bootstrap each environment's account once, with the trust to the CI/CD account when there is one (`--trust`).
+- **Bootstrap**: `cdk bootstrap` creates roles and a bucket in each account; it is a change that needs approval (high-risk: it creates IAM). Bootstrap each environment's account once, with the trust to the CI/CD account when there is one (`--trust`). Environments that share an account share its bootstrap too.
 - **Plan and apply**: `cdk diff <stack>` and `cdk synth` (the plan is `cdk.out`), then `cdk deploy --app cdk.out <stack>`. Deploy one stack per approval, in order: IAM, network, data, app.
 - **Tags**: `Tags.of(app).add('Project', …)`, `Environment`, `ManagedBy=cdk` in `bin/app.ts`.
 - **Data protection**: `removalPolicy: RETAIN` and deletion protection on data stores in every environment except dev; point-in-time recovery for DynamoDB and backups for RDS where the NFR asks for RPO.

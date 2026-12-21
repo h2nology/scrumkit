@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ask, deny, finish, isMain, readHookInput } from '../lib/hookio.mjs';
-import { classifyCommand, hashPlan } from '../lib/cloud.mjs';
+import { checkTarget, classifyCommand, hashPlan } from '../lib/cloud.mjs';
 import { consumeApproval, listApprovals } from '../lib/approvals.mjs';
 import { files, findProjectRoot, isInitialized, readJson } from '../lib/store.mjs';
 
@@ -99,12 +99,25 @@ export function evaluate(input, deps = { getAccountId }) {
     }
   }
 
+  // Environments that share an account: the account check above cannot tell them apart, so the command must name its own
+  const target = checkTarget({ command: run.command, dir: path.relative(root, run.dir), env, envs });
+  if (target.wrong.length) {
+    return deny(
+      `[Cloud safety gate] ${approval.id} was approved for environment ${env.name}, but the command names ${target.wrong.join(', ')}, ` +
+        `which shares account ${env.accountId} with it. The approval was not used. Request an approval for the environment the command really changes.`,
+    );
+  }
+
   consumeApproval(root, approval.id);
-  const risk = c.risk === 'high' || p.risk === 'high' || env.kind !== 'dev' ? 'high' : 'change';
+  const unnamed = !target.named;
+  const risk = c.risk === 'high' || p.risk === 'high' || env.kind !== 'dev' || unnamed ? 'high' : 'change';
   if (risk === 'high' && approval.decidedVia !== 'dashboard') {
     // High-risk, approved in the chat: the agent recorded the user's words, so the user confirms once
     // more in the permission prompt. A decision the user made on the dashboard is already their own click.
-    return ask(`[Cloud safety gate] High-risk operation (${why}). Environment: ${env.name}. ${p.loss ? `Will be lost: ${p.loss}. ` : ''}${approval.id} was approved in the chat; please confirm that it should run.`);
+    const unsure = unnamed
+      ? `The command does not name environment ${env.name}, and its account is shared with ${target.shared.join(', ')}, so which environment it changes could not be verified. `
+      : '';
+    return ask(`[Cloud safety gate] High-risk operation (${[why, unnamed && 'target environment not verified'].filter(Boolean).join('; ')}). Environment: ${env.name}. ${unsure}${p.loss ? `Will be lost: ${p.loss}. ` : ''}${approval.id} was approved in the chat; please confirm that it should run.`);
   }
   return null;
 }

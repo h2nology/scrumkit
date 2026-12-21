@@ -139,6 +139,59 @@ export function classifyCommand(command) {
   return result;
 }
 
+// Flags and variables that say which credentials or region to use, not which environment is changed:
+// a profile named after one environment may well be the one every environment in a shared account uses.
+const CREDENTIAL_FLAGS = new Set(['--profile', '--region']);
+const CREDENTIAL_VARS = new Set(['AWS_PROFILE', 'AWS_DEFAULT_PROFILE', 'AWS_REGION', 'AWS_DEFAULT_REGION']);
+
+const words = (text) => String(text).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * The word sequences that can name the target environment: the arguments and variables of the gated parts of the
+ * command (stack names, `-c env=lt`, `-var-file=lt.tfvars`, `--stage lt`, the plan file) and the directory it runs in,
+ * relative to the project root. Credential flags and variables are left out.
+ */
+export function targetWords(command, dir = '') {
+  const seqs = [];
+  for (const sc of simpleCommands(command)) {
+    if (!classifyOne(sc)) continue;
+    for (let i = 0; i < sc.args.length; i++) {
+      const a = sc.args[i];
+      if (CREDENTIAL_FLAGS.has(a)) {
+        i++;
+        continue;
+      }
+      if ([...CREDENTIAL_FLAGS].some((f) => a.startsWith(`${f}=`))) continue;
+      seqs.push(words(a));
+    }
+    for (const [k, v] of Object.entries(sc.env)) if (!CREDENTIAL_VARS.has(k)) seqs.push(words(`${k}=${v}`));
+  }
+  if (dir) seqs.push(words(dir));
+  return seqs;
+}
+
+/** Whether an environment name appears as whole words in one of the sequences: `lt` in `exam-lt-api`, not in `alt`. */
+export function mentions(seqs, name) {
+  const want = words(name);
+  if (!want.length) return false;
+  return seqs.some((s) => s.some((_, i) => want.every((w, j) => s[i + j] === w)));
+}
+
+/**
+ * When the environment shares its cloud account with other registered environments, the account check cannot tell
+ * them apart, so the command itself has to say which one it changes.
+ * Returns { shared: names of the other environments in the account, wrong: those of them the command names,
+ * named: whether the command names this environment }.
+ */
+export function checkTarget({ command, dir = '', env, envs }) {
+  const shared = envs
+    .filter((e) => e.name !== env.name && e.accountId && e.accountId === env.accountId && e.provider === env.provider)
+    .map((e) => e.name);
+  if (!shared.length) return { shared, wrong: [], named: true };
+  const seqs = targetWords(command, dir);
+  return { shared, wrong: shared.filter((n) => mentions(seqs, n)), named: mentions(seqs, env.name) };
+}
+
 export function hashFile(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }

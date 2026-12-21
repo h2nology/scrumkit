@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { classifyCommand } from '../scripts/lib/cloud.mjs';
+import { checkTarget, classifyCommand, mentions, targetWords } from '../scripts/lib/cloud.mjs';
 import { evaluate, splitCd } from '../scripts/hooks/cloud-gate.mjs';
 import { decideApproval } from '../scripts/lib/approvals.mjs';
 import { scrum, tmpProject } from './helpers.mjs';
@@ -209,4 +209,96 @@ test('splitCd only splits a plain leading cd', () => {
   assert.deepEqual(splitCd('cd /abs && cdk deploy', '/p'), { command: 'cdk deploy', dir: '/abs' });
   assert.deepEqual(splitCd('cd $HOME && cdk deploy', '/p'), { command: 'cd $HOME && cdk deploy', dir: '/p' });
   assert.deepEqual(splitCd('cd infra; cdk deploy', '/p'), { command: 'cd infra; cdk deploy', dir: '/p' });
+});
+
+// dev, lt and st share one account; main (production) has its own
+function sharedSetup() {
+  const dir = tmpProject();
+  for (const [name, kind] of [['dev', 'dev'], ['lt', 'staging'], ['st', 'staging']]) {
+    scrum(dir, ['env', 'add', '--name', name, '--kind', kind, '--provider', 'aws', '--account-id', '111111111111', '--profile', 'exam-dev']);
+  }
+  scrum(dir, ['env', 'add', '--name', 'main', '--kind', 'prod', '--provider', 'aws', '--account-id', '999999999999']);
+  fs.mkdirSync(path.join(dir, 'infra/cdk.out'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'infra/cdk.out/manifest.json'), '{}');
+  return dir;
+}
+const shared = account('111111111111');
+
+test('the target environment is read from the command as whole words, without the credentials', () => {
+  const seqs = (c, d) => targetWords(c, d);
+  assert.ok(mentions(seqs('cdk deploy --app cdk.out exam-lt-api'), 'lt'));
+  assert.ok(mentions(seqs('cdk deploy -c env=st --all'), 'st'));
+  assert.ok(mentions(seqs('terraform apply -var-file=envs/lt.tfvars tfplan'), 'lt'));
+  assert.ok(mentions(seqs('terraform apply tfplan', 'infra/envs/st'), 'st'));
+  assert.ok(mentions(seqs('TF_WORKSPACE=lt terraform apply tfplan'), 'lt'));
+  assert.ok(mentions(seqs('sls deploy --stage load-test'), 'load-test'));
+  assert.ok(!mentions(seqs('cdk deploy --app cdk.out exam-alt-api'), 'lt'));
+  assert.ok(!mentions(seqs('cdk deploy --app cdk.out exam-lt-api --profile exam-dev'), 'dev'));
+  assert.ok(!mentions(seqs('AWS_PROFILE=exam-dev cdk deploy exam-lt-api'), 'dev'));
+  // only the gated part of a compound command counts
+  assert.ok(!mentions(seqs('echo dev && cdk deploy exam-lt-api'), 'dev'));
+});
+
+test('environments in their own accounts are not checked by name', () => {
+  const envs = [
+    { name: 'dev', provider: 'aws', accountId: '1' },
+    { name: 'prod', provider: 'aws', accountId: '2' },
+  ];
+  assert.deepEqual(checkTarget({ command: 'cdk deploy exam-prod-api', env: envs[0], envs }), { shared: [], wrong: [], named: true });
+});
+
+test('env add warns when an account is shared', () => {
+  const dir = tmpProject();
+  scrum(dir, ['env', 'add', '--name', 'dev', '--kind', 'dev', '--provider', 'aws', '--account-id', '111111111111']);
+  assert.match(scrum(dir, ['env', 'add', '--name', 'lt', '--kind', 'staging', '--provider', 'aws', '--account-id', '111111111111']).stderr, /shared by lt, dev/);
+  assert.match(scrum(dir, ['env', 'add', '--name', 'main', '--kind', 'prod', '--provider', 'aws', '--account-id', '111111111111']).stderr, /main is production/);
+});
+
+test('shared account: a command for dev that names dev is a normal change', () => {
+  const dir = sharedSetup();
+  const cmd = 'cdk deploy --app cdk.out exam-dev-api';
+  const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's']).json();
+  assert.equal(a.payload.risk, 'change');
+  scrum(dir, ['approval', 'decide', a.id, 'approved']);
+  assert.equal(evaluate(bash(path.join(dir, 'infra'), cmd), shared), null);
+});
+
+test('shared account: a command that names another environment of the account is refused', () => {
+  const dir = sharedSetup();
+  const cmd = 'cdk deploy --app cdk.out exam-lt-api';
+  assert.match(request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's']).stderr, /names lt, not dev/);
+  // an approval recorded for dev (e.g. before the environments were registered) is not used either
+  const a = request(dir, ['--command', 'cdk deploy --app cdk.out exam-dev-api', '--cwd', 'infra', '--env', 'dev', '--summary', 's']).json();
+  scrum(dir, ['approval', 'decide', a.id, 'approved']);
+  const approvals = path.join(dir, 'scrum/approvals', `${a.id}.json`);
+  const rec = JSON.parse(fs.readFileSync(approvals, 'utf8'));
+  rec.payload.command = cmd;
+  fs.writeFileSync(approvals, JSON.stringify(rec));
+  const out = evaluate(bash(path.join(dir, 'infra'), cmd), shared);
+  assert.equal(decision(out), 'deny');
+  assert.match(reason(out), /names lt, which shares account 111111111111/);
+  assert.equal(scrum(dir, ['approval', 'show', a.id]).json().consumedAt, null);
+});
+
+test('shared account: a command that names no environment is high-risk and asks again', () => {
+  const dir = sharedSetup();
+  const cmd = 'cdk deploy --app cdk.out --all';
+  assert.match(request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's']).stderr, /does not name environment dev/);
+  const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's', '--loss', 'nothing, only creates']).json();
+  assert.equal(a.payload.risk, 'high');
+  assert.ok(a.payload.reasons.some((r) => /target environment not verified/.test(r)));
+  scrum(dir, ['approval', 'decide', a.id, 'approved']);
+  const out = evaluate(bash(path.join(dir, 'infra'), cmd), shared);
+  assert.equal(decision(out), 'ask');
+  assert.match(reason(out), /could not be verified/);
+});
+
+test('shared account: lt named in the command is still high-risk, as every non-dev environment', () => {
+  const dir = sharedSetup();
+  const cmd = 'cdk deploy --app cdk.out exam-lt-api';
+  const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'lt', '--summary', 's', '--loss', 'nothing']).json();
+  assert.equal(a.payload.risk, 'high');
+  assert.ok(!a.payload.reasons.some((r) => /not verified/.test(r)));
+  scrum(dir, ['approval', 'decide', a.id, 'approved']);
+  assert.equal(decision(evaluate(bash(path.join(dir, 'infra'), cmd), shared)), 'ask');
 });

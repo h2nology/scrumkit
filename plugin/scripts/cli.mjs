@@ -12,7 +12,7 @@ import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, n
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
 import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
-import { classifyCommand, hashPlan } from './lib/cloud.mjs';
+import { checkTarget, classifyCommand, hashPlan } from './lib/cloud.mjs';
 import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
 
 const HELP = `scrum - state management CLI of the Scrum plugin
@@ -359,6 +359,16 @@ async function main() {
         if (typeof entry.name !== 'string') throw new ScrumError('env add requires --name');
         envs.environments = envs.environments.filter((e) => e.name !== entry.name).concat(entry);
         writeJson(files.environments(root), envs, 'environments');
+        const shared = envs.environments.filter((e) => e.name !== entry.name && entry.accountId && e.accountId === entry.accountId && e.provider === entry.provider);
+        if (shared.length) {
+          const all = [entry, ...shared];
+          const prod = all.filter((e) => e.kind === 'prod').map((e) => e.name);
+          console.error(
+            prod.length
+              ? `Warning: account ${entry.accountId} is shared by ${all.map((e) => e.name).join(', ')}, and ${prod.join(', ')} is production: no environment in this account can be changed locally. Give production its own account.`
+              : `Warning: account ${entry.accountId} is shared by ${all.map((e) => e.name).join(', ')}. The cloud safety gate tells them apart only by the environment name in each command; a command that names none of them is treated as high-risk. Tell the user what sharing an account means (see "Environments that share an account" in the iac skill) and record the decision in an ADR.`,
+          );
+        }
       } else if (sub === 'set-iac') {
         envs.iac = rest[0] ?? null;
         writeJson(files.environments(root), envs, 'environments');
@@ -390,14 +400,26 @@ async function main() {
       if (!fs.existsSync(cwdAbs) || !fs.statSync(cwdAbs).isDirectory()) throw new ScrumError(`--cwd is not a directory: ${flags.cwd}`);
       const cwd = path.relative(root, cwdAbs) || '.';
       if (cwd.startsWith('..') || path.isAbsolute(cwd)) throw new ScrumError(`--cwd must be inside the project: ${flags.cwd}`);
-      const risk = c.risk === 'high' || flags['high-risk'] || env.kind !== 'dev' ? 'high' : 'change';
-      if (risk === 'high' && typeof flags.loss !== 'string') throw new ScrumError('A high-risk operation requires --loss describing what will be lost (if nothing, say "nothing" and explain why)');
+      // Environments that share an account cannot be told apart by the account check, so the command must name its own
+      const target = checkTarget({ command, dir: cwd === '.' ? '' : cwd, env, envs });
+      if (target.wrong.length) {
+        throw new ScrumError(`The command names ${target.wrong.join(', ')}, not ${env.name}; they share account ${env.accountId}. Request the approval for the environment the command really changes`);
+      }
+      const reasons = [...c.reasons];
+      if (!target.named) {
+        reasons.push(`target environment not verified: the command does not name ${env.name}, and its account is shared with ${target.shared.join(', ')}`);
+      }
+      const risk = c.risk === 'high' || flags['high-risk'] || env.kind !== 'dev' || !target.named ? 'high' : 'change';
+      if (risk === 'high' && typeof flags.loss !== 'string') {
+        const hint = target.named ? '' : ` This counts as high-risk because the command does not name environment ${env.name} (shared account): put the environment name in the command (stack name, -c env=${env.name}, the var file, the directory) to have it treated as a normal change.`;
+        throw new ScrumError(`A high-risk operation requires --loss describing what will be lost (if nothing, say "nothing" and explain why).${hint}`);
+      }
       const approval = requestApproval(root, {
         type: 'cloud-change',
         title: `Cloud change (${env.name} / ${risk === 'high' ? 'high-risk' : 'change'})`,
         summary: flags.summary,
         payload: {
-          command, cwd, env: env.name, risk, reasons: c.reasons, planFile, planHash,
+          command, cwd, env: env.name, risk, reasons, planFile, planHash,
           cost: typeof flags.cost === 'string' ? flags.cost : null,
           loss: typeof flags.loss === 'string' ? flags.loss : null,
         },

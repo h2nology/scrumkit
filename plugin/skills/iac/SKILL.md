@@ -45,7 +45,21 @@ scrum env add --name prod --kind prod --provider aws --account-id 999999999999 -
 
 - Ask the user for the cloud account ID, the region, and the profile name; do not guess. `--account-id` corresponds to: the AWS account ID, the Azure subscription ID, the GCP project ID.
 - **Credentials**: the plugin stores no cloud credentials; it only uses the profiles already configured on the user's machine. Do not have the user paste access keys into the conversation, and do not write secrets into any file. When credentials are not configured or have expired, ask the user to log in themselves in the terminal (e.g. `! aws sso login --profile myapp-dev`).
-- Using different cloud accounts for the dev environment and the production environment is strongly recommended. When the same account is used, tell the user: the safety gate will not be able to tell the environments apart by account.
+- One cloud account per environment is strongly recommended, and **production always has an account of its own**: the hook refuses every local change in an account that a production environment is registered in, whatever environment the command is for.
+
+### Environments that share an account
+
+Several non-production environments may share one account (for example dev, lt and st in one account, production in another). `scrum env add` warns when an account is shared. When it does, before going on:
+
+1. **Tell the user what it means.** The account no longer separates the environments; only names, tags and IAM do:
+   - **The safety gate tells them apart by name only.** The account check passes for every environment in the account, so the hook reads the environment name from the command itself: the stack name (`exam-lt-api`), the context or variables (`-c env=lt`, `-var-file=envs/lt.tfvars`, `--stage lt`, `TF_WORKSPACE=lt`), the plan file, and the directory the command runs in. A command that names another environment of the account than the one approved is refused; a command that names none of them is treated as high-risk (individual approval, `--loss`, the confirmation prompt). Profile and region flags are not counted, since one profile usually serves the whole account.
+   - **IAM has to do what the account boundary did**: every role and policy is limited to its own environment's resources, or one environment can change another (see the provider reference).
+   - **Service quotas are shared**: a load test in one environment can throttle the others (concurrency limits, API rate limits, database connections).
+   - **Secrets are separated by path** (`exam/dev/*`, `exam/lt/*`), each role reading only its own.
+   - **Costs are told apart only by the `Environment` tag**: activate it as a cost allocation tag.
+   - **If they also share IAM roles** (one deploy role, or the same application roles, for several environments), even IAM no longer separates them: a wrong value in a release or in the application's configuration reaches another environment, and with shared application roles, the dev application can read and write lt's and st's data. Recommend separate roles; when the user still wants shared ones, follow the provider reference's rules for it (for AWS: "When the environments share roles").
+2. **Record the decision in an ADR**: which environments share which account, and why; and which roles they share, if any.
+3. **Write every command so that it names its environment**: deploy one stack at a time by its name (`cdk deploy --app cdk.out exam-lt-api`, not `--all`), pass the environment explicitly (`-c env=lt`), keep Terraform plans per environment (`infra/envs/lt/`, or `tfplan-lt`). Then the gate can check it, and a dev change stays a normal change.
 
 ## The change flow
 
@@ -96,7 +110,7 @@ scrum cloud request \
 - `--command` is the one command that will later be run **exactly as written**. The hook compares the full text of the command; a single character of difference gets it rejected. Do not plan to add anything to it later: no `| grep`, `| tail`, `2>&1` or `; echo`. Read the full output instead.
 - `--cwd` is the directory the command must run in (default: the directory `scrum cloud request` is run from). Give it whenever the command depends on its directory, such as `--cwd infra` for `cdk deploy --app cdk.out`. The hook checks it before the approval is used: run from the wrong directory, the command is rejected and the approval stays valid.
 - In `--summary`, state clearly, in words the user understands, what is created, changed, and deleted.
-- For high-risk operations, add `--loss` to state what will be lost (e.g. `--loss "The RDS instance will be recreated and all data in it will be lost; there is no backup to restore from"`). When nothing at all will be lost, state the reason for that too. When the command itself is a delete-type command, or the environment is not the dev environment, it is automatically treated as high-risk; when the plan contains deletes, recreates, data store changes, or changes to permissions or public networking, add `--high-risk` yourself.
+- For high-risk operations, add `--loss` to state what will be lost (e.g. `--loss "The RDS instance will be recreated and all data in it will be lost; there is no backup to restore from"`). When nothing at all will be lost, state the reason for that too. When the command itself is a delete-type command, the environment is not the dev environment, or the environment shares its account and the command does not name it, it is automatically treated as high-risk; when the plan contains deletes, recreates, data store changes, or changes to permissions or public networking, add `--high-risk` yourself.
 - When you do not know what level a command is: `scrum cloud classify --command "<command>"`.
 
 Then wait for approval in the background following the flow in conventions (`scrum approval wait` with `run_in_background`). When explaining to the user in the conversation, make the summary of the change, the cost, and what will be lost all clear.

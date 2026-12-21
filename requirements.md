@@ -154,6 +154,9 @@ Scenario: 时间到自动交卷
 按Story逐个进行，每个Story按下面的顺序：
 
 - mockup：如果有页面UI开发的话，则先通过HTML做出mockup，当用户在dashboard上认可之后才进入开发
+  - 整个项目只有一个可以点击的mockup应用，每个Story把自己的页面加进去，页面之间按产品真实的导航跳转
+  - mockup应用带一个悬浮窗：切换页面、切换当前页面的状态（加载中、空、错误等）、查看从当前页面能跳到哪些页面、切换显示宽度
+  - dashboard按Story列出mockup应用的页面，可以从任一页面、任一状态在新标签页打开
 - 设计：如果涉及DB或API的变更，则先更新DB设计和API定义
 - IaC：如果涉及架构修改的话则通过IaC进行修改（受"云资源的安全闸"约束）
 - 代码开发：前后端都以TDD的方式进行开发
@@ -231,7 +234,7 @@ scrum/
 ├── design/
 │   ├── themes/                 # 候选主题的HTML Preview
 │   ├── design-system.md        # 确定下来的UIUX设计规范
-│   └── mockups/US-001/*.html   # mockup
+│   └── mockups/                # mockup应用（index.html）和页面一览（pages.json）
 ├── governance/
 │   ├── constitution.json       # 宪法（每条规则的内容、检查方式、适用的文件）
 │   ├── checks/                 # 宪法里脚本检查的规则对应的脚本

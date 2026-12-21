@@ -337,6 +337,22 @@ const themeHtml = (id, name) => {
 `;
 };
 
+// The mockup app is built by the same workbench (`pnpm fixture` builds it first). Its pages come from the workbench's
+// route table, which is plain data that Node can import; without the build, a note stands in for the app.
+const WORKBENCH = path.resolve(here, '..', 'fixture', 'design-workbench');
+const MOCKUP_BUILD = path.join(WORKBENCH, 'dist', 'mockup', 'index.html');
+const { ENTRY: MOCKUP_ENTRY, PAGES: MOCKUP_PAGES } = await import(pathToFileURL(path.join(WORKBENCH, 'src', 'mockup', 'pages.ts')).href);
+const mockupPagesJson = () => JSON.stringify({
+  schemaVersion: 1,
+  entry: MOCKUP_ENTRY,
+  pages: MOCKUP_PAGES.map(({ id, title, route, stories, states, links }) => ({ id, title, route, stories, states, links })),
+}, null, 2) + '\n';
+const mockupAppHtml = () => fs.existsSync(MOCKUP_BUILD) ? fs.readFileSync(MOCKUP_BUILD, 'utf8') : `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mockup</title></head>
+<body style="font-family:system-ui,sans-serif;padding:32px"><h1>Mockup app</h1>
+<p>The mockup app has not been built. Run <code>pnpm fixture</code> in packages/dashboard: it builds the app from shadcn/ui components in fixture/design-workbench.</p></body></html>
+`;
+
 const DESIGN_SYSTEM = `# Design system
 
 ## Colors
@@ -641,9 +657,10 @@ components:
   write('design/themes/warm.html', themeHtml('warm', 'Warm Orange'));
   write('design/themes/dark.html', themeHtml('dark', 'Dark Professional'));
   write('design/design-system.md', DESIGN_SYSTEM);
+  // A single-page mockup from before the mockup app, which the dashboard still shows.
   write('design/mockups/US-001/exam-new.html', mockupHtml('Create an exam', '<div class="q"><label>Exam name <input></label><label>Duration (minutes) <input type="number" value="30"></label></div>'));
-  write('design/mockups/US-003/exam.html', mockupHtml('Final exam', '<div class="q"><b>1. Which of these is a prime number?</b><label><input type="radio" name="a"> 21</label><label><input type="radio" name="a"> 23</label></div><div class="q"><b>2. What is the default port of HTTP?</b><label><input type="radio" name="b"> 80</label><label><input type="radio" name="b"> 22</label></div>'));
-  write('design/mockups/US-004/exam.html', mockupHtml('Final exam (countdown)', '<div class="q"><b>00:59 left. Your answers are submitted automatically when time is up.</b></div>'));
+  write('design/mockups/index.html', mockupAppHtml());
+  write('design/mockups/pages.json', mockupPagesJson());
 
   // ---- Governance ----
   write('governance/checks/no-console.mjs', `#!/usr/bin/env node\nimport fs from 'node:fs';\nconst bad = process.argv.slice(2).filter((f) => /console\\.log/.test(fs.readFileSync(f, 'utf8')));\nif (bad.length) { console.error('console.log must not be committed: ' + bad.join(', ')); process.exit(1); }\n`);
@@ -718,7 +735,7 @@ components:
   pending.theme = json('approval', 'request', '--type', 'theme', '--title', 'Choose the UI theme', '--summary', 'Three candidate themes were prepared from the Product Goal. "Calm Blue" is recommended.',
     '--option', `calm=${calm}=scrum/design/themes/calm.html`, '--option', 'warm=Warm Orange=scrum/design/themes/warm.html', '--option', 'dark=Dark Professional=scrum/design/themes/dark.html');
   pending.mockup = json('approval', 'request', '--type', 'mockup', '--title', 'Mockup of the exam page (countdown)', '--summary', 'The countdown sits in the top right corner and turns red for the last minute. The submit button is fixed to the bottom.',
-    '--artifact', 'scrum/design/mockups/US-004/exam.html', '--story', 'US-004');
+    '--artifact', 'scrum/design/mockups/index.html', '--artifact', 'scrum/design/mockups/pages.json', '--story', 'US-004');
   pending.adr = json('approval', 'request', '--type', 'adr', '--title', 'ADR-0002 Use DynamoDB as the database', '--summary', 'Writes are concentrated during exams and the access patterns are simple, so a single-table DynamoDB design is recommended.',
     '--artifact', 'scrum/tech/adr/ADR-0002-database.md');
   pending.db = json('approval', 'request', '--type', 'db-design', '--title', 'Exam data: add the Question item type', '--summary', 'Adds the Question item type to the exam table. Existing items are not changed and no migration is needed.',

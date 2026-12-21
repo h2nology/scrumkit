@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scrum/mockup-pages",
+  "title": "Pages of the mockup app",
+  "description": "scrum/design/mockups/pages.json: every page of the project's mockup app (scrum/design/mockups/index.html), written by the workbench build from the app's route table",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "entry",
+    "pages"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "entry": {
+      "description": "The id of the page the app opens on",
+      "type": "string"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "route",
+          "stories",
+          "states"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Short English name of the page, unique in the app",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "description": "The page's name as the user would call it",
+            "type": "string"
+          },
+          "route": {
+            "description": "The hash route that opens the page: index.html#<route>. Concrete (with example parameter values), starts with /",
+            "type": "string",
+            "pattern": "^/[^?#\\s]*$"
+          },
+          "stories": {
+            "description": "The Stories that added or changed this page, oldest first",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "states": {
+            "description": "The states the panel can switch this page to, opened with index.html#<route>?state=<id>. The first is the default",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "links": {
+            "description": "The pages that can be reached from this page, and what the user does to get there",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "to",
+                "trigger"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "description": "The id of the target page",
+                  "type": "string"
+                },
+                "trigger": {
+                  "description": "What the user does, for example \"Click Submit\"",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -475,6 +475,17 @@ export const en = {
     mockupsEmptyTitle: 'No mockups yet',
     mockupsEmptyHint: 'When a Story involves UI pages, the agent generates a mockup first and asks for your approval.',
   },
+  mockupApp: {
+    title: 'Mockup app',
+    hint: 'Every page of the project in one app you can click through. Open it at any page or state; the panel inside the app switches pages, states and widths.',
+    open: 'Open the mockup app',
+    states: 'States',
+    leadsTo: 'Leads to',
+    noPagesTitle: 'The page list of the mockup app is missing',
+    noPagesForStory: 'The mockup app has no pages for {id} yet',
+    noPagesForStoryHint: "The Story's mockup step adds its pages to the app.",
+    legacy: 'Single-page mockups (from before the mockup app)',
+  },
 
   governance: {
     description: p('Constitution: {count} rules · Unit-test coverage threshold: {threshold}%', 'Constitution: {count} rule · Unit-test coverage threshold: {threshold}%'),

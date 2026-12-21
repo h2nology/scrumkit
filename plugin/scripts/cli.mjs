@@ -8,6 +8,7 @@ import {
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
+import { checkMockupApp } from './lib/mockups.mjs';
 import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, normalizeSteps, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
@@ -119,8 +120,10 @@ function validateAll(root) {
       problems.push(e.message);
     }
   }
+  const backlog = readBacklog(root).items;
+  problems.push(...checkMockupApp(root, new Set(backlog.map((i) => i.id)), (f) => relPath(root, f)));
   // Stories and their files
-  for (const item of readBacklog(root).items) {
+  for (const item of backlog) {
     if (!fs.existsSync(files.story(root, item.id))) problems.push(`${item.id}: missing scrum/backlog/stories/${item.id}.md`);
     const feature = files.feature(root, item.id);
     if (fs.existsSync(feature)) {

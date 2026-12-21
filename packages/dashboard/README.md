@@ -53,7 +53,7 @@ Rules for new code:
 
 ```bash
 pnpm install          # run in the repository root
-pnpm fixture          # generate a sample project in .fixture/ (builds its theme previews from shadcn/ui in fixture/design-workbench first)
+pnpm fixture          # generate a sample project in .fixture/ (builds its theme previews and mockup app from shadcn/ui in fixture/design-workbench first)
 pnpm dev              # Vite (5173) + server (4310)
 pnpm test             # server and i18n tests
 pnpm typecheck

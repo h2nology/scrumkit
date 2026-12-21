@@ -103,6 +103,38 @@ test('a Story that does not meet the Definition of Ready cannot be set to ready'
   assert.deepEqual(ok.json().pages, ['exam page', 'submitted page']);
 });
 
+test('validate checks the mockup app: pages.json against its schema, and what its pages point to', () => {
+  const dir = tmpProject();
+  const id = readyStory(dir, 'Take an exam');
+  const mockups = path.join(dir, 'scrum/design/mockups');
+  fs.mkdirSync(mockups, { recursive: true });
+  const write = (pages) => fs.writeFileSync(path.join(mockups, 'pages.json'), JSON.stringify(pages));
+  const out = () => {
+    const r = scrum(dir, ['validate']);
+    return { code: r.code, text: r.stdout + r.stderr };
+  };
+  const page = (extra) => ({ id: 'exam', title: 'Exam', route: '/exam', stories: [id], states: [{ id: 'default', label: 'Answering' }], ...extra });
+
+  // A built app without pages.json
+  fs.writeFileSync(path.join(mockups, 'index.html'), '<!doctype html>');
+  assert.match(out().text, /pages\.json: file not found/);
+
+  write({ schemaVersion: 1, entry: 'exam', pages: [page({ links: [{ to: 'submitted', trigger: 'Click Submit' }] }), page({ id: 'submitted', route: '/submitted' })] });
+  assert.equal(out().code, 0);
+
+  write({ schemaVersion: 1, entry: 'home', pages: [page({ stories: ['US-999'], states: [], links: [{ to: 'result', trigger: 'Click' }] }), page({ route: '/exam' })] });
+  const r = out();
+  assert.equal(r.code, 1);
+  for (const p of [/entry "home" is not a page/, /page "exam" is listed more than once/, /route "\/exam" is used by more than one page/, /names US-999, which is not in the backlog/, /page "exam" has no states/, /links to "result", which is not a page/]) assert.match(r.text, p);
+
+  write({ schemaVersion: 1, entry: 'exam', pages: [page({ route: 'exam' })] });
+  assert.match(out().text, /route: does not match the pattern/);
+
+  fs.rmSync(path.join(mockups, 'index.html'));
+  write({ schemaVersion: 1, entry: 'exam', pages: [page()] });
+  assert.match(out().text, /index\.html: file not found/);
+});
+
 test('Gherkin must use the English keywords; the step text can be in any language', () => {
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;

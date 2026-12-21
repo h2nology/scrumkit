@@ -1,6 +1,7 @@
 import { Blocks, Images, Palette } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { FileView, HtmlPreview } from '@/components/Artifact';
+import { MockupAppPages, useMockupPageCount } from '@/components/MockupApp';
 import { Empty, PageHeader, StoryLink } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,7 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { stripExt } from '@/lib/format';
 import { domId } from '@/lib/ids';
-import { useFiles, useSnapshot } from '@/lib/store';
+import { MOCKUP_APP, MOCKUP_PAGES } from '@/lib/mockups';
+import { useFiles, useSnapshot, useStore } from '@/lib/store';
 
 export function Design() {
   const s = useSnapshot();
@@ -18,7 +20,11 @@ export function Design() {
   const themeDir = 'scrum/design/themes/';
   const mockupDir = 'scrum/design/mockups/';
   const themes = useFiles(themeDir, ['.html', '.htm']);
-  const mockups = useFiles(mockupDir, ['.html', '.htm']);
+  // The mockup app is listed by its pages; the other HTML files are single-page mockups from before it.
+  const mockups = useFiles(mockupDir, ['.html', '.htm']).filter((f) => f.path !== MOCKUP_APP);
+  const appPages = useMockupPageCount();
+  const { fileMap } = useStore();
+  const hasApp = fileMap.has(MOCKUP_APP) || fileMap.has(MOCKUP_PAGES);
 
   // The outcome of theme approvals: which theme was chosen and which are still waiting for a choice.
   const themeApprovals = s.approvals.filter((a) => a.type === 'theme');
@@ -54,7 +60,7 @@ export function Design() {
         <TabsList>
           <TabsTrigger value="themes"><Palette /> {t('design.tabThemes', { count: themes.length })}</TabsTrigger>
           <TabsTrigger value="system">{t('design.tabSystem')}</TabsTrigger>
-          <TabsTrigger value="mockups"><Images /> {t('design.tabMockups', { count: mockups.length })}</TabsTrigger>
+          <TabsTrigger value="mockups"><Images /> {t('design.tabMockups', { count: appPages + mockups.length })}</TabsTrigger>
         </TabsList>
         <TabsContent value="themes">
           {themes.length ? (
@@ -79,8 +85,12 @@ export function Design() {
           <Card id="design-system-card"><CardContent className="pt-4"><FileView id="design-system" path="scrum/design/design-system.md" emptyTitle={t('design.systemEmptyTitle')} emptyHint={t('design.systemEmptyHint')} /></CardContent></Card>
         </TabsContent>
         <TabsContent value="mockups">
-          {groups.size ? (
+          {hasApp || groups.size ? (
             <div id="design-mockups" className="space-y-6">
+              <MockupAppPages id="design-mockup-app" />
+              {hasApp && groups.size > 0 && (
+                <h3 id="design-mockups-legacy-title" className="border-t pt-4 text-sm font-semibold text-muted-foreground">{t('mockupApp.legacy')}</h3>
+              )}
               {[...groups.entries()].map(([story, list]) => {
                 const groupId = story === null ? 'design-mockup-group-other' : domId('design-mockup-group', 'story', story);
                 return (

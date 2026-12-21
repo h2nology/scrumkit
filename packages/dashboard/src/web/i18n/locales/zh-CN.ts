@@ -470,6 +470,17 @@ export const zhCN: Messages = {
     mockupsEmptyTitle: '还没有 mockup',
     mockupsEmptyHint: '实现涉及页面的 Story 时，agent 会先生成 mockup 并请你确认。',
   },
+  mockupApp: {
+    title: 'Mockup 应用',
+    hint: '项目的所有页面都在这一个可以点击操作的应用里。可以从任一页面、任一状态打开；应用里的悬浮窗可以切换页面、状态和显示宽度。',
+    open: '打开 mockup 应用',
+    states: '状态',
+    leadsTo: '可跳转到',
+    noPagesTitle: '缺少 mockup 应用的页面一览',
+    noPagesForStory: 'Mockup 应用里还没有 {id} 的页面',
+    noPagesForStoryHint: '这个 Story 的 mockup 步骤会把它的页面加进应用。',
+    legacy: '单页 mockup（mockup 应用之前的）',
+  },
 
   governance: {
     description: p('宪法 {count} 条 · 单体测试覆盖率的阈值 {threshold}%'),

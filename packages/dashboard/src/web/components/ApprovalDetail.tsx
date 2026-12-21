@@ -244,7 +244,7 @@ export function ApprovalDetail({ approval }: { approval: Approval }) {
 
         {isCloud && <CloudPanel approval={approval} />}
         {options.length > 0 && <OptionCards approvalId={approval.id} options={options} value={choice} onChange={setChoice} disabled={!pending || busy} chosen={approval.choice} />}
-        {(approval.artifacts ?? []).map((p) => <ArtifactCard key={p} id={domId('approval-artifact', approval.id, p)} path={p} docsBase={`/approvals/${approval.id}`} />)}
+        {(approval.artifacts ?? []).map((p) => <ArtifactCard key={p} id={domId('approval-artifact', approval.id, p)} path={p} docsBase={`/approvals/${approval.id}`} story={approval.context?.story ?? undefined} />)}
         {!isCloud && !options.length && !(approval.artifacts ?? []).length && (
           <p id={el('no-artifacts')} className="rounded-md border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">{t('approvals.noArtifacts')}</p>
         )}

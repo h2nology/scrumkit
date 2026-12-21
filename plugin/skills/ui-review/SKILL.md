@@ -6,7 +6,7 @@ argument-hint: "[Story ID]"
 
 # UI review
 
-First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/design/design-system.md`, this Story's mockups (`scrum/design/mockups/<Story ID>/`), and the Story's Gherkin.
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/design/design-system.md`, this Story's pages in the mockup app (the pages in `scrum/design/mockups/pages.json` whose `stories` include this Story; open `scrum/design/mockups/index.html#<route>?state=<state>` to see each one in each state), and the Story's Gherkin. Projects with mockups from before the app may also have single pages in `scrum/design/mockups/<Story ID>/`.
 
 The UI review must **look at the pages as actually rendered**; reading the code alone is not enough.
 
@@ -42,11 +42,11 @@ Check against `design-system.md`:
 - Accessibility: contrast, all functionality operable by keyboard, visible focus, forms have labels, images have alternative text, clickable areas are large enough
 
 ### 3. Consistency with the approved mockup
-Compare screenshots of the implementation side by side with the mockup:
+Compare screenshots of the implementation side by side with the mockup, page by page and state by state (every state listed for the page in `pages.json`):
 - Layout, information hierarchy, the order of elements
 - The content and wording of the text
 - The display of the various states
-- The flow of operations
+- The flow of operations, and the navigation between pages (every link in `pages.json` exists in the implementation)
 
 List every place that differs from the mockup, one by one. A difference is not necessarily wrong in itself (the mockup may not have considered some case), but every one must have a reason and the user must be told about it.
 

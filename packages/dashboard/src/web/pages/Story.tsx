@@ -2,6 +2,7 @@ import { ArrowLeft, CheckCircle2, CircleSlash, FlaskConical, MinusCircle, XCircl
 import { Link, useParams } from 'react-router-dom';
 import { ApprovalStatusBadge } from '@/components/ApprovalDetail';
 import { FileView, HtmlPreview } from '@/components/Artifact';
+import { MockupAppPages, useMockupPageCount } from '@/components/MockupApp';
 import { Empty, PageHeader, StoryLink, StoryStatusBadge } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { stripExt } from '@/lib/format';
 import { domId } from '@/lib/ids';
-import { useFiles, useSnapshot } from '@/lib/store';
+import { MOCKUP_APP, MOCKUP_PAGES } from '@/lib/mockups';
+import { useFiles, useSnapshot, useStore } from '@/lib/store';
 import type { AcceptanceStory } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -72,6 +74,9 @@ export function Story() {
   const item = s.backlog.find((i) => i.id === id);
   const mockupDir = `scrum/design/mockups/${id}/`;
   const mockups = useFiles(mockupDir, ['.html', '.htm']);
+  const appPages = useMockupPageCount(id);
+  const { fileMap } = useStore();
+  const hasApp = fileMap.has(MOCKUP_APP) || fileMap.has(MOCKUP_PAGES);
   const approvals = s.approvals.filter((a) => a.context?.story === id);
   const results = s.sprints.flatMap((sp) => (sp.acceptance?.stories ?? []).filter((r) => r.id === id).map((r) => ({ sprint: sp.number, r }))).reverse();
   const back = <Link id="story-back" to="/backlog" className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3" aria-hidden /> {t('nav.backlog')}</Link>;
@@ -100,14 +105,15 @@ export function Story() {
           <TabsList>
             <TabsTrigger value="story">{t('story.tabStory')}</TabsTrigger>
             <TabsTrigger value="feature">{t('story.tabGherkin')}</TabsTrigger>
-            <TabsTrigger value="mockups">{t('story.tabMockups', { count: mockups.length })}</TabsTrigger>
+            <TabsTrigger value="mockups">{t('story.tabMockups', { count: appPages + mockups.length })}</TabsTrigger>
             <TabsTrigger value="acceptance">{t('story.tabAcceptance', { count: results.length })}</TabsTrigger>
           </TabsList>
           <TabsContent value="story"><Card id="story-body-card"><CardContent className="pt-4"><FileView id="story-body" path={`scrum/backlog/stories/${id}.md`} emptyTitle={t('story.bodyEmpty')} /></CardContent></Card></TabsContent>
           <TabsContent value="feature"><FileView id="story-feature" path={`scrum/backlog/features/${id}.feature`} emptyTitle={t('story.gherkinEmpty')} emptyHint={t('story.gherkinEmptyHint')} /></TabsContent>
           <TabsContent value="mockups">
-            {mockups.length ? (
+            {hasApp || mockups.length ? (
               <div id="story-mockups" className="space-y-4">
+                <MockupAppPages id="story-mockup-app" story={id} />
                 {mockups.map((m) => {
                   const mockupId = domId('story-mockup', m.path.slice(mockupDir.length));
                   return <section key={m.path} id={mockupId}><h3 id={`${mockupId}-title`} className="mb-1.5 text-sm font-semibold">{stripExt(m.path)}</h3><HtmlPreview id={`${mockupId}-preview`} path={m.path} height={480} /></section>;

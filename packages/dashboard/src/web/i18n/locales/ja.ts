@@ -472,6 +472,17 @@ export const ja: Messages = {
     mockupsEmptyTitle: 'モックアップはまだありません',
     mockupsEmptyHint: '画面を伴う Story を実装するとき、エージェントは先にモックアップを作成して承認を依頼します。',
   },
+  mockupApp: {
+    title: 'モックアップアプリ',
+    hint: 'プロジェクトのすべての画面を、クリックして操作できる 1 つのアプリにまとめています。任意の画面・状態から開けます。アプリ内のパネルで画面、状態、表示幅を切り替えられます。',
+    open: 'モックアップアプリを開く',
+    states: '状態',
+    leadsTo: '遷移先',
+    noPagesTitle: 'モックアップアプリの画面一覧がありません',
+    noPagesForStory: 'モックアップアプリには {id} の画面がまだありません',
+    noPagesForStoryHint: 'Story のモックアップ工程で、その画面がアプリに追加されます。',
+    legacy: '単一ページのモックアップ（モックアップアプリ導入前）',
+  },
 
   governance: {
     description: p('憲法 {count} 条 · 単体テストのカバレッジのしきい値 {threshold}%'),

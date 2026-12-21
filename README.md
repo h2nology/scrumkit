@@ -142,7 +142,7 @@ dashboard 只监听本机（127.0.0.1），只读写当前项目的 `scrum/` 目
 | 产品 | Product Goal、用户画像、非功能需求 |
 | Product Backlog | Backlog 列表和 Story Map，Story 详情和 Gherkin |
 | 技术 | 架构图（按云平台的图标绘制）、ADR、API（OpenAPI）、DB 设计、CI/CD、环境 |
-| 设计 | 设计系统、候选主题、mockup |
+| 设计 | 设计系统、候选主题、mockup（整个项目一个可点击的应用：按 Story 列出页面，可以从任一页面、任一状态打开） |
 | 规范 | 宪法、DoR、DoD |
 | 报告 | Velocity、覆盖率和代码规模的趋势，每个 Sprint 的报告、验收结果、审查和 Retrospective |
 | 活动 | 所有操作的时间线 |
@@ -180,7 +180,7 @@ scrum/
 ├── product/           # Product Goal、用户画像、Story Map、非功能需求
 ├── backlog/           # Product Backlog、Story 正文、Gherkin（.feature）
 ├── tech/              # ADR、架构图、OpenAPI、DB 设计、CI/CD、环境
-├── design/            # 设计系统、候选主题、mockup
+├── design/            # 设计系统、候选主题、mockup 应用
 ├── governance/        # 宪法、检查脚本、DoR、DoD
 ├── sprints/           # 每个 Sprint 的计划、审查、验收结果、报告、Retrospective
 └── approvals/         # 确认记录

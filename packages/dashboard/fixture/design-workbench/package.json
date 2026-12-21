@@ -2,11 +2,13 @@
   "name": "@scrum/design-workbench",
   "version": "0.1.0",
   "private": true,
-  "description": "Builds the theme previews of the dashboard fixture from real shadcn/ui components, the way the ui-design skill asks a project to",
+  "description": "Builds the theme previews and the mockup app of the dashboard fixture from real shadcn/ui components, the way the ui-design and mockup skills ask a project to",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-themes.mjs",
+    "build": "node scripts/build-themes.mjs && node scripts/build-mockup.mjs",
+    "build:themes": "node scripts/build-themes.mjs",
+    "build:mockup": "node scripts/build-mockup.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -18,6 +20,7 @@
     "radix-ui": "^1.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
     "tw-animate-css": "^1.5.0"

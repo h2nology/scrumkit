@@ -7,6 +7,18 @@ description: Write IaC and carry out cloud resource changes through the "cloud s
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/architecture/architecture.md` and the IaC-related ADRs.
 
+## Cloud-specific rules
+
+Each cloud provider has its own reference: the recommended IaC tool, how to lay out the code, and the rules that tool needs. Read the one for the provider in `scrum/tech/environments.json` before writing any IaC, and follow it.
+
+| Provider | Reference |
+| --- | --- |
+| AWS | [references/aws.md](references/aws.md): CDK; IAM only in a dedicated stack; no generated IAM or custom resources; names with the environment |
+
+For a provider without a reference, follow this file alone and tell the user that there are no provider-specific rules for it yet.
+
+## Why there is a gate
+
 IaC incurs real costs and really changes environments. So every change to cloud resources goes through user approval, and this is enforced by a hook: **IaC apply commands and delete-type commands without an approval record are rejected.**
 
 ## Three levels

@@ -7,11 +7,21 @@ description: Decide the project's architecture and draw the architecture diagram
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/product/nfr.md` and the existing ADRs in `scrum/tech/adr/`.
 
+## Cloud-specific rules
+
+Each cloud provider has its own reference with the rules for designing on it. Once the provider is known, read its reference before designing the deployment, and follow it; where it is more specific than this file, it wins.
+
+| Provider | Reference |
+| --- | --- |
+| AWS | [references/aws.md](references/aws.md): VPC, subnet tiers, security groups, endpoints, accounts |
+
+For a provider without a reference, apply the principles below and tell the user that there are no provider-specific rules for it yet.
+
 ## What to decide
 
 1. **System boundary**: which users and which external systems the system interacts with, and how (protocol, synchronous or asynchronous).
 2. **Components**: what parts the system is made of (frontend, API, batch processing, database, cache, message queue, authentication, file storage...), what each is responsible for, and how they communicate with each other.
-3. **Deployment** (when using cloud services): which service each part runs on, in which region, how the network is divided (public and private subnets), and how redundancy is achieved. It must be able to meet the availability, RTO/RPO, and performance targets in the NFR.
+3. **Deployment** (when using cloud services): which service each part runs on, in which region, how the network is divided (the VPC, its subnets and their tiers, and the security groups between the parts, following the provider's reference), and how redundancy is achieved. It must be able to meet the availability, RTO/RPO, and performance targets in the NFR.
 4. **Environments**: which environments exist (at least a dev environment and a production environment; add a test or staging environment as needed) and how they differ.
 5. **Code structure**: layering and module boundaries, and the direction of dependencies (e.g. layered architecture, clean architecture). Where business rules live. The directory structure of the frontend and of the backend.
 6. **Cross-cutting concerns**: how authentication and authorization are done, how errors are handled, logging and tracing, how settings and secrets are read, internationalization.

@@ -14,6 +14,8 @@ Each cloud provider has its own reference: the recommended IaC tool, how to lay 
 | Provider | Reference |
 | --- | --- |
 | AWS | [references/aws.md](references/aws.md): CDK; IAM only in a dedicated stack; no generated IAM or custom resources; names with the environment |
+| Azure | [references/azure.md](references/azure.md): Bicep deployment stacks; identities and role assignments only in dedicated layers; no system-assigned identities or deployment scripts; names with the environment |
+| Google Cloud | [references/gcp.md](references/gcp.md): Terraform; service accounts and IAM bindings only in dedicated layers; no default service accounts or local-exec; names with the environment |
 
 For a provider without a reference, follow this file alone and tell the user that there are no provider-specific rules for it yet.
 
@@ -66,6 +68,7 @@ scrum env add --name prod --kind prod --provider aws --account-id 999999999999 -
 | AWS CDK | `cdk diff` and `cdk synth` (the plan is the `cdk.out` directory) | `cdk deploy --app cdk.out <stack>` |
 | Pulumi | `pulumi preview --save-plan=plan.json` | `pulumi up --plan=plan.json --yes` |
 | CloudFormation / SAM | Create a change set and review it | Execute that change set |
+| Bicep (deployment stacks) | `az deployment group what-if` with the same template and parameters, output saved | `az stack group create ...` with that template and parameters |
 
 A Terraform `apply` without a plan file is rejected by the hook.
 

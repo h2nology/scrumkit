@@ -14,6 +14,8 @@ Each cloud provider has its own reference with the rules for designing on it. On
 | Provider | Reference |
 | --- | --- |
 | AWS | [references/aws.md](references/aws.md): VPC, subnet tiers, security groups, endpoints, accounts |
+| Azure | [references/azure.md](references/azure.md): VNets, delegated subnets, NSGs with application security groups, private endpoints, subscriptions |
+| Google Cloud | [references/gcp.md](references/gcp.md): custom-mode VPC networks, subnet ranges, firewall rules by service account, Private Google Access, projects |
 
 For a provider without a reference, apply the principles below and tell the user that there are no provider-specific rules for it yet.
 

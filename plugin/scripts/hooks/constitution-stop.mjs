@@ -1,5 +1,6 @@
 // Stop: while files still await the constitution LLM check, do not let the agent stop; require the constitution-checker first.
 import { block, finish, isMain, readHookInput } from '../lib/hookio.mjs';
+import { withLanguage } from '../lib/language.mjs';
 import { pendingLlmChecks, readPending, writePending } from '../lib/constitution.mjs';
 import { findProjectRoot, isInitialized } from '../lib/store.mjs';
 
@@ -19,11 +20,12 @@ export function evaluate(input) {
   writePending(root, { ...p, blocks: (p.blocks ?? 0) + 1 });
 
   const lines = pending.items.map((x) => `  - ${x.rule.id} ${x.rule.title}: ${x.rule.rule}\n      files: ${x.files.join(', ')}`);
-  return block(
+  return block(withLanguage(
+    root,
     `[Constitution check] These files were modified and have not had the constitution LLM check yet:\n${lines.join('\n')}\n` +
       'Use the Agent tool to start the scrum:constitution-checker subagent and hand it the rules and files above. ' +
       'If it reports violations, fix them and check again; once everything passes, run `scrum constitution checked`.',
-  );
+  ));
 }
 
 if (isMain(import.meta.url)) {

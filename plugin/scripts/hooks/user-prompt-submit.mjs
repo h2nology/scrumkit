@@ -1,7 +1,9 @@
 // UserPromptSubmit: a fallback for decisions made on the dashboard that the agent has not read yet
-// (the background `scrum approval wait` was not running, for example because the session was restarted).
+// (the background `scrum approval wait` was not running, for example because the session was restarted),
+// and a reminder of the project language on every turn, so long English context does not pull replies into English.
 import { unacknowledgedDecisions } from '../lib/approvals.mjs';
 import { finish, isMain, readHookInput } from '../lib/hookio.mjs';
+import { languageDirective } from '../lib/language.mjs';
 import { findProjectRoot, isInitialized } from '../lib/store.mjs';
 
 export function decisionsNotice(root) {
@@ -14,9 +16,9 @@ export function decisionsNotice(root) {
 export function evaluate(input) {
   const root = findProjectRoot(input.cwd || process.cwd());
   if (!isInitialized(root)) return null;
-  const notice = decisionsNotice(root);
-  if (!notice) return null;
-  return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: notice } };
+  const parts = [decisionsNotice(root), languageDirective(root)].filter(Boolean);
+  if (!parts.length) return null;
+  return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: parts.join('\n\n') } };
 }
 
 if (isMain(import.meta.url)) {

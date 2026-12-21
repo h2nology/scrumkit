@@ -172,6 +172,30 @@ test('UserPromptSubmit and SessionStart report dashboard decisions the agent has
   assert.equal(userPromptSubmit({ cwd: dir }), null, 'a decision from the chat is already read');
 });
 
+test('UserPromptSubmit and SessionStart restate a non-English project language', () => {
+  const dir = tmpProject();
+  // English (the default) needs no reminder
+  assert.equal(userPromptSubmit({ cwd: dir }), null);
+  assert.doesNotMatch(sessionStart({ cwd: dir }).hookSpecificOutput.additionalContext, /Project language/);
+
+  assert.equal(scrum(dir, ['config', 'set', 'language=zh-CN']).code, 0);
+  const ctx = userPromptSubmit({ cwd: dir }).hookSpecificOutput.additionalContext;
+  assert.match(ctx, /Project language: Chinese \(China\) \(zh-CN\)/);
+  assert.match(ctx, /Always reply to the user in this language/);
+  assert.match(sessionStart({ cwd: dir }).hookSpecificOutput.additionalContext, /Project language: Chinese/);
+
+  // a decision notice and the language reminder go together
+  const a = scrum(dir, ['approval', 'request', '--type', 'backlog', '--title', 'Backlog']).json();
+  decideApproval(dir, a.id, 'approved', { via: 'dashboard' });
+  const both = userPromptSubmit({ cwd: dir }).hookSpecificOutput.additionalContext;
+  assert.match(both, /APR-0001/);
+  assert.match(both, /Project language/);
+
+  // a value that is not a language tag is passed through as written
+  assert.equal(scrum(dir, ['config', 'set', 'language=中文']).code, 0);
+  assert.match(userPromptSubmit({ cwd: dir }).hookSpecificOutput.additionalContext, /Project language: 中文,/);
+});
+
 test('hooks run as scripts: read stdin, print JSON, exit 0', () => {
   const dir = tmpProject();
   const run = (script, input) => spawnSync(process.execPath, [path.join(PLUGIN, 'scripts/hooks', script)], { input: JSON.stringify(input), encoding: 'utf8' });

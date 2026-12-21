@@ -113,7 +113,7 @@ You may combine a few closely related small decisions into one approval, but do 
 
 ## 4. Talking with the user
 
-- The plugin itself is written in English. Talk with the user in the language set in `language` in `scrum/config.json`, and write the documents under `scrum/` in that language too. Identifiers in code stay in English.
+- The plugin itself is written in English. Talk with the user in the language set in `language` in `scrum/config.json`, and write the documents under `scrum/` in that language too. Identifiers in code stay in English. Keep to that language on every reply, including right after reading an English skill, hook message or command output; the hooks restate it each turn.
 - The user is a participant in the development. For anything they must decide, offer a recommended option with the reasoning and let them confirm or change it. Do not hand them a pile of open-ended questions. Ask at most 3 or 4 questions at a time.
 - At the end of each step, tell the user in one or two sentences what was done, where the artifacts are, and what comes next.
 

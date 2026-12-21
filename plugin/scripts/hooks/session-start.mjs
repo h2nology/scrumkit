@@ -2,7 +2,7 @@
 import { finish, isMain, readHookInput } from '../lib/hookio.mjs';
 import { languageDirective } from '../lib/language.mjs';
 import { buildStatus, formatStatus } from '../lib/status.mjs';
-import { findProjectRoot, isInitialized } from '../lib/store.mjs';
+import { findProjectRoot, isInitialized, readConfig } from '../lib/store.mjs';
 import { decisionsNotice } from './user-prompt-submit.mjs';
 
 export function evaluate(input) {
@@ -13,6 +13,9 @@ export function evaluate(input) {
     `This project is managed with the scrum plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrum:next.`,
     decisionsNotice(root),
     languageDirective(root),
+    readConfig(root)?.useClaudeMd === false
+      ? 'This project does not use CLAUDE.md (`useClaudeMd` is false in scrum/config.json): do not create or edit it. Put conventions into the constitution, the Definition of Ready/Done, scripts and checks, or documentation for people such as the README.'
+      : null,
   ];
   return { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: parts.filter(Boolean).join('\n\n') } };
 }

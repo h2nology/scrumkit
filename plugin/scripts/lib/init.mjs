@@ -45,6 +45,7 @@ export function initProject(root, { name } = {}) {
       hasUi: null,
       usesCloud: null,
       mainBranch: 'main',
+      useClaudeMd: null,
     },
     'config',
   );

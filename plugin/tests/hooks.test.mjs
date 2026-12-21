@@ -196,6 +196,18 @@ test('UserPromptSubmit and SessionStart restate a non-English project language',
   assert.match(userPromptSubmit({ cwd: dir }).hookSpecificOutput.additionalContext, /Project language: 中文,/);
 });
 
+test('SessionStart tells the agent not to touch CLAUDE.md only when the project opted out', () => {
+  const dir = tmpProject();
+  assert.equal(scrum(dir, ['config', 'get']).json().useClaudeMd, null);
+  const ctx = () => sessionStart({ cwd: dir }).hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(ctx(), /CLAUDE\.md/);
+  assert.equal(scrum(dir, ['config', 'set', 'useClaudeMd=false']).json().useClaudeMd, false);
+  assert.match(ctx(), /does not use CLAUDE\.md/);
+  assert.equal(scrum(dir, ['config', 'set', 'useClaudeMd=true']).json().useClaudeMd, true);
+  assert.doesNotMatch(ctx(), /CLAUDE\.md/);
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
 test('hooks run as scripts: read stdin, print JSON, exit 0', () => {
   const dir = tmpProject();
   const run = (script, input) => spawnSync(process.execPath, [path.join(PLUGIN, 'scripts/hooks', script)], { input: JSON.stringify(input), encoding: 'utf8' });

@@ -45,6 +45,13 @@
     },
     "mainBranch": {
       "type": "string"
+    },
+    "useClaudeMd": {
+      "description": "Whether the project keeps agent conventions in CLAUDE.md; null or absent: not decided yet (ask the user the first time something would go there)",
+      "type": [
+        "boolean",
+        "null"
+      ]
     }
   }
 }

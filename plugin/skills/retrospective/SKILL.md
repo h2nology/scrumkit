@@ -1,6 +1,6 @@
 ---
 name: retrospective
-description: The Sprint's Retrospective - look back using this Sprint's actual data, work out what went well, what had problems, and the improvement actions, and turn the improvement actions into changes to the constitution, the Definition of Ready/Done, and CLAUDE.md. Use after acceptance is complete.
+description: The Sprint's Retrospective - look back using this Sprint's actual data, work out what went well, what had problems, and the improvement actions, and turn the improvement actions into changes to the constitution, the Definition of Ready/Done, checks and scripts, documentation, and (when the project uses it) CLAUDE.md. Use after acceptance is complete.
 ---
 
 # Retrospective
@@ -41,7 +41,7 @@ Example:
 Each important problem gets one action. An action must be:
 
 - **Concrete**: which file to change, which rule to add. "Pay attention to permissions from now on" is not an action.
-- **Automatically effective**: as far as possible, turn it into something that gets checked (the constitution, the Definition of Ready/Done) rather than something that relies on remembering.
+- **Automatically effective**: as far as possible, turn it into something that gets checked (a constitution rule, a script, a CI check, the Definition of Ready/Done) rather than something that relies on remembering. A note the agent has to remember is the weakest kind of action: it is skipped in a new session or after the context is compacted. Choose it only when nothing that checks will do.
 - **Few**: pick the one to three most effective ones. Change too much at once and none of it gets carried out.
 
 Where to put them:
@@ -51,7 +51,17 @@ Where to put them:
 | **Constitution** | The same kind of problem in the code keeps recurring (rule of thumb: when the same kind of problem has appeared 3 times, add a rule) | Invoke `scrum:constitution` to add the rule (use a script check where a script can check it) |
 | **Definition of Ready** | The problem arose before the Story entered the Sprint (gaps in the acceptance criteria, dependencies not sorted out) | Modify `scrum/governance/definition-of-ready.md` |
 | **Definition of Done** | The problem was "thought it was done but it was not" (some kind of check was missed) | Modify `scrum/governance/definition-of-done.md` |
-| **CLAUDE.md** | Practices specific to this project, common pitfalls, and conventions that the agent should know every time | Modify `CLAUDE.md` in the project root (create it if it does not exist) |
+| **Scripts and checks** | A step that is easy to get wrong by hand, or a mistake a tool can catch (a wrong directory, a missing flag, a forgotten step) | A script in the repository (e.g. `scripts/deploy-dev.sh`), a package script, a lint rule or a CI job; mention it in the README |
+| **Documentation for people** | A procedure or piece of knowledge the team needs (how to deploy, how to set up a machine) | The README or a document under `scrum/tech/` |
+| **CLAUDE.md** | Only if the project uses it (see below): a convention the agent must know every time and that nothing above can check | Modify `CLAUDE.md` in the project root (create it if it does not exist) |
+
+Before choosing CLAUDE.md, read `useClaudeMd` in `scrum/config.json`:
+
+- `false`: the project does not use CLAUDE.md. Never propose it, and never create or edit the file; use the places above.
+- `null` or missing: not decided yet. The first time an action would go there, ask the user whether the project should use CLAUDE.md, with your recommendation, and record the answer with `scrum config set useClaudeMd=true|false`.
+- `true`: allowed, but still the last choice.
+
+When the problem came from the scrum plugin itself (a skill that led the agent the wrong way, a hook or command that got in the way), do not work around it in the project with a note. Tell the user, so the plugin can be fixed.
 
 You cannot "solve" a problem by loosening the standards (for example, lowering the threshold because the coverage cannot be reached, or reviewing less because reviews find many problems). The baseline of the Definition of Ready/Done (see `scrum:sprint0`) cannot be removed.
 
@@ -103,7 +113,7 @@ When there is no improvement worth making, say so honestly; do not force one.
 2. Request approval (type `retro-actions`, the artifact is `retrospective.md`; in the summary, write out the changes to be made one by one). The user may agree to only some of them.
 3. Carry them out only after obtaining agreement:
    - Add constitution rules with `scrum:constitution` (when this approval already covers the content of the rule, there is no need to get a separate approval again)
-   - Modify the DoR / DoD / CLAUDE.md
+   - Modify the DoR / DoD, add the scripts and checks, update the documentation, and modify CLAUDE.md only as allowed above
 4. In `retrospective.md`, update the status of each action (approved, or not adopted and the reason).
 
 ## 5. Close this Sprint

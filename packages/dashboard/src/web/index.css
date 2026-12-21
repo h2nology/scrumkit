@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Design direction (ui-ux-pro-max): a developer-tool dashboard. Slate neutrals with a teal primary action color,
-   high information density, restrained motion. Status colors (waiting = amber, done = green, high risk = red)
+   high information density, restrained motion. Status colors (waiting = amber, done = green, failed or rejected = red)
    are used only for status, never for decoration. */
 :root {
   --radius: 0.5rem;

@@ -429,7 +429,7 @@ async function main() {
       }
       const approval = requestApproval(root, {
         type: 'cloud-change',
-        title: `Cloud change (${env.name} / ${risk === 'high' ? 'high-risk' : 'change'})`,
+        title: `Cloud change (${env.name})`,
         summary: flags.summary,
         payload: {
           command, cwd, env: env.name, risk, reasons, planFile, planHash,

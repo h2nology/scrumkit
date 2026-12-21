@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, CheckCircle2, Clock, Cloud, Hash, MessageSquare, ShieldAlert, Terminal, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clock, Cloud, Hash, MessageSquare, Terminal, X, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
@@ -23,9 +23,9 @@ export function ApprovalStatusBadge({ id, approval }: { id?: string; approval: A
   return <Badge id={id} variant="warning"><Clock /> {t('approvalStatus.pending')}</Badge>;
 }
 
-export function RiskBadge({ id, risk }: { id?: string; risk?: string }) {
+/** Every cloud change looks the same; one that needs a second confirmation says so when it is approved. */
+export function RiskBadge({ id }: { id?: string }) {
   const { t } = useI18n();
-  if (risk === 'high') return <Badge id={id} variant="warning" className="border-warning/60"><ShieldAlert /> {t('risk.high')}</Badge>;
   return <Badge id={id} variant="warning"><Cloud /> {t('risk.change')}</Badge>;
 }
 
@@ -47,14 +47,14 @@ function CloudPanel({ approval }: { approval: Approval }) {
   return (
     <section
       id={id}
-      className={cn('overflow-hidden rounded-lg border-2', high ? 'border-warning bg-warning-soft/40' : 'border-warning/50 bg-warning-soft/30')}
+      className="overflow-hidden rounded-lg border-2 border-warning/50 bg-warning-soft/30"
       aria-label={t('approvals.cloud.aria')}
     >
-      <header id={`${id}-header`} className={cn('flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm font-semibold', 'bg-warning-soft text-warning')}>
-        {high ? <ShieldAlert className="size-4 shrink-0" aria-hidden /> : <Cloud className="size-4 shrink-0" aria-hidden />}
-        <span className="min-w-0">{high ? t('approvals.cloud.titleHigh') : t('approvals.cloud.title')}</span>
+      <header id={`${id}-header`} className="flex flex-wrap items-center gap-2 bg-warning-soft px-4 py-2.5 text-sm font-semibold text-warning">
+        <Cloud className="size-4 shrink-0" aria-hidden />
+        <span className="min-w-0">{t('approvals.cloud.title')}</span>
         <span className="ml-auto flex items-center gap-2 font-normal">
-          {t('approvals.cloud.env')} <span id={`${id}-env`} className={'rounded bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground'}>{p.env ?? t('approvals.cloud.envUnknown')}</span>
+          {t('approvals.cloud.env')} <span id={`${id}-env`} className="rounded bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">{p.env ?? t('approvals.cloud.envUnknown')}</span>
         </span>
       </header>
       <dl className="grid gap-4 p-4 sm:grid-cols-2">
@@ -69,7 +69,7 @@ function CloudPanel({ approval }: { approval: Approval }) {
         </Field>
         <Field id={`${id}-risk`} label={t('approvals.cloud.risk')}>
           <div className="flex flex-wrap items-center gap-2">
-            <RiskBadge id={`${id}-risk-badge`} risk={p.risk} />
+            <RiskBadge id={`${id}-risk-badge`} />
           </div>
           {!!p.reasons?.length && (
             <ul id={`${id}-reasons`} className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
@@ -80,8 +80,8 @@ function CloudPanel({ approval }: { approval: Approval }) {
         <Field id={`${id}-cost`} label={t('approvals.cloud.cost')}>{p.cost ? <span className="font-medium">{p.cost}</span> : <span className="text-muted-foreground">{t('approvals.cloud.costNone')}</span>}</Field>
         {(high || p.loss) && (
           <Field id={`${id}-loss`} label={t('approvals.cloud.loss')} className="sm:col-span-2">
-            <div className={cn('flex items-start gap-2 rounded-md border px-3 py-2', high ? 'border-warning/60 bg-card font-medium' : 'bg-card')}>
-              <AlertTriangle className={cn('mt-0.5 size-4 shrink-0', high && 'text-warning')} aria-hidden />
+            <div className="flex items-start gap-2 rounded-md border bg-card px-3 py-2">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{p.loss ?? t('approvals.cloud.lossNone')}</span>
             </div>
           </Field>
@@ -210,7 +210,7 @@ export function ApprovalDetail({ approval }: { approval: Approval }) {
         <div id={el('meta')} className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="font-mono font-medium text-foreground">{approval.id}</span>
           <Badge id={el('type')} variant="outline">{tx('approvalType', approval.type)}</Badge>
-          {isCloud && <RiskBadge id={el('risk')} risk={approval.payload?.risk} />}
+          {isCloud && <RiskBadge id={el('risk')} />}
           <ApprovalStatusBadge id={el('status')} approval={approval} />
           {approval.context?.story && <StoryLink linkId={el('story-link')} id={approval.context.story} />}
           {approval.context?.sprint != null && <span>{t('common.sprintN', { n: approval.context.sprint })}</span>}
@@ -285,8 +285,8 @@ export function ApprovalDetail({ approval }: { approval: Approval }) {
               </p>
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 <Button id={el('reject')} variant="outline" disabled={busy} onClick={() => setRejecting(true)}><X /> {t('approvals.reject')}</Button>
-                <Button id={el('approve')} variant={high ? 'warning' : 'default'} disabled={busy || (options.length > 0 && !choice)} onClick={onApprove}>
-                  {high ? <ShieldAlert /> : <Check />} {options.length ? t('approvals.approveChoice') : high ? t('approvals.approveHigh') : isCloud ? t('approvals.approveRun') : t('approvals.approve')}
+                <Button id={el('approve')} variant="default" disabled={busy || (options.length > 0 && !choice)} onClick={onApprove}>
+                  <Check /> {options.length ? t('approvals.approveChoice') : high ? t('approvals.approveHigh') : isCloud ? t('approvals.approveRun') : t('approvals.approve')}
                 </Button>
               </div>
             </div>
@@ -297,12 +297,12 @@ export function ApprovalDetail({ approval }: { approval: Approval }) {
       <Dialog open={confirmOpen} onOpenChange={(o) => !busy && setConfirmOpen(o)}>
         <DialogContent id={el('confirm-dialog')} closeId={el('confirm-close')}>
           <DialogHeader>
-            <DialogTitle id={el('confirm-title')} className="flex items-center gap-2 text-warning"><ShieldAlert className="size-5 shrink-0" aria-hidden /> {t('approvals.confirm.title')}</DialogTitle>
+            <DialogTitle id={el('confirm-title')} className="flex items-center gap-2">{t('approvals.confirm.title')}</DialogTitle>
             <DialogDescription id={el('confirm-description')}>{rich('approvals.confirm.description', { env })}</DialogDescription>
           </DialogHeader>
           <code id={el('confirm-command')} className="block break-all rounded-md border bg-muted px-3 py-2 font-mono text-xs">{approval.payload?.command}</code>
-          <div id={el('confirm-loss')} className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
-            <div className="mb-0.5 text-xs font-medium text-warning">{t('approvals.cloud.loss')}</div>
+          <div id={el('confirm-loss')} className="rounded-md border bg-muted px-3 py-2 text-sm">
+            <div className="mb-0.5 text-xs font-medium text-muted-foreground">{t('approvals.cloud.loss')}</div>
             {approval.payload?.loss ?? t('approvals.cloud.lossNone')}
           </div>
           <div className="flex items-start gap-2.5">
@@ -322,8 +322,8 @@ export function ApprovalDetail({ approval }: { approval: Approval }) {
           </div>
           <DialogFooter>
             <Button id={el('confirm-cancel')} variant="ghost" disabled={busy} onClick={() => setConfirmOpen(false)}>{t('common.cancel')}</Button>
-            <Button id={el('confirm-approve')} variant="warning" disabled={busy || !understood || typed.trim() !== envName} onClick={() => void decide('approved')}>
-              <ShieldAlert /> {t('approvals.approveRun')}
+            <Button id={el('confirm-approve')} disabled={busy || !understood || typed.trim() !== envName} onClick={() => void decide('approved')}>
+              <Check /> {t('approvals.approveRun')}
             </Button>
           </DialogFooter>
         </DialogContent>

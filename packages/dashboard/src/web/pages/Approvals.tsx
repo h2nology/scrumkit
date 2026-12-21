@@ -31,7 +31,7 @@ function Item({ a, active }: { a: Approval; active: boolean }) {
         </div>
         <div className={cn('mt-0.5 line-clamp-2 break-words text-[13px] leading-snug', a.status === 'pending' ? 'font-semibold' : 'text-foreground/80')}>{a.title}</div>
         <div className="mt-1 flex flex-wrap gap-1">
-          {a.type === 'cloud-change' && <RiskBadge risk={a.payload?.risk} />}
+          {a.type === 'cloud-change' && <RiskBadge />}
           {a.status !== 'pending' && <ApprovalStatusBadge approval={a} />}
           {a.context?.story && <Badge variant="outline" className="font-mono">{a.context.story}</Badge>}
         </div>

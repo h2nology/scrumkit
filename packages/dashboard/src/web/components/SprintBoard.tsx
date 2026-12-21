@@ -4,32 +4,15 @@ import { Badge } from '@/components/ui/badge';
 import { useI18n, type MessageKey } from '@/i18n';
 import { domId } from '@/lib/ids';
 import { useSnapshot } from '@/lib/store';
-import type { BacklogItem, Snapshot, Sprint, StepStatus } from '@/lib/types';
+import { storySteps } from '@/lib/steps';
+import type { BacklogItem, Snapshot, Sprint } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review'];
-const UI_STEPS = ['mockup', 'ui-review'];
 const COLUMNS: { key: string; label: MessageKey; tone: string }[] = [
   { key: 'planned', label: 'sprint.columnTodo', tone: 'bg-muted-foreground/40' },
   { key: 'in_progress', label: 'sprint.columnInProgress', tone: 'bg-warning' },
   { key: 'done', label: 'sprint.columnDone', tone: 'bg-success' },
 ];
-
-/**
- * The status of each step of a Story, in order. Only the current step is recorded (`item.step`), so the
- * steps before it count as done. A Story in progress without a step has either just been started (the
- * agent is on it) or has finished implementation and waits for acceptance.
- */
-function storySteps(item: BacklogItem | undefined, column: string, active: boolean): { step: string; status: StepStatus }[] {
-  const current = column === 'in_progress' ? STORY_STEPS.indexOf(item?.step ?? '') : -1;
-  const allDone = column === 'done' || (column === 'in_progress' && current < 0 && !active);
-  return STORY_STEPS.map((step, i) => {
-    // Mockup and UI review only apply to a Story with a UI.
-    if (item?.hasUi === false && UI_STEPS.includes(step)) return { step, status: 'skipped' };
-    if (allDone || (current >= 0 && i < current)) return { step, status: 'done' };
-    return { step, status: i === current ? 'in_progress' : 'pending' };
-  });
-}
 
 function Card({ item, id, column, active, pendingCount }: { item?: BacklogItem; id: string; column: string; active: boolean; pendingCount: number }) {
   const { t, tx } = useI18n();

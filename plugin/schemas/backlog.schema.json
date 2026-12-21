@@ -98,6 +98,23 @@
               "type": "string"
             }
           },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "mockup",
+                "design",
+                "iac",
+                "tdd",
+                "code-review",
+                "ui-review"
+              ]
+            }
+          },
           "step": {
             "type": [
               "string",

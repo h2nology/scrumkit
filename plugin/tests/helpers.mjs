@@ -26,7 +26,7 @@ export function scrum(cwd, args) {
 export function readyStory(dir, title, points = 3) {
   const id = scrum(dir, ['backlog', 'add', '--title', title]).json().id;
   fs.writeFileSync(path.join(dir, 'scrum/backlog/features', `${id}.feature`), `Feature: ${title}\n`);
-  const r = scrum(dir, ['backlog', 'update', id, `points=${points}`, 'hasUi=false', 'status=ready']);
+  const r = scrum(dir, ['backlog', 'update', id, `points=${points}`, 'hasUi=false', 'steps=tdd,code-review', 'status=ready']);
   if (r.code !== 0) throw new Error(r.stderr);
   return id;
 }

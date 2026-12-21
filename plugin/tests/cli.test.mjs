@@ -62,10 +62,36 @@ test('a Story that does not meet the Definition of Ready cannot be set to ready'
   fs.writeFileSync(path.join(dir, 'scrum/backlog/features', `${id}.feature`), 'Feature: x\n');
   // involves pages but none are listed
   assert.equal(scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'status=ready']).code, 1);
+  // the steps are not decided yet
+  const noSteps = scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'pages=exam page,submitted page', 'status=ready']);
+  assert.equal(noSteps.code, 1);
+  assert.match(noSteps.stderr, /steps/);
   // story points have no upper limit
-  const ok = scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'pages=exam page,submitted page', 'status=ready']);
+  const ok = scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'pages=exam page,submitted page', 'steps=mockup,tdd,code-review,ui-review', 'status=ready']);
   assert.equal(ok.code, 0);
   assert.deepEqual(ok.json().pages, ['exam page', 'submitted page']);
+});
+
+test('steps are kept in order, always include tdd and code-review, and follow hasUi', () => {
+  const dir = tmpProject();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
+  assert.deepEqual(scrum(dir, ['backlog', 'update', id, 'steps=iac,design']).json().steps, ['design', 'iac', 'tdd', 'code-review']);
+  assert.match(scrum(dir, ['backlog', 'update', id, 'steps=deploy']).stderr, /Unknown step: deploy/);
+  assert.match(scrum(dir, ['backlog', 'update', id, 'hasUi=false', 'steps=mockup']).stderr, /cannot have the steps: mockup/);
+  assert.equal(scrum(dir, ['backlog', 'update', id, 'steps=null']).json().steps, null);
+});
+
+test('a Story can only move to a step in its own plan', () => {
+  const dir = tmpProject();
+  const a = readyStory(dir, 'A', 3);
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a, '--deadline', DEADLINE]);
+  scrum(dir, ['story', 'start', a]);
+  const r = scrum(dir, ['story', 'step', a, 'iac']);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, new RegExp(`scrum backlog update ${a} steps=tdd,code-review,iac`));
+  assert.equal(scrum(dir, ['story', 'step', a, 'tdd']).code, 0);
+  scrum(dir, ['backlog', 'update', a, 'steps=iac,tdd,code-review']);
+  assert.equal(scrum(dir, ['story', 'step', a, 'iac']).code, 0);
 });
 
 test('reorder moves the listed Stories to the front', () => {

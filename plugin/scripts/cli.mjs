@@ -8,7 +8,7 @@ import {
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
-import { addStory, coerceField, getStory, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
+import { STORY_STEPS, addStory, coerceField, getStory, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
 import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
@@ -126,7 +126,6 @@ function validateAll(root) {
 }
 
 const SPRINT_STATUS_BY_STEP = { planning: 'planning', implement: 'active', acceptance: 'acceptance', retrospective: 'retrospective' };
-const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review'];
 
 async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
@@ -237,6 +236,10 @@ async function main() {
       if (sub === 'step') {
         const step = rest[1];
         if (!STORY_STEPS.includes(step)) throw new ScrumError(`step must be one of: ${STORY_STEPS.join(' / ')}`);
+        const planned = plannedSteps(getStory(root, id));
+        if (!planned.includes(step)) {
+          throw new ScrumError(`${step} is not one of ${id}'s steps (${planned.join(' / ')}). If the Story turns out to need it, add it first: scrum backlog update ${id} steps=${[...planned, step].join(',')}`);
+        }
         updateStory(root, id, { step });
         Object.assign(state, { story: id, storyStep: step });
         writeState(root, state);

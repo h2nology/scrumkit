@@ -127,10 +127,21 @@ Use story points to express **relative complexity** (not time). Consider: the am
 - **Dependencies**: which other Stories this Story depends on. The ones it depends on must already be complete, or be able to come earlier in the same Sprint.
 - **Pages**: whether pages are involved; if so, list the pages to add or modify.
 - **Non-functional requirements**: the IDs of the NFRs related to this Story.
+- **Implementation steps**: which steps this Story goes through during the Sprint. `tdd` and `code-review` are always included; choose the others from what the Story actually needs:
+
+  | step | Include it when |
+  | --- | --- |
+  | `mockup` | The Story adds or changes pages and the layout or interaction is not obvious from existing pages (`hasUi` must be true) |
+  | `design` | The Story changes the DB schema or the API |
+  | `iac` | The Story needs cloud resources created or changed |
+  | `ui-review` | The Story adds or changes pages (`hasUi` must be true) |
+
+  Explain the choice to the user with the reason for each step that is left out ("no `iac`: it only uses the existing API and tables"). The steps are shown on the dashboard's Sprint board, so they must match what will really be done.
 
 ```bash
 scrum backlog update US-001 title="Auto-submit when time is up" summary="…" points=5 \
-  hasUi=true pages="exam page,submitted page" dependsOn=US-003 nfr=NFR-PERF-01
+  hasUi=true pages="exam page,submitted page" dependsOn=US-003 nfr=NFR-PERF-01 \
+  steps=mockup,design,tdd,code-review,ui-review
 ```
 
 ## Approval
@@ -149,7 +160,7 @@ After the user has approved:
 scrum backlog update US-001 status=ready
 ```
 
-This command checks the parts of the Definition of Ready that a machine can check (estimate, Gherkin, pages); the remaining conditions (the story format, normal and error scenarios, dependencies, NFR, user approval) you confirm one by one against `definition-of-ready.md`. **If even one condition is not satisfied, the Story cannot be set to ready.**
+This command checks the parts of the Definition of Ready that a machine can check (estimate, Gherkin, pages, steps); the remaining conditions (the story format, normal and error scenarios, dependencies, NFR, user approval) you confirm one by one against `definition-of-ready.md`. **If even one condition is not satisfied, the Story cannot be set to ready.**
 
 ## Finishing
 

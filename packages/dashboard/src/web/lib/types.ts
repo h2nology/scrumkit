@@ -16,6 +16,8 @@ export interface BacklogItem {
   pages?: string[];
   dependsOn?: string[];
   nfr?: string[];
+  /** The steps this Story goes through during implementation, in order; null when not planned yet. */
+  steps?: string[] | null;
   step?: string | null;
   updatedAt?: string;
 }

@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import { SCHEMA_VERSION, ScrumError, appendEvent, files, now, readJson, writeFileAtomic, writeJson } from './store.mjs';
 
 export const STORY_STATUSES = ['draft', 'ready', 'planned', 'in_progress', 'done'];
+/** Every step a Story can go through during implementation, in order. */
+export const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review'];
+/** Steps every Story goes through, whatever it is. */
+const REQUIRED_STEPS = ['tdd', 'code-review'];
+/** Steps that only apply to a Story that involves pages. */
+const UI_STEPS = ['mockup', 'ui-review'];
 
 export function readBacklog(root) {
   return readJson(files.backlog(root), { schemaVersion: SCHEMA_VERSION, items: [] });
@@ -40,6 +46,7 @@ export function addStory(root, { title, summary = '', persona = null, activity =
     pages: [],
     dependsOn: [],
     nfr: [],
+    steps: null,
     step: null,
     createdAt: now(),
     updatedAt: now(),
@@ -58,13 +65,14 @@ const LIST_FIELDS = new Set(['pages', 'dependsOn', 'nfr']);
 const NUMBER_FIELDS = new Set(['points', 'sprint']);
 const BOOL_FIELDS = new Set(['hasUi']);
 const EDITABLE = new Set([
-  'title', 'summary', 'status', 'points', 'sprint', 'persona', 'activity', 'release', 'hasUi', 'pages', 'dependsOn', 'nfr', 'step',
+  'title', 'summary', 'status', 'points', 'sprint', 'persona', 'activity', 'release', 'hasUi', 'pages', 'dependsOn', 'nfr', 'steps', 'step',
 ]);
 
 /** Convert a command-line string to the type of the field. */
 export function coerceField(key, raw) {
   if (!EDITABLE.has(key)) throw new ScrumError(`Field cannot be changed: ${key}`);
   if (raw === 'null' || raw === '') return LIST_FIELDS.has(key) ? [] : null;
+  if (key === 'steps') return normalizeSteps(raw.split(',').map((s) => s.trim()).filter(Boolean));
   if (LIST_FIELDS.has(key)) return raw.split(',').map((s) => s.trim()).filter(Boolean);
   if (NUMBER_FIELDS.has(key)) {
     const n = Number(raw);
@@ -75,11 +83,35 @@ export function coerceField(key, raw) {
   return raw;
 }
 
+/**
+ * The steps a Story goes through, in the canonical order. tdd and code-review are always included;
+ * the others (mockup, design, iac, ui-review) are chosen per Story.
+ */
+export function normalizeSteps(steps) {
+  const unknown = steps.filter((s) => !STORY_STEPS.includes(s));
+  if (unknown.length) throw new ScrumError(`Unknown step: ${unknown.join(', ')} (steps must be among: ${STORY_STEPS.join(' / ')})`);
+  const chosen = new Set([...steps, ...REQUIRED_STEPS]);
+  return STORY_STEPS.filter((s) => chosen.has(s));
+}
+
+/** The steps a Story goes through: its own plan, or every step that can apply when it has none yet. */
+export function plannedSteps(item) {
+  if (item.steps?.length) return item.steps;
+  return STORY_STEPS.filter((s) => !(item.hasUi === false && UI_STEPS.includes(s)));
+}
+
 export function updateStory(root, id, changes) {
   const backlog = readBacklog(root);
   const item = backlog.items.find((i) => i.id === id);
   if (!item) throw new ScrumError(`Story not found: ${id}`);
   const before = item.status;
+  {
+    const merged = { ...item, ...changes };
+    const uiSteps = (merged.steps ?? []).filter((s) => UI_STEPS.includes(s));
+    if (merged.hasUi === false && uiSteps.length) {
+      throw new ScrumError(`${id} does not involve pages (hasUi=false), so it cannot have the steps: ${uiSteps.join(', ')}`);
+    }
+  }
   if (changes.status === 'ready') {
     // The machine-checkable part of the Definition of Ready
     const merged = { ...item, ...changes };
@@ -88,6 +120,7 @@ export function updateStory(root, id, changes) {
     if (!fs.existsSync(files.feature(root, id))) missing.push(`no Gherkin yet (scrum/backlog/features/${id}.feature)`);
     if (merged.hasUi === null || merged.hasUi === undefined) missing.push('not stated whether it involves pages (hasUi)');
     if (merged.hasUi === true && !merged.pages?.length) missing.push('involves pages but none are listed (pages)');
+    if (!merged.steps?.length) missing.push('the implementation steps are not decided yet (steps)');
     if (missing.length) throw new ScrumError(`${id} does not meet the Definition of Ready yet:\n  - ${missing.join('\n  - ')}`);
   }
   Object.assign(item, changes, { updatedAt: now() });

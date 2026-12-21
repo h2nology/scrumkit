@@ -8,4 +8,5 @@ A Story can be pulled into a Sprint only when it meets all of the following.
 - [ ] The Stories it depends on are done, or placed earlier in the same Sprint
 - [ ] For a Story that involves pages, the pages to add or change are listed
 - [ ] The related non-functional requirements are identified
+- [ ] The implementation steps are decided (which of mockup, design, IaC and UI review it needs)
 - [ ] The user has approved it

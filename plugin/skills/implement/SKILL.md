@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Sprint implementation: take the Stories one at a time through mockup → design → IaC → TDD development → code review → UI review. Use when the Sprint is in the implementation step; supports resuming after an interruption."
+description: "Sprint implementation: take the Stories one at a time through the steps each one planned (from mockup, design, IaC, TDD development, code review, UI review). Use when the Sprint is in the implementation step; supports resuming after an interruption."
 argument-hint: "[Story ID]"
 ---
 
@@ -27,16 +27,22 @@ Before starting, read the Story text and the Gherkin in full. The Gherkin scenar
 
 ## Steps for each Story
 
-Go in order. At the start of each step run `scrum story step <id> <step>`, and when it is completed commit with the git skill. Skip steps that do not apply.
+Each Story has its own list of steps, decided during Refinement: the `steps` field in `scrum backlog show <id>`. Go through **only those steps**, in order. At the start of each step run `scrum story step <id> <step>`, and when it is completed commit with the git skill.
 
-| Order | step | When it is needed | How |
-| --- | --- | --- | --- |
-| 1 | `mockup` | The Story's `hasUi` is true | Invoke `scrum:mockup`. **Proceed only after the user approves.** |
-| 2 | `design` | DB or API changes are involved | Invoke `scrum:db-design` and `scrum:api-design`, update the design, and get approval |
-| 3 | `iac` | An architecture change is involved (cloud resources must be created or changed) | First update the architecture with `scrum:architecture`, then invoke `scrum:iac` (subject to the cloud safety gate) |
-| 4 | `tdd` | Always | Invoke `scrum:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrum:tdd` to implement |
-| 5 | `code-review` | Always | Invoke `scrum:code-review` |
-| 6 | `ui-review` | The Story's `hasUi` is true | Invoke `scrum:ui-review` |
+| Order | step | How |
+| --- | --- | --- |
+| 1 | `mockup` | Invoke `scrum:mockup`. **Proceed only after the user approves.** |
+| 2 | `design` | Invoke `scrum:db-design` and `scrum:api-design`, update the design, and get approval |
+| 3 | `iac` | First update the architecture with `scrum:architecture`, then invoke `scrum:iac` (subject to the cloud safety gate) |
+| 4 | `tdd` | Invoke `scrum:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrum:tdd` to implement |
+| 5 | `code-review` | Invoke `scrum:code-review` |
+| 6 | `ui-review` | Invoke `scrum:ui-review` |
+
+When the plan turns out to be wrong, change it instead of quietly doing or skipping a step, so the dashboard keeps showing what really happens:
+
+- **A step is missing** (for example, implementation shows a table must change, so `design` is needed): tell the user why, add it with `scrum backlog update <id> steps=<the full list>`, then do it. `scrum story step` refuses a step that is not in the list.
+- **A planned step turns out to be unnecessary**: tell the user why, and remove it the same way. `tdd` and `code-review` cannot be removed.
+- A Story without `steps` (created before steps existed) goes through every step that applies, judged as before: `mockup` and `ui-review` when `hasUi` is true, `design` when the DB or API changes, `iac` when cloud resources change. Set `steps` first so the dashboard shows the plan.
 
 ### About step 4
 

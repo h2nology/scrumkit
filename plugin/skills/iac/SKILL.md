@@ -106,7 +106,7 @@ After approval, **run the command from the request exactly as written**.
 
 - One approval can be used only once. To retry after a failed run, generate the plan again and request approval again.
 - If the plan file was modified after approval (the hash does not match), it is rejected and a new request is needed.
-- For high-risk operations, Claude Code also shows one more confirmation prompt at execution time; this is by design.
+- For a high-risk operation approved in the chat (recorded with `scrum approval decide`), Claude Code shows one more confirmation prompt at execution time; this is by design. One approved on the dashboard runs without it, since the user already clicked the approval themselves.
 - When rejected by the hook, read the reason for the rejection and act on it. **Do not get around it by writing it another way** (for example, wrapping it in a script, switching to another tool, or operating directly with the cloud CLI).
 
 ### 6. After applying

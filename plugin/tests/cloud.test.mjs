@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { classifyCommand } from '../scripts/lib/cloud.mjs';
 import { evaluate } from '../scripts/hooks/cloud-gate.mjs';
+import { decideApproval } from '../scripts/lib/approvals.mjs';
 import { scrum, tmpProject } from './helpers.mjs';
 
 const decision = (o) => o?.hookSpecificOutput?.permissionDecision ?? null;
@@ -124,7 +125,7 @@ test('production can neither be requested nor applied', () => {
   assert.equal(decision(evaluate(bash(dir, 'terraform apply tfplan'), account('999999999999'))), 'deny');
 });
 
-test('high-risk needs --loss, and still asks the user every time after approval', () => {
+test('high-risk needs --loss, and asks the user again when it was approved in the chat', () => {
   const dir = setup();
   const cmd = 'aws s3 rb s3://old-bucket --force';
   assert.match(request(dir, ['--command', cmd, '--env', 'dev', '--summary', 's']).stderr, /what will be lost/);
@@ -134,6 +135,24 @@ test('high-risk needs --loss, and still asks the user every time after approval'
   const out = evaluate(bash(dir, cmd), account('111111111111'));
   assert.equal(decision(out), 'ask');
   assert.match(reason(out), /every file in the bucket/);
+});
+
+test('high-risk approved on the dashboard runs without asking again', () => {
+  const dir = setup();
+  const cmd = 'aws s3 rb s3://old-bucket --force';
+  const a = request(dir, ['--command', cmd, '--env', 'dev', '--summary', 'Delete the old bucket', '--loss', 'every file in the bucket']).json();
+  decideApproval(dir, a.id, 'approved', { via: 'dashboard' });
+  assert.equal(evaluate(bash(dir, cmd), account('111111111111')), null);
+  // the approval is still used up
+  assert.equal(decision(evaluate(bash(dir, cmd), account('111111111111'))), 'deny');
+});
+
+test('the command line cannot record a decision as made on the dashboard', () => {
+  const dir = setup();
+  const cmd = 'aws s3 rb s3://old-bucket --force';
+  const a = request(dir, ['--command', cmd, '--env', 'dev', '--summary', 's', '--loss', 'every file']).json();
+  assert.equal(scrum(dir, ['approval', 'decide', a.id, 'approved', '--via', 'dashboard']).json().decidedVia, 'chat');
+  assert.equal(decision(evaluate(bash(dir, cmd), account('111111111111'))), 'ask');
 });
 
 test('anything outside the dev environment is treated as high-risk', () => {

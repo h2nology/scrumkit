@@ -316,7 +316,8 @@ async function main() {
         return out(decideApproval(root, rest[0], rest[1], {
           comment: typeof flags.comment === 'string' ? flags.comment : '',
           choice: typeof flags.choice === 'string' ? flags.choice : null,
-          via: flags.via === 'dashboard' ? 'dashboard' : 'chat',
+          // Only the dashboard records a decision as made there; from the command line it is always the chat.
+          via: 'chat',
         }));
       }
       if (sub === 'show') return out(getApproval(root, rest[0]));

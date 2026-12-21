@@ -67,9 +67,10 @@ export function evaluate(input, deps = { getAccountId }) {
 
   consumeApproval(root, approval.id);
   const risk = c.risk === 'high' || p.risk === 'high' || env.kind !== 'dev' ? 'high' : 'change';
-  if (risk === 'high') {
-    // High-risk: the user confirms every single time in the permission prompt
-    return ask(`[Cloud safety gate] High-risk operation (${why}). Environment: ${env.name}. ${p.loss ? `Will be lost: ${p.loss}. ` : ''}Approved via ${approval.id}; please confirm again that it should run.`);
+  if (risk === 'high' && approval.decidedVia !== 'dashboard') {
+    // High-risk, approved in the chat: the agent recorded the user's words, so the user confirms once
+    // more in the permission prompt. A decision the user made on the dashboard is already their own click.
+    return ask(`[Cloud safety gate] High-risk operation (${why}). Environment: ${env.name}. ${p.loss ? `Will be lost: ${p.loss}. ` : ''}${approval.id} was approved in the chat; please confirm that it should run.`);
   }
   return null;
 }

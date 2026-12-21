@@ -16,7 +16,7 @@ Each CI/CD service has its own reference. Once the service is chosen, read its r
 
 | Service | Reference |
 | --- | --- |
-| AWS CodePipeline, CodeBuild, CodeDeploy | [references/aws-codepipeline.md](references/aws-codepipeline.md): CodePipeline runs everything (no CodeBuild started from EventBridge); release with the CodeDeploy action |
+| AWS CodePipeline, CodeBuild, CodeDeploy | [references/aws-codepipeline.md](references/aws-codepipeline.md): CodePipeline runs everything (no CodeBuild started from EventBridge); release with the CodeDeploy action; source on GitHub (CodeConnections, status reporting) or CodeCommit |
 | Azure Pipelines | [references/azure-pipelines.md](references/azure-pipelines.md): YAML only; deployment jobs to environments; slot swaps and revisions instead of overwrite scripts |
 | Google Cloud Build, Cloud Deploy | [references/google-cloud-build.md](references/google-cloud-build.md): Cloud Build builds, Cloud Deploy releases; a service account per trigger; verification as smoke tests |
 | GitHub Actions | [references/github-actions.md](references/github-actions.md): OIDC; environments with required reviewers; pinned actions |

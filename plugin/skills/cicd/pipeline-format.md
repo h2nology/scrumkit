@@ -196,12 +196,19 @@ secrets:
 
 ### AWS CodeFamily
 
-CodePipeline in a tools account; CodeBuild builds and tests, CodeDeploy releases to the accounts of each environment through cross-account roles.
+CodePipeline in a tools account, with the code on GitHub through a CodeConnections connection; CodeBuild builds and tests, CodeDeploy releases to the accounts of each environment through cross-account roles. A pull-request pipeline runs the checks, and a status reporter posts its result to GitHub so branch protection can require it.
 
 ```yaml
 name: Online exam system
 service: aws-codepipeline
 pipelines:
+  - name: Checks
+    file: infra/lib/pipeline-stack.ts
+    on: pull request to main (CodeConnections to GitHub)
+    description: The result is posted to the pull request as the commit status "aws/checks" by the status reporter (EventBridge on the execution state, a Lambda function, a GitHub App)
+    jobs:
+      - { name: lint, kind: lint, service: aws-codebuild, run: buildspec-lint.yml, required: true }
+      - { name: unit-test, kind: test, service: aws-codebuild, run: buildspec-test.yml, required: true, gate: "any coverage < 80% (scrum/config.json)" }
   - name: Release
     file: infra/pipeline.tf
     on: push to main (CodeConnections to GitHub)
@@ -229,6 +236,13 @@ releases:
 cloudAccess:
   - { environment: dev, method: service-role, identity: "arn:aws:iam::111111111111:role/exam-pipeline-deploy", permissions: Assumed by the pipeline's role in the tools account }
   - { environment: prod, method: service-role, identity: "arn:aws:iam::333333333333:role/exam-pipeline-deploy", permissions: Same as dev }
+branches:
+  main: main
+  work: sprint/NN
+  merge: pull-request
+  protection: [GitHub ruleset on main, 'Status "aws/checks" required', 1 approving review, No force pushes]
+secrets:
+  - { name: GITHUB_APP_PRIVATE_KEY, purpose: The status reporter's GitHub App, store: AWS Secrets Manager (exam/tools/github-app), access: The status reporter's Lambda role }
 ```
 
 ### CI on one service, CD on another

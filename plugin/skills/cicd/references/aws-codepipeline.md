@@ -8,10 +8,32 @@ Read this when the CI/CD runs on AWS CodePipeline, CodeBuild or CodeDeploy. It a
 
 Why: with one orchestrator, every run has one history, one place to see which revision went where, one place to add an approval, and artifacts that pass from action to action. A CodeBuild project started on its own is invisible to the release flow, and `cicd.yaml` cannot show it as part of a pipeline.
 
-- Use **pipeline type V2**. Start it with its own triggers on the source action: push and pull-request filters by branch, file path or Git tag, through a CodeConnections connection to GitHub, GitLab or Bitbucket.
+- Use **pipeline type V2**. Start it with its own triggers on the source action: push and pull-request filters by branch, file path or Git tag (see "Source repository" below for GitHub and CodeCommit).
 - When a pipeline must start on something a trigger cannot express (an image pushed to ECR, a schedule, an event from another account), the EventBridge rule's target is **the pipeline** (`codepipeline:StartPipelineExecution`), never the CodeBuild project.
 - Checks on pull requests also run as a pipeline (a V2 pipeline with a pull-request trigger), not as a standalone CodeBuild webhook.
 - A CodeBuild project exists only as an action in a pipeline. Give it no webhook and no source of its own (source type `CODEPIPELINE`).
+
+## Source repository
+
+Ask the user where the code is hosted before designing; it changes the source action, the pull-request flow and where branch protection lives. Record it in an ADR.
+
+### GitHub (github.com or GitHub Enterprise Server)
+
+- Connect through **AWS CodeConnections** (formerly CodeStar Connections): an `AWS::CodeConnections::Connection` created with IaC in the tools account, in the pipeline's region. Use the `CodeStarSourceConnection` source action. Do not use the GitHub version 1 source action (OAuth token) or a personal access token.
+- **The connection needs one manual step**: it is created as `PENDING`, and a GitHub organization owner must complete it in the AWS console, which installs the "AWS Connector for GitHub" app. List this in the setup steps for the user. Install the app **only on the repositories the pipelines need**, not on all repositories.
+- GitHub Enterprise Server needs a **host** resource (`AWS::CodeConnections::Host`) as well, with a VPC configuration when the server is not reachable from the internet.
+- Permission to use the connection (`codeconnections:UseConnection`, and `codestar-connections:UseConnection` for a connection with the older ARN) is granted in the IAM stack to the pipeline's role, scoped to that connection's ARN.
+- **Output format**: the default `CODE_ZIP` gives the files without Git history. When the build needs the history (versions from tags, changed-file detection), use `CODEBUILD_CLONE_REF`, and grant the same `UseConnection` permission to the CodeBuild role.
+- **Triggers**: the pipeline's V2 triggers react to GitHub events through the connection: no webhook to create in GitHub. Releases trigger on pushes to the main branch or on tags (`v*`); checks trigger on pull requests (opened, updated) targeting the main branch.
+- **Results back to GitHub**: CodePipeline does not report its result to the pull request as a commit status by itself, so GitHub branch protection cannot require it. Add a small **status reporter**: an EventBridge rule on the pipeline's execution state changes, targeting a Lambda function that posts a commit status or check run through the GitHub API. It authenticates as a **GitHub App** of the team's own, installed on the repository with only the "Commit statuses" or "Checks" permission; its private key is in Secrets Manager (list it in `secrets` by name). This rule notifies; it does not start a build, so it does not break "CodePipeline runs everything". Its role is in the IAM stack.
+- **Branch protection lives in GitHub**: a ruleset on the main branch with pull requests required, the status reported by the pipeline as a required check, no force pushes. Put it in `branches` in `cicd.yaml`, with "GitHub ruleset" as where it is enforced.
+- If the team would rather run the pull-request checks in **GitHub Actions** and only the releases in CodePipeline, that is a valid design, but it splits CI/CD across two services: record it in an ADR, set `service: github-actions` on the checks pipeline in `cicd.yaml`, and follow [github-actions.md](github-actions.md) for that part (OIDC into AWS, pinned actions).
+
+### CodeCommit
+
+- Use the `CodeCommit` source action with EventBridge change detection: define, with IaC, an EventBridge rule on the repository's reference changes for the branch, whose target is the pipeline. Do not use polling. (The V2 push and pull-request trigger filters work only with CodeConnections sources.)
+- Pull-request checks: an EventBridge rule on CodeCommit pull request events targets a small Lambda function that starts the checks pipeline on the pull request's source commit (`StartPipelineExecution` with a `sourceRevisions` override, a V2 feature). A second function, on the pipeline's execution state changes, posts the result back to the pull request as a comment and an approval. The functions only start and report; the checks still run in the pipeline.
+- Branch protection is done with **IAM** (deny `codecommit:GitPush` and `codecommit:MergeBranchesBy*` to the main branch except through approved pull requests) and **approval rule templates**; both are IAM-stack changes.
 
 ## Releasing: CodeDeploy first
 

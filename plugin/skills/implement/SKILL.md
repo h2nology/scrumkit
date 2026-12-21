@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Sprint implementation: take the Stories one at a time through the steps each one planned (from mockup, design, IaC, TDD development, code review, UI review). Use when the Sprint is in the implementation step; supports resuming after an interruption."
+description: "Sprint implementation: take the Stories one at a time through the steps each one planned (from mockup, design, IaC, TDD development, code review, UI review) and accept each one as soon as it is implemented. Use when the Sprint is in the implementation step; supports resuming after an interruption."
 argument-hint: "[Story ID]"
 ---
 
@@ -13,10 +13,11 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md` and `scrum/governance/def
 Look at the current Sprint with `scrum status --json`.
 
 - `sprint.story` has a value: a Story is half done; continue from its `storyStep` (if that step has already been approved or completed, move on to the next step).
+- Otherwise, a Story with status `in_progress` and no `step` was implemented before acceptance became a step of each Story: accept it first (`scrum story step <id> acceptance`, then the `acceptance` step below).
 - Otherwise: in the order of `sprint.stories`, choose the first one whose status is `planned`. When the argument `$ARGUMENTS` specifies an ID, work on the specified one.
 - All Stories are `done`: see "All finished".
 
-**Work on only one Story at a time.** Start the next one only when a Story is finished (it has passed code review and UI review).
+**Work on only one Story at a time.** Start the next one only when a Story is done: it has passed its acceptance.
 
 ```bash
 scrum story start US-001
@@ -37,11 +38,12 @@ Each Story has its own list of steps, decided during Refinement: the `steps` fie
 | 4 | `tdd` | Invoke `scrum:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrum:tdd` to implement |
 | 5 | `code-review` | Invoke `scrum:code-review` |
 | 6 | `ui-review` | Invoke `scrum:ui-review` |
+| 7 | `acceptance` | Invoke `scrum:acceptance <id>`: the Story is accepted as soon as it is implemented, and marked done when it passes |
 
 When the plan turns out to be wrong, change it instead of quietly doing or skipping a step, so the dashboard keeps showing what really happens:
 
 - **A step is missing** (for example, implementation shows a table must change, so `design` is needed): tell the user why, add it with `scrum backlog update <id> steps=<the full list>`, then do it. `scrum story step` refuses a step that is not in the list.
-- **A planned step turns out to be unnecessary**: tell the user why, and remove it the same way. `tdd` and `code-review` cannot be removed.
+- **A planned step turns out to be unnecessary**: tell the user why, and remove it the same way. `tdd`, `code-review` and `acceptance` cannot be removed.
 - A Story without `steps` (created before steps existed) goes through every step that applies, judged as before: `mockup` and `ui-review` when `hasUi` is true, `design` when the DB or API changes, `iac` when cloud resources change. Set `steps` first so the dashboard shows the plan.
 
 ### About step 4
@@ -58,13 +60,13 @@ During implementation:
 - When the constitution-check hook reports a violation, correct it according to the rule right away.
 - When you find the acceptance criteria have gaps or contradictions, the design does not work, or you are blocked by something else: **stop and tell the user**. Do not proceed on a guess, and do not quietly change the Gherkin. Changes to the acceptance criteria require user approval.
 
-### About steps 5 and 6
+### About steps 5 and 6 (reviews)
 
 Critical problems found in review must be fixed, and after fixing, **reviewed again**. Fix them with TDD (first write a test that exposes the problem). The review results are written in `scrum/sprints/sprint-NN/code-review.md` and `ui-review.md`.
 
-## When a Story is finished
+## Before acceptance
 
-After it has passed code review (and UI review), check it yourself against `definition-of-done.md`. At this point the following should already hold:
+After it has passed code review (and UI review), check it yourself against `definition-of-done.md` before moving to the `acceptance` step. At this point the following should already hold:
 
 - All of this Story's Gherkin scenarios pass locally
 - All unit tests pass, and every kind of coverage the tool measures (line, branch, function, statement) is at or above the threshold
@@ -72,27 +74,23 @@ After it has passed code review (and UI review), check it yourself against `defi
 - The reviews have no unresolved critical problems
 - Constitution checks pass
 - The documentation is consistent with the implementation (API definition, DB design, ADRs, architecture diagrams)
-- Committed to the Sprint branch
+- Committed to the Sprint branch, and pushed so CI runs and the dev environment gets it
 
-Formal acceptance (including CI and the dev environment) is done in the Sprint's acceptance step, so **do not** set the Story to `done` here. Clear the Story's step and continue with the next one:
+Then `scrum story step <id> acceptance` and invoke `scrum:acceptance <id>`. It runs the scenarios on the real commit and environment, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
 
-```bash
-scrum backlog update US-001 step=null
-scrum state set story=null storyStep=null
-scrum event --type story --message "US-001 implemented, awaiting acceptance"
-```
+## When a Story is done
 
-Tell the user in a sentence or two what this Story did, then start the next Story.
+Tell the user in a sentence or two what this Story did and that it was accepted, then start the next Story.
 
 ## All finished
 
-After all Stories in the Sprint have been implemented:
+After all Stories in the Sprint are done (each accepted on its own):
 
 ```bash
 scrum sprint step acceptance
 ```
 
-Tell the user that the implementation step is complete and the next step is acceptance (`/scrum:next`).
+Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression, the Sprint report and the merge (`/scrum:next`).
 
 ## When not everything fits in the Sprint
 

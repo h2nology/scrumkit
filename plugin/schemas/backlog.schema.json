@@ -111,7 +111,8 @@
                 "iac",
                 "tdd",
                 "code-review",
-                "ui-review"
+                "ui-review",
+                "acceptance"
               ]
             }
           },

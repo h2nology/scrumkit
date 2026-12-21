@@ -127,7 +127,7 @@ Use story points to express **relative complexity** (not time). Consider: the am
 - **Dependencies**: which other Stories this Story depends on. The ones it depends on must already be complete, or be able to come earlier in the same Sprint.
 - **Pages**: whether pages are involved; if so, list the pages to add or modify.
 - **Non-functional requirements**: the IDs of the NFRs related to this Story.
-- **Implementation steps**: which steps this Story goes through during the Sprint. `tdd` and `code-review` are always included; choose the others from what the Story actually needs:
+- **Implementation steps**: which steps this Story goes through during the Sprint. `tdd`, `code-review` and `acceptance` are always included; choose the others from what the Story actually needs:
 
   | step | Include it when |
   | --- | --- |

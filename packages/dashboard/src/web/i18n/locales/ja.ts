@@ -103,14 +103,15 @@ export const ja: Messages = {
     tdd: 'TDD',
     'code-review': 'コードレビュー',
     'ui-review': 'UI レビュー',
+    acceptance: '受け入れ',
   },
 
-  sprintStep: { planning: 'Sprint Planning', implement: '実装', acceptance: '受け入れ', retrospective: 'Retrospective' },
+  sprintStep: { planning: 'Sprint Planning', implement: '実装', acceptance: 'Sprint Review', retrospective: 'Retrospective' },
 
   sprintStatus: {
     planning: '計画中',
     active: '進行中',
-    acceptance: '受け入れ中',
+    acceptance: 'Sprint Review 中',
     retrospective: 'ふりかえり中',
     done: '終了',
     aborted: '中止',

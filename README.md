@@ -101,8 +101,8 @@ scrum config set coverageThreshold=85
 | 阶段 | 做什么 | 需要你确认的 |
 |---|---|---|
 | Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期，开分支 `sprint/NN` | Sprint Goal 和 Story |
-| 实现 | 一次一个 Story，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的（TDD 开发和代码审查每个 Story 都有） | mockup、DB 设计和 API 的变更、云资源变更 |
-| 验收 | 运行每个 Story 的 Gherkin E2E 测试，逐项核对 DoD，生成 Sprint 报告，合并到主分支 | Sprint 报告、合并 |
+| 实现 | 一次一个 Story，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收时运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的验收 |
+| Sprint Review | 在最终的提交上把所有 E2E 场景再跑一遍，生成 Sprint 报告，合并到主分支 | Sprint 报告、合并 |
 | Retrospective | 用本 Sprint 的实际数据回顾，得出改进行动，并落实到宪法、DoR / DoD 和 CLAUDE.md | 改进行动 |
 
 一个 Sprint 结束后，回到 Backlog Refinement 或直接开始下一个 Sprint 的 Planning。

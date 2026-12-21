@@ -101,14 +101,15 @@ export const zhCN: Messages = {
     tdd: 'TDD 开发',
     'code-review': '代码审查',
     'ui-review': 'UI 审查',
+    acceptance: '验收',
   },
 
-  sprintStep: { planning: 'Sprint Planning', implement: '功能实现', acceptance: '验收', retrospective: 'Retrospective' },
+  sprintStep: { planning: 'Sprint Planning', implement: '功能实现', acceptance: 'Sprint Review', retrospective: 'Retrospective' },
 
   sprintStatus: {
     planning: '计划中',
     active: '进行中',
-    acceptance: '验收中',
+    acceptance: 'Sprint Review 中',
     retrospective: '回顾中',
     done: '已结束',
     aborted: '已中止',
@@ -577,7 +578,7 @@ export const zhCN: Messages = {
     startDate: '开始日期',
     endDate: '结束日期',
     stepsAria: '{story} 的步骤',
-    awaitingAcceptance: '实现完成，等待验收',
+    awaitingAcceptance: '实现完成，等待验收这个 Story',
   },
 
   story: {

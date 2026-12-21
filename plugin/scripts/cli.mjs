@@ -8,7 +8,7 @@ import {
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
-import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
+import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, normalizeSteps, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
 import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
@@ -241,7 +241,7 @@ async function main() {
         if (!STORY_STEPS.includes(step)) throw new ScrumError(`step must be one of: ${STORY_STEPS.join(' / ')}`);
         const planned = plannedSteps(getStory(root, id));
         if (!planned.includes(step)) {
-          throw new ScrumError(`${step} is not one of ${id}'s steps (${planned.join(' / ')}). If the Story turns out to need it, add it first: scrum backlog update ${id} steps=${[...planned, step].join(',')}`);
+          throw new ScrumError(`${step} is not one of ${id}'s steps (${planned.join(' / ')}). If the Story turns out to need it, add it first: scrum backlog update ${id} steps=${normalizeSteps([...planned, step]).join(',')}`);
         }
         updateStory(root, id, { step });
         Object.assign(state, { story: id, storyStep: step });

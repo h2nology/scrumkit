@@ -136,6 +136,7 @@
         "tdd",
         "code-review",
         "ui-review",
+        "acceptance",
         null
       ]
     },

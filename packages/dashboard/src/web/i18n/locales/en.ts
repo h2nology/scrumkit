@@ -103,14 +103,15 @@ export const en = {
     tdd: 'TDD',
     'code-review': 'Code review',
     'ui-review': 'UI review',
+    acceptance: 'Acceptance',
   },
 
-  sprintStep: { planning: 'Sprint Planning', implement: 'Implementation', acceptance: 'Acceptance', retrospective: 'Retrospective' },
+  sprintStep: { planning: 'Sprint Planning', implement: 'Implementation', acceptance: 'Sprint Review', retrospective: 'Retrospective' },
 
   sprintStatus: {
     planning: 'Planning',
     active: 'In progress',
-    acceptance: 'In acceptance',
+    acceptance: 'In Sprint Review',
     retrospective: 'In retrospective',
     done: 'Closed',
     aborted: 'Aborted',

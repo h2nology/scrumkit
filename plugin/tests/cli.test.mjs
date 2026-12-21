@@ -91,7 +91,7 @@ test('Gherkin must use the English keywords; the step text can be in any languag
 test('steps are kept in order, always include tdd and code-review, and follow hasUi', () => {
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
-  assert.deepEqual(scrum(dir, ['backlog', 'update', id, 'steps=iac,design']).json().steps, ['design', 'iac', 'tdd', 'code-review']);
+  assert.deepEqual(scrum(dir, ['backlog', 'update', id, 'steps=iac,design']).json().steps, ['design', 'iac', 'tdd', 'code-review', 'acceptance']);
   assert.match(scrum(dir, ['backlog', 'update', id, 'steps=deploy']).stderr, /Unknown step: deploy/);
   assert.match(scrum(dir, ['backlog', 'update', id, 'hasUi=false', 'steps=mockup']).stderr, /cannot have the steps: mockup/);
   assert.equal(scrum(dir, ['backlog', 'update', id, 'steps=null']).json().steps, null);
@@ -104,7 +104,7 @@ test('a Story can only move to a step in its own plan', () => {
   scrum(dir, ['story', 'start', a]);
   const r = scrum(dir, ['story', 'step', a, 'iac']);
   assert.equal(r.code, 1);
-  assert.match(r.stderr, new RegExp(`scrum backlog update ${a} steps=tdd,code-review,iac`));
+  assert.match(r.stderr, new RegExp(`scrum backlog update ${a} steps=iac,tdd,code-review,acceptance`));
   assert.equal(scrum(dir, ['story', 'step', a, 'tdd']).code, 0);
   scrum(dir, ['backlog', 'update', a, 'steps=iac,tdd,code-review']);
   assert.equal(scrum(dir, ['story', 'step', a, 'iac']).code, 0);

@@ -44,7 +44,7 @@ Decide: which CI service to use (depending on where the code is hosted), which c
 
 ### CD
 
-- What triggers a release to each environment. Recommended: release to the dev environment automatically after merging into the main branch; **a release to the production environment must have a manual approval step**.
+- What triggers a release to each environment. Recommended: release the **Sprint branch** to the dev environment automatically on every push, because each Story is accepted on dev as soon as it is implemented; release to the next environments after the Sprint branch is merged into the main branch; **a release to the production environment must have a manual approval step**.
 - Release method: it must meet the zero-downtime requirements in the NFR (rolling update, blue-green, canary).
 - When database migrations run, and how rollback is guaranteed.
 - Smoke tests after every release (see below) and the rollback method.

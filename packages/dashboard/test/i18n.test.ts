@@ -160,9 +160,9 @@ describe('activity feed', () => {
     expect(describeEvent(s0, tr.ja, ctx)).toBe('Sprint 0 / UI \u30c6\u30fc\u30de\u306e\u30c7\u30b6\u30a4\u30f3\uff1a\u5b8c\u4e86');
 
     const sp = { type: 'sprint.step', sprint: 2, step: 'acceptance', message: 'Sprint 2: acceptance' };
-    expect(describeEvent(sp, tr.en, ctx)).toBe('Sprint 2: Acceptance');
-    expect(describeEvent(sp, tr['zh-CN'], ctx)).toBe('Sprint 2\uff1a\u9a8c\u6536');
-    expect(describeEvent(sp, tr.ja, ctx)).toBe('Sprint 2\uff1a\u53d7\u3051\u5165\u308c');
+    expect(describeEvent(sp, tr.en, ctx)).toBe('Sprint 2: Sprint Review');
+    expect(describeEvent(sp, tr['zh-CN'], ctx)).toBe('Sprint 2\uff1aSprint Review');
+    expect(describeEvent(sp, tr.ja, ctx)).toBe('Sprint 2\uff1aSprint Review');
   });
 
   it('renders approval events with the title of the approval', () => {
@@ -261,7 +261,7 @@ describe('next step', () => {
     expect(describeNext({ ...sprint, next: { skill: 'implement', reason: 'x' } }, tr.en)).toBe('Current step of Sprint 2: Implementation (US-004 / Mockup)');
     expect(describeNext({ ...sprint, next: { skill: 'implement', reason: 'x' } }, tr['zh-CN'])).toBe('Sprint 2 \u7684\u5f53\u524d\u6b65\u9aa4\uff1a\u529f\u80fd\u5b9e\u73b0\uff08US-004 / Mockup\uff09');
     expect(describeNext({ ...sprint, sprint: { number: 2, step: 'acceptance', stories: [] }, next: { skill: 'acceptance', reason: 'x' } }, tr.ja)).toBe(
-      'Sprint 2 \u306e\u73fe\u5728\u306e\u30b9\u30c6\u30c3\u30d7\uff1a\u53d7\u3051\u5165\u308c',
+      'Sprint 2 \u306e\u73fe\u5728\u306e\u30b9\u30c6\u30c3\u30d7\uff1aSprint Review',
     );
   });
 

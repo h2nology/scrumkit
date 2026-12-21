@@ -4,9 +4,9 @@ import { SCHEMA_VERSION, ScrumError, appendEvent, files, now, readJson, writeFil
 
 export const STORY_STATUSES = ['draft', 'ready', 'planned', 'in_progress', 'done'];
 /** Every step a Story can go through during implementation, in order. */
-export const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review'];
+export const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review', 'acceptance'];
 /** Steps every Story goes through, whatever it is. */
-const REQUIRED_STEPS = ['tdd', 'code-review'];
+const REQUIRED_STEPS = ['tdd', 'code-review', 'acceptance'];
 /** Steps that only apply to a Story that involves pages. */
 const UI_STEPS = ['mockup', 'ui-review'];
 
@@ -102,8 +102,8 @@ export function gherkinKeywordProblems(source) {
 }
 
 /**
- * The steps a Story goes through, in the canonical order. tdd and code-review are always included;
- * the others (mockup, design, iac, ui-review) are chosen per Story.
+ * The steps a Story goes through, in the canonical order. tdd, code-review and acceptance are always
+ * included; the others (mockup, design, iac, ui-review) are chosen per Story.
  */
 export function normalizeSteps(steps) {
   const unknown = steps.filter((s) => !STORY_STEPS.includes(s));
@@ -114,7 +114,8 @@ export function normalizeSteps(steps) {
 
 /** The steps a Story goes through: its own plan, or every step that can apply when it has none yet. */
 export function plannedSteps(item) {
-  if (item.steps?.length) return item.steps;
+  // A plan made before acceptance became a step of each Story still ends with it.
+  if (item.steps?.length) return normalizeSteps(item.steps);
   return STORY_STEPS.filter((s) => !(item.hasUi === false && UI_STEPS.includes(s)));
 }
 

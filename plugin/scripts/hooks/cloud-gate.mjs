@@ -2,6 +2,7 @@
 // Denies every IaC apply command and delete-type command that has no approval.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { ask, deny, finish, isMain, readHookInput } from '../lib/hookio.mjs';
 import { classifyCommand, hashPlan } from '../lib/cloud.mjs';
 import { consumeApproval, listApprovals } from '../lib/approvals.mjs';
@@ -21,7 +22,27 @@ export function getAccountId(provider, { profile, env }) {
   return null;
 }
 
-const HOW_TO = 'Generate the change plan first, then request approval with `scrum cloud request --command "<the command to run>" --env <environment> --summary "<summary of the change>"`, and run that exact command once the user has approved it.';
+const HOW_TO = 'Generate the change plan first, then request approval with `scrum cloud request --command "<the command to run>" --cwd <the directory it runs in> --env <environment> --summary "<summary of the change>"`, and run that exact command once the user has approved it.';
+
+const real = (p) => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+};
+
+/**
+ * The command as approved and the directory it will run in. A leading `cd <dir> &&` only moves the command
+ * into its directory, so it is split off: `cd infra && cdk deploy ...` matches an approval of `cdk deploy ...`.
+ */
+export function splitCd(command, cwd) {
+  const m = /^cd\s+("[^"]*"|'[^']*'|[^\s;&|<>()`$]+)\s*&&\s*(\S[\s\S]*)$/.exec(command);
+  if (!m) return { command, dir: cwd };
+  const target = m[1].replace(/^(["'])(.*)\1$/, '$2');
+  if (/^~|\$/.test(target)) return { command, dir: cwd };
+  return { command: m[2].trim(), dir: path.resolve(cwd, target) };
+}
 
 export function evaluate(input, deps = { getAccountId }) {
   if (input.tool_name !== 'Bash') return null;
@@ -33,15 +54,28 @@ export function evaluate(input, deps = { getAccountId }) {
   if (!isInitialized(root)) return null; // not a project managed by the scrum plugin: do not interfere
 
   const why = c.reasons.join('; ');
+  const run = splitCd(command, input.cwd || process.cwd());
   const approval = listApprovals(root).find(
-    (a) => a.type === 'cloud-change' && a.status === 'approved' && !a.consumedAt && a.payload?.command === command,
+    (a) => a.type === 'cloud-change' && a.status === 'approved' && !a.consumedAt && a.payload?.command === run.command,
   );
   if (!approval) {
-    const pending = listApprovals(root, { status: 'pending' }).find((a) => a.type === 'cloud-change' && a.payload?.command === command);
+    const pending = listApprovals(root, { status: 'pending' }).find((a) => a.type === 'cloud-change' && a.payload?.command === run.command);
     if (pending) return deny(`[Cloud safety gate] ${why}. ${pending.id} is still waiting for user approval; the command cannot run before it is approved.`);
     return deny(`[Cloud safety gate] ${why}, but no approval was found for this command (an approval can be used only once, and the command must match the request exactly). ${HOW_TO}`);
   }
   const p = approval.payload;
+
+  // The approved directory: running elsewhere would fail (or act on other files), so deny before the approval is used.
+  // Approvals made before the directory was recorded have no cwd and are not checked.
+  if (p.cwd) {
+    const want = path.resolve(root, p.cwd);
+    if (real(run.dir) !== real(want)) {
+      return deny(
+        `[Cloud safety gate] ${approval.id} was approved to run in ${p.cwd === '.' ? 'the project root' : p.cwd}/, but this command would run in ${real(run.dir)}. ` +
+          `The approval was not used. Run it as: cd ${JSON.stringify(want)} && ${run.command}`,
+      );
+    }
+  }
 
   // Plan first, then apply: only the approved change plan may be applied
   if (c.requiresPlanFile && !p.planFile) return deny(`[Cloud safety gate] A saved change plan must be applied (e.g. terraform plan -out=tfplan, then terraform apply tfplan). ${HOW_TO}`);

@@ -25,11 +25,14 @@ const SENSITIVE_FILES = [
   /(^|\/)terraform\.tfvars$/,
 ];
 
-export const ALLOW_MARK = 'scrum:allow-secret';
+// A line carrying either mark is skipped. `gitleaks:allow` is the mark to recommend: gitleaks, the usual
+// secret scanner in CI, honours it too, so one comment satisfies both scans.
+export const ALLOW_MARK = 'gitleaks:allow';
+export const ALLOW_MARKS = [ALLOW_MARK, 'scrum:allow-secret'];
 
 /** Check one line. Returns the kind of secret found, or null. */
 export function scanLine(line) {
-  if (line.includes(ALLOW_MARK)) return null;
+  if (ALLOW_MARKS.some((m) => line.includes(m))) return null;
   for (const [name, re] of PATTERNS) if (re.test(line)) return name;
   const m = ASSIGNMENT.exec(line);
   if (m && !PLACEHOLDER.test(m[1])) return 'Hard-coded password or secret';

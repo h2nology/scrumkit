@@ -52,7 +52,7 @@ test('secret scan: detects common secrets and ignores placeholders', () => {
   for (const ok of [
     'password = "${DB_PASSWORD}"', 'const password = process.env.PASSWORD', 'apiKey: "<your-api-key>"', 'token: "changeme-please"',
     'DATABASE_URL=postgres://app:${DB_PASS}@db:5432/app', 'const url = "https://example.com/a@b"',
-    `${PASSWORD_LINE} // scrum:allow-secret`,
+    `${PASSWORD_LINE} // scrum:allow-secret`, `${PASSWORD_LINE} // gitleaks:allow RFC 6238 test vector`,
   ]) assert.equal(scanLine(ok), null, ok);
   assert.ok(isSensitiveFile('.env') && isSensitiveFile('apps/api/.env.production') && isSensitiveFile('infra/terraform.tfstate') && isSensitiveFile('keys/server.pem'));
   assert.ok(!isSensitiveFile('.env.example') && !isSensitiveFile('src/env.ts'));

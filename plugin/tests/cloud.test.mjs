@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { classifyCommand } from '../scripts/lib/cloud.mjs';
-import { evaluate } from '../scripts/hooks/cloud-gate.mjs';
+import { evaluate, splitCd } from '../scripts/hooks/cloud-gate.mjs';
 import { decideApproval } from '../scripts/lib/approvals.mjs';
 import { scrum, tmpProject } from './helpers.mjs';
 
@@ -162,4 +162,51 @@ test('anything outside the dev environment is treated as high-risk', () => {
   assert.equal(a.payload.risk, 'high');
   scrum(dir, ['approval', 'decide', a.id, 'approved']);
   assert.equal(decision(evaluate(bash(dir, cmd), account('222222222222'))), 'ask');
+});
+
+test('the approval records the directory; another directory is denied without using the approval', () => {
+  const dir = setup();
+  fs.mkdirSync(path.join(dir, 'infra/cdk.out'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'infra/cdk.out/manifest.json'), '{}');
+  const cmd = 'cdk deploy --app cdk.out';
+  const infra = path.join(dir, 'infra');
+
+  // --cwd is checked and stored relative to the project root
+  assert.notEqual(request(dir, ['--command', cmd, '--cwd', 'nope', '--env', 'dev', '--summary', 's']).code, 0);
+  assert.notEqual(request(dir, ['--command', cmd, '--cwd', '..', '--env', 'dev', '--summary', 's']).code, 0);
+  const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's', '--plan-file', 'infra/cdk.out']).json();
+  assert.equal(a.payload.cwd, 'infra');
+  scrum(dir, ['approval', 'decide', a.id, 'approved']);
+
+  const out = evaluate(bash(dir, cmd), account('111111111111'));
+  assert.equal(decision(out), 'deny');
+  assert.match(reason(out), /approved to run in infra\/.*The approval was not used/);
+  assert.ok(reason(out).includes(`cd ${JSON.stringify(infra)} && ${cmd}`));
+  // a cd prefix to another directory does not help, and a pipe makes it a different command
+  assert.equal(decision(evaluate(bash(dir, `cd src && ${cmd}`), account('111111111111'))), 'deny');
+  assert.equal(decision(evaluate(bash(infra, `${cmd} | grep Stack`), account('111111111111'))), 'deny');
+  assert.equal(scrum(dir, ['approval', 'show', a.id]).json().consumedAt, null);
+
+  // from the root with `cd infra &&`, it runs
+  assert.equal(evaluate(bash(dir, `cd infra && ${cmd}`), account('111111111111')), null);
+  assert.ok(scrum(dir, ['approval', 'show', a.id]).json().consumedAt);
+});
+
+test('the directory defaults to where the request was made, and the shell already there passes', () => {
+  const dir = setup();
+  const infra = path.join(dir, 'infra');
+  fs.mkdirSync(infra);
+  const cmd = 'cdk deploy --all';
+  const a = request(infra, ['--command', cmd, '--env', 'dev', '--summary', 's']).json();
+  assert.equal(a.payload.cwd, 'infra');
+  scrum(dir, ['approval', 'decide', a.id, 'approved']);
+  assert.equal(evaluate(bash(infra, cmd), account('111111111111')), null);
+});
+
+test('splitCd only splits a plain leading cd', () => {
+  assert.deepEqual(splitCd('cd infra && cdk deploy', '/p'), { command: 'cdk deploy', dir: '/p/infra' });
+  assert.deepEqual(splitCd('cd "my dir" && cdk deploy', '/p'), { command: 'cdk deploy', dir: '/p/my dir' });
+  assert.deepEqual(splitCd('cd /abs && cdk deploy', '/p'), { command: 'cdk deploy', dir: '/abs' });
+  assert.deepEqual(splitCd('cd $HOME && cdk deploy', '/p'), { command: 'cd $HOME && cdk deploy', dir: '/p' });
+  assert.deepEqual(splitCd('cd infra; cdk deploy', '/p'), { command: 'cd infra; cdk deploy', dir: '/p' });
 });

@@ -61,7 +61,10 @@ function CloudPanel({ approval }: { approval: Approval }) {
         <Field id={`${id}-command`} label={t('approvals.cloud.command')} className="sm:col-span-2">
           <code className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 font-mono text-[13px]">
             <Terminal className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="break-all">{p.command ?? t('common.notRecorded')}</span>
+            <span className="break-all">
+              {p.cwd && p.cwd !== '.' && <span id={`${id}-cwd`} className="text-muted-foreground">{p.cwd}/ $ </span>}
+              {p.command ?? t('common.notRecorded')}
+            </span>
           </code>
         </Field>
         <Field id={`${id}-risk`} label={t('approvals.cloud.risk')}>

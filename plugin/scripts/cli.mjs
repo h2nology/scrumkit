@@ -52,7 +52,7 @@ const HELP = `scrum - state management CLI of the Scrum plugin
   scrum env list | add --name <n> --kind dev|staging|prod --provider aws|azure|gcp|other [--account-id <id>] [--region <r>] [--profile <p>]
   scrum env set-iac <terraform|cdk|pulumi|...>
   scrum cloud classify --command <cmd>
-  scrum cloud request --command <cmd> --env <name> --summary <s> [--plan-file <p>] [--cost <estimated monthly cost>] [--high-risk] [--loss <what will be lost>]
+  scrum cloud request --command <cmd> --env <name> --summary <s> [--cwd <dir the command runs in; default: the current one>] [--plan-file <p>] [--cost <estimated monthly cost>] [--high-risk] [--loss <what will be lost>]
 `;
 
 function parseArgs(argv) {
@@ -385,6 +385,11 @@ async function main() {
         planFile = abs;
         planHash = hashPlan(abs);
       }
+      // The directory the command must run in, relative to the project root: the one it was requested from unless --cwd says otherwise
+      const cwdAbs = path.resolve(process.cwd(), typeof flags.cwd === 'string' ? flags.cwd : '.');
+      if (!fs.existsSync(cwdAbs) || !fs.statSync(cwdAbs).isDirectory()) throw new ScrumError(`--cwd is not a directory: ${flags.cwd}`);
+      const cwd = path.relative(root, cwdAbs) || '.';
+      if (cwd.startsWith('..') || path.isAbsolute(cwd)) throw new ScrumError(`--cwd must be inside the project: ${flags.cwd}`);
       const risk = c.risk === 'high' || flags['high-risk'] || env.kind !== 'dev' ? 'high' : 'change';
       if (risk === 'high' && typeof flags.loss !== 'string') throw new ScrumError('A high-risk operation requires --loss describing what will be lost (if nothing, say "nothing" and explain why)');
       const approval = requestApproval(root, {
@@ -392,7 +397,7 @@ async function main() {
         title: `Cloud change (${env.name} / ${risk === 'high' ? 'high-risk' : 'change'})`,
         summary: flags.summary,
         payload: {
-          command, env: env.name, risk, reasons: c.reasons, planFile, planHash,
+          command, cwd, env: env.name, risk, reasons: c.reasons, planFile, planHash,
           cost: typeof flags.cost === 'string' ? flags.cost : null,
           loss: typeof flags.loss === 'string' ? flags.loss : null,
         },

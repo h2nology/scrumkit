@@ -72,7 +72,7 @@ One branch per Sprint (`sprint/NN`), merged into the main branch when the Sprint
 - **Who can access them**: separated by environment; production secrets can be read only by the production application and the people who need to.
 - **Rotation**: which secrets must be rotated regularly, and how.
 - **What to do on a leak**: revoke and replace immediately, check whether it was used, and remove it from the git history.
-- **Preventing accidental commits**: the plugin's secret-scanning hook checks before each commit; CI must also have secret scanning.
+- **Preventing accidental commits**: the plugin's secret-scanning hook checks before each commit; CI must also have secret scanning. A known false positive (a test vector, a demo value) is marked on its line with a comment containing `gitleaks:allow` and the reason; the plugin's hook honours it, and so does gitleaks. With another CI scanner, configure it to honour the same mark (an allowlist rule for lines containing `gitleaks:allow`), so a line needs only one mark. The plugin's older mark `scrum:allow-secret` still works in the hook, but gitleaks does not know it.
 
 List all the secrets this project needs (name, purpose, where it is stored, who can access it). **Write names only, never values.**
 

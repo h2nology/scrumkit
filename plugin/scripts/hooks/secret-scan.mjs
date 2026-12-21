@@ -50,7 +50,7 @@ export function evaluate(input) {
   const lines = findings.slice(0, 20).map((f) => `  - ${f.file}${f.line ? `:${f.line}` : ''} — ${f.kind}`);
   return deny(
     `[Secret scan] The content about to be committed may contain secrets, so the commit was denied:\n${lines.join('\n')}${findings.length > 20 ? `\n  ...and ${findings.length - 20} more` : ''}\n` +
-      `Move the secrets to a secret manager or environment variables and add the files to .gitignore. If this is a false positive, add the comment ${ALLOW_MARK} to that line.`,
+      `Move the secrets to a secret manager or environment variables and add the files to .gitignore. If this is a false positive (a test vector, a demo value), add a comment with ${ALLOW_MARK} and the reason to that line; gitleaks in CI honours the same mark.`,
   );
 }
 

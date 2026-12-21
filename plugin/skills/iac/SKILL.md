@@ -93,7 +93,8 @@ scrum cloud request \
   --cost "About 45 USD/month (RDS 15, NAT Gateway 30; rough estimate from Tokyo region list prices)"
 ```
 
-- `--command` is the one command that will later be run **exactly as written**. The hook compares the full text of the command; a single character of difference gets it rejected.
+- `--command` is the one command that will later be run **exactly as written**. The hook compares the full text of the command; a single character of difference gets it rejected. Do not plan to add anything to it later: no `| grep`, `| tail`, `2>&1` or `; echo`. Read the full output instead.
+- `--cwd` is the directory the command must run in (default: the directory `scrum cloud request` is run from). Give it whenever the command depends on its directory, such as `--cwd infra` for `cdk deploy --app cdk.out`. The hook checks it before the approval is used: run from the wrong directory, the command is rejected and the approval stays valid.
 - In `--summary`, state clearly, in words the user understands, what is created, changed, and deleted.
 - For high-risk operations, add `--loss` to state what will be lost (e.g. `--loss "The RDS instance will be recreated and all data in it will be lost; there is no backup to restore from"`). When nothing at all will be lost, state the reason for that too. When the command itself is a delete-type command, or the environment is not the dev environment, it is automatically treated as high-risk; when the plan contains deletes, recreates, data store changes, or changes to permissions or public networking, add `--high-risk` yourself.
 - When you do not know what level a command is: `scrum cloud classify --command "<command>"`.
@@ -102,7 +103,7 @@ Then wait for approval in the background following the flow in conventions (`scr
 
 ### 5. Apply
 
-After approval, **run the command from the request exactly as written**.
+After approval, **run the command from the request exactly as written**, in the directory from `--cwd`. Prefix it with `cd <that directory> && ` when the shell is elsewhere; that prefix is the one addition the hook accepts.
 
 - One approval can be used only once. To retry after a failed run, generate the plan again and request approval again.
 - If the plan file was modified after approval (the hash does not match), it is rejected and a new request is needed.

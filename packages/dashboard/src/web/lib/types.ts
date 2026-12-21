@@ -31,6 +31,8 @@ export interface ApprovalOption {
 
 export interface CloudPayload {
   command?: string;
+  /** The directory the command runs in, relative to the project root. */
+  cwd?: string;
   env?: string;
   risk?: 'change' | 'high';
   reasons?: string[];

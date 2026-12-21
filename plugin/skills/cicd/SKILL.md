@@ -21,6 +21,8 @@ Each CI/CD service has its own reference. Once the service is chosen, read its r
 | Google Cloud Build, Cloud Deploy | [references/google-cloud-build.md](references/google-cloud-build.md): Cloud Build builds, Cloud Deploy releases; a service account per trigger; verification as smoke tests |
 | GitHub Actions | [references/github-actions.md](references/github-actions.md): OIDC; environments with required reviewers; pinned actions |
 | GitLab CI/CD | [references/gitlab-ci.md](references/gitlab-ci.md): merge request pipelines; protected environments; OIDC with `id_tokens` |
+| CircleCI | [references/circleci.md](references/circleci.md): pinned orbs; a restricted context per environment; OIDC; approval jobs |
+| Jenkins | [references/jenkins.md](references/jenkins.md): declarative Jenkinsfile in a Multibranch Pipeline; ephemeral agents; folder-scoped credentials; `input` approvals; server hardening |
 
 For a service without a reference, follow this file alone and tell the user that there are no service-specific rules for it yet.
 

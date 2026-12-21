@@ -127,7 +127,7 @@ function ReleaseCard({ id, release, design }: { id: string; release: Release; de
   const { t, tx } = useI18n();
   const s = useSnapshot();
   const env = s.environments?.environments?.find((e) => e.name === release.environment);
-  const access = design.cloudAccess.find((a) => a.environment === release.environment);
+  const accesses = design.cloudAccess.filter((a) => a.environment === release.environment);
   const unguarded = !release.approval && isProd(release.environment, env?.kind);
 
   return (
@@ -167,8 +167,8 @@ function ReleaseCard({ id, release, design }: { id: string; release: Release; de
         {release.migrations && <Fact label={t('cicd.migrations')}>{release.migrations}</Fact>}
         {release.verify && <Fact label={t('cicd.verify')}>{release.verify}</Fact>}
         {release.rollback && <Fact label={t('cicd.rollback')}>{release.rollback}</Fact>}
-        {access && (
-          <Fact label={t('cicd.cloudAccess')}>
+        {accesses.map((access) => (
+          <Fact key={access.use} label={access.use === 'plan' ? t('cicd.cloudAccessPlan') : t('cicd.cloudAccess')}>
             <span className="flex flex-wrap items-center gap-1.5">
               {SAFE_ACCESS.has(access.method) ? (
                 <Badge variant="success" className="gap-1"><ShieldCheck className="size-3" /> {tx('cicd.accessMethod', access.method)}</Badge>
@@ -181,7 +181,7 @@ function ReleaseCard({ id, release, design }: { id: string; release: Release; de
             </span>
             {access.permissions && <span className="mt-0.5 block text-xs text-muted-foreground">{access.permissions}</span>}
           </Fact>
-        )}
+        ))}
       </dl>
     </div>
   );
@@ -200,6 +200,9 @@ export function CicdView({ id, source, notes }: { id: string; source: string; no
   // Cloud access for environments that have no release card is listed on its own.
   const looseAccess = d.cloudAccess.filter((a) => !d.releases.some((r) => r.environment === a.environment));
   const b = d.branches;
+  // The environment branches in order; a design from before them has the one `main`.
+  const chain = b ? (b.environments.length ? b.environments : b.main ? [b.main] : []) : [];
+  const target = chain[0];
 
   return (
     <div id={id} className="space-y-6">
@@ -250,8 +253,8 @@ export function CicdView({ id, source, notes }: { id: string; source: string; no
           {looseAccess.length > 0 && (
             <Grid id={`${id}-access`} head={[t('cicd.environment'), t('cicd.cloudAccess'), t('cicd.identity'), t('cicd.permissions')]}>
               {looseAccess.map((a) => (
-                <tr key={a.environment}>
-                  <td className={td}><Mono>{a.environment}</Mono></td>
+                <tr key={`${a.environment}-${a.use}`}>
+                  <td className={td}><Mono>{a.environment}</Mono>{a.use === 'plan' && <Badge variant="outline" className="ml-1.5">{t('cicd.usePlan')}</Badge>}</td>
                   <td className={td}><Badge variant={SAFE_ACCESS.has(a.method) ? 'success' : a.method === 'access-key' ? 'danger' : 'outline'}>{tx('cicd.accessMethod', a.method)}</Badge></td>
                   <td className={td}>{a.identity ? <Mono className="break-all">{a.identity}</Mono> : '—'}</td>
                   <td className={cn(td, 'text-[13px]')}>{a.permissions ?? '—'}</td>
@@ -266,16 +269,22 @@ export function CicdView({ id, source, notes }: { id: string; source: string; no
         <Section id={`${id}-branches`} icon={GitBranch} title={t('cicd.branches')}>
           <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div id={`${id}-branch-flow`} className="flex flex-wrap items-center gap-2 text-sm">
                 {b.work && <Badge variant="outline" className="gap-1 font-mono"><GitBranch className="size-3" /> {b.work}</Badge>}
-                {b.work && b.main && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><ArrowRight className="size-3.5" aria-hidden />{b.merge && tx('cicd.mergeWay', b.merge)}</span>}
-                {b.main && <Badge variant="secondary" className="gap-1 font-mono"><GitMerge className="size-3" /> {b.main}</Badge>}
+                {b.work && target && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><ArrowRight className="size-3.5" aria-hidden />{b.merge && tx('cicd.mergeWay', b.merge)}</span>}
+                {chain.map((name, i) => (
+                  <span key={name} className="inline-flex items-center gap-2">
+                    {i > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><ArrowRight className="size-3.5" aria-hidden />{b.promotion && tx('cicd.promotionWay', b.promotion)}</span>}
+                    <Badge variant="secondary" className="gap-1 font-mono"><GitMerge className="size-3" /> {name}</Badge>
+                  </span>
+                ))}
               </div>
               {!b.work && b.merge && <p className="text-[13px]">{tx('cicd.mergeWay', b.merge)}</p>}
+              {b.environments.length > 1 && <p className="text-[13px] text-muted-foreground">{t('cicd.environmentBranchesHint')}</p>}
             </div>
             {b.protection.length > 0 && (
               <div>
-                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">{t('cicd.protection', { branch: b.main ?? 'main' })}</p>
+                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">{b.environments.length ? t('cicd.protectionAll') : t('cicd.protection', { branch: b.main ?? 'main' })}</p>
                 <ul id={`${id}-protection`} className="space-y-1">
                   {b.protection.map((x) => (
                     <li key={x} className="flex items-start gap-1.5 text-[13px]"><Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />{x}</li>

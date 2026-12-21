@@ -64,7 +64,7 @@ One entry per pipeline definition file. List the jobs in the order they run; `ne
 pipelines:
   - name: CI
     file: .github/workflows/ci.yml
-    on: [pull request, push to sprint/*]
+    on: [pull request, push to sprint/*, push to dev, push to test, push to main]
     jobs:
       - { name: install, kind: install, run: pnpm install --frozen-lockfile }
       - { name: lint, kind: lint, run: pnpm lint && pnpm typecheck, needs: [install], required: true }
@@ -75,9 +75,9 @@ pipelines:
         gate: "any coverage < 80% (coverageThreshold in scrum/config.json)"
         required: true
       - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test], required: true }
-      - { name: e2e, kind: e2e, run: pnpm e2e, needs: [build], required: true, description: Runs the Gherkin in scrum/backlog/features/ }
+      - { name: e2e, kind: e2e, run: pnpm e2e:ci, needs: [build], required: true, description: "Runs the Gherkin in scrum/backlog/features/ against a stack the job starts itself (docker compose); never against a cloud environment" }
       - { name: audit, kind: security, run: pnpm audit --audit-level high && gitleaks detect, needs: [install], required: true }
-      - { name: plan, kind: plan, run: terraform plan, needs: [build], description: Shows the infrastructure change; never applies it }
+      - { name: plan, kind: plan, environment: dev, run: terraform plan, needs: [build], description: "Shows the infrastructure change of the dev environment with the read-only plan role; never applies it" }
 ```
 
 | Field | Meaning |
@@ -89,22 +89,35 @@ pipelines:
 | `needs` | The jobs this one waits for. A job that waits for itself through others is an error. |
 | `gate` | When the job fails on purpose: a coverage threshold, a vulnerability level, an error budget. |
 | `required` | `true` when a pull request cannot be merged until the job passes (a required status check). |
-| `environment` | For `deploy`, `migrate`, `verify` and `approval`: the environment it acts on. |
+| `environment` | For `deploy`, `migrate`, `verify`, `approval`, an `e2e` job that runs against an environment, and `plan`: the environment it acts on (a `plan` job reads it with the `use: plan` access). Leave it out for an `e2e` job that starts its own stack. |
 | `description` | Anything the command does not say. |
 
-A pipeline that releases looks like this:
+A pipeline that releases looks like this. Each environment branch releases to its own environment (`scrum config branches`); write one pipeline per environment branch, or one pipeline whose jobs say which branch runs them:
 
 ```yaml
 pipelines:
-  - name: Deploy
-    file: .github/workflows/deploy.yml
-    on: push to main
+  - name: Release dev
+    file: .github/workflows/release.yml
+    on: push to dev
     jobs:
       - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
-      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: terraform apply -auto-approve }
+      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: pnpm cdk deploy --app cdk.out exam-dev-api }
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
-      - { name: approve-prod, kind: approval, environment: prod, needs: [smoke-dev], description: GitHub environment protection; the Product Owner approves }
-      - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: terraform apply -auto-approve }
+      - { name: e2e-dev, kind: e2e, environment: dev, needs: [smoke-dev], run: pnpm e2e --env dev, description: Every Gherkin scenario against the dev environment; the Sprint's final acceptance reads it }
+  - name: Release test
+    file: .github/workflows/release.yml
+    on: push to test (promotion from dev)
+    jobs:
+      - { name: migrate-test, kind: migrate, environment: test, run: pnpm db:migrate }
+      - { name: deploy-test, kind: deploy, environment: test, needs: [migrate-test], run: pnpm cdk deploy --app cdk.out exam-test-api }
+      - { name: smoke-test, kind: verify, environment: test, needs: [deploy-test], run: pnpm smoke --env test }
+  - name: Release prod
+    file: .github/workflows/release.yml
+    on: push to main (promotion from test)
+    jobs:
+      - { name: approve-prod, kind: approval, environment: prod, description: GitHub environment protection; the Product Owner approves }
+      - { name: migrate-prod, kind: migrate, environment: prod, needs: [approve-prod], run: pnpm db:migrate }
+      - { name: deploy-prod, kind: deploy, environment: prod, needs: [migrate-prod], run: pnpm cdk deploy --app cdk.out exam-prod-api }
       - { name: smoke-prod, kind: verify, environment: prod, needs: [deploy-prod], run: pnpm smoke --env prod }
 ```
 
@@ -117,13 +130,17 @@ One entry per environment, in the order a change goes through them. The dashboar
 ```yaml
 releases:
   - environment: dev
-    trigger: Every merge to main
+    trigger: Every push to dev (a Sprint merged into it)
     method: rolling
     migrations: Run before the new version starts; only additive changes (expand), removals in a later release (contract)
     verify: Smoke tests against /health and one sample exam
     rollback: Redeploy the previous image tag; migrations are additive, so the old version still runs
+  - environment: test
+    trigger: Every push to test (a promotion from dev)
+    method: rolling
+    verify: Smoke tests; then the testers' sign-off
   - environment: prod
-    trigger: A tag v* on main
+    trigger: Every push to main (a promotion from test)
     approval: Product Owner, in the GitHub environment "prod"
     method: blue-green
     verify: Health checks before the traffic switch; error rate watched for 15 minutes
@@ -142,15 +159,31 @@ releases:
 
 ```yaml
 branches:
-  main: main
-  work: sprint/NN
-  merge: pull-request                 # pull-request | direct
-  protection: [CI jobs marked required must pass, 1 approving review, No force pushes, No deletion]
+  environments: [dev, test, main]     # the environment branches, development first, production last: the same as `scrum config branches`
+  work: sprint/NN                     # cut from the first environment branch, merged back into it
+  merge: pull-request                 # how a Sprint branch is merged into the development branch: pull-request | direct
+  promotion: pull-request             # how a change moves to the next environment branch: pull-request | merge (`promotion` in scrum/config.json)
+  protection: [No direct pushes, CI jobs marked required must pass, 1 approving review, main accepts pull requests only from test and hotfix/*, No force pushes, No deletion]
 ```
+
+| Field | Meaning |
+|---|---|
+| `environments` | The environment branches in the order a change travels. Keep it the same as `scrum config branches`. |
+| `main` | Only for a project with a single branch instead of environment branches; not together with `environments`. |
+| `work` | The Sprint branch pattern. |
+| `merge`, `promotion` | See the comments above. |
+| `protection` | The rules every environment branch has; name the branch when a rule is for one of them only. |
 
 ## Cloud access
 
 How CI/CD signs in to each cloud environment. The dashboard shows a warning for `access-key`.
+
+Each environment can have two entries, told apart by `use`:
+
+| Use | For |
+|---|---|
+| `deploy` (default) | The release jobs of the environment's branch: may change the environment, within `permissions`. |
+| `plan` | The IaC plan CI makes on every push and pull request: **read-only** (the IaC state and describe/list on the resources; no write, no IAM change, no secret value). Trusted only by the plan job. |
 
 | Method | When |
 |---|---|
@@ -162,9 +195,15 @@ How CI/CD signs in to each cloud environment. The dashboard shows a warning for 
 ```yaml
 cloudAccess:
   - environment: dev
+    use: deploy                       # deploy (default) | plan
     method: oidc                      # oidc | service-role | access-key | other
     identity: arn:aws:iam::111111111111:role/exam-ci-deploy
-    permissions: Deploy the application stack only; no IAM changes
+    permissions: Deploy the application stack only; no IAM changes; trusted only for pushes to dev
+  - environment: dev
+    use: plan
+    method: oidc
+    identity: arn:aws:iam::111111111111:role/exam-ci-plan
+    permissions: "ReadOnlyAccess minus secret values, plus the state bucket and lock table read; trusted for sprint/*, hotfix/* and pull requests"
 ```
 
 ## Secrets
@@ -204,14 +243,14 @@ service: aws-codepipeline
 pipelines:
   - name: Checks
     file: infra/lib/pipeline-stack.ts
-    on: pull request to main (CodeConnections to GitHub)
+    on: pull request to dev or main (CodeConnections to GitHub)
     description: The result is posted to the pull request as the commit status "aws/checks" by the status reporter (EventBridge on the execution state, a Lambda function, a GitHub App)
     jobs:
       - { name: lint, kind: lint, service: aws-codebuild, run: buildspec-lint.yml, required: true }
       - { name: unit-test, kind: test, service: aws-codebuild, run: buildspec-test.yml, required: true, gate: "any coverage < 80% (scrum/config.json)" }
-  - name: Release
-    file: infra/pipeline.tf
-    on: push to main (CodeConnections to GitHub)
+  - name: Release dev
+    file: infra/lib/pipeline-stack.ts
+    on: push to dev (CodeConnections to GitHub)
     jobs:
       - { name: build, kind: build, service: aws-codebuild, run: buildspec.yml, required: true }
       - name: unit-test
@@ -222,13 +261,18 @@ pipelines:
         gate: "any coverage < 80% (scrum/config.json)"
       - { name: deploy-dev, kind: deploy, service: aws-codedeploy, environment: dev, needs: [unit-test] }
       - { name: smoke-dev, kind: verify, service: aws-codebuild, environment: dev, needs: [deploy-dev], run: buildspec-smoke.yml }
-      - { name: approve-prod, kind: approval, environment: prod, needs: [smoke-dev], description: CodePipeline manual approval action; the Product Owner approves in the console }
+  - name: Release prod
+    file: infra/lib/pipeline-stack.ts
+    on: push to main, a promotion from dev (CodeConnections to GitHub)
+    jobs:
+      - { name: build, kind: build, service: aws-codebuild, run: buildspec.yml, required: true }
+      - { name: approve-prod, kind: approval, environment: prod, needs: [build], description: CodePipeline manual approval action; the Product Owner approves in the console }
       - { name: deploy-prod, kind: deploy, service: aws-codedeploy, environment: prod, needs: [approve-prod], description: "Canary; the AfterAllowTraffic hook runs the smoke tests before the rest of the traffic moves" }
       - { name: smoke-prod, kind: verify, service: aws-codebuild, environment: prod, needs: [deploy-prod], run: buildspec-smoke.yml }
 releases:
-  - { environment: dev, trigger: Every merge to main, method: rolling }
+  - { environment: dev, trigger: Every push to dev, method: rolling }
   - environment: prod
-    trigger: After dev, on approval
+    trigger: Every push to main (a promotion), on approval
     approval: Product Owner, CodePipeline manual approval action
     method: canary
     verify: "CodeDeployDefault.LambdaCanary10Percent5Minutes, rolled back by the CloudWatch alarm on 5xx"
@@ -237,10 +281,11 @@ cloudAccess:
   - { environment: dev, method: service-role, identity: "arn:aws:iam::111111111111:role/exam-pipeline-deploy", permissions: Assumed by the pipeline's role in the tools account }
   - { environment: prod, method: service-role, identity: "arn:aws:iam::333333333333:role/exam-pipeline-deploy", permissions: Same as dev }
 branches:
-  main: main
+  environments: [dev, main]
   work: sprint/NN
   merge: pull-request
-  protection: [GitHub ruleset on main, 'Status "aws/checks" required', 1 approving review, No force pushes]
+  promotion: pull-request
+  protection: [GitHub ruleset on dev and main, 'Status "aws/checks" required', 1 approving review, No force pushes]
 secrets:
   - { name: GITHUB_APP_PRIVATE_KEY, purpose: The status reporter's GitHub App, store: AWS Secrets Manager (exam/tools/github-app), access: The status reporter's Lambda role }
 ```

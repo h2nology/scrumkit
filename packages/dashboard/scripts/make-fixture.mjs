@@ -113,11 +113,11 @@ const ARCHITECTURE_MD = [
 // scrum/tech/cicd.yaml and its notes, as written by the cicd skill (format: plugin/skills/cicd/pipeline-format.md).
 const CICD = `name: Online exam system
 service: github-actions
-description: GitHub Actions builds and checks every push; merges to main release to dev, tags release to staging and then to prod.
+description: GitHub Actions builds and checks every push; each environment branch releases to its own environment (dev → dev, staging → staging, main → prod), and a change moves on only by promotion.
 pipelines:
   - name: CI
     file: .github/workflows/ci.yml
-    on: [pull request, push to sprint/*]
+    on: [pull request, push to sprint/*, push to dev, push to staging, push to main]
     jobs:
       - { name: install, kind: install, run: pnpm install --frozen-lockfile, description: pnpm store cached by lock file hash }
       - { name: lint, kind: lint, run: pnpm lint && pnpm typecheck, needs: [install], required: true }
@@ -129,46 +129,56 @@ pipelines:
         required: true
       - { name: audit, kind: security, run: pnpm audit --audit-level high && gitleaks detect, needs: [install], gate: a high or critical vulnerability, required: true }
       - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test] , required: true }
-      - { name: e2e, kind: e2e, run: pnpm e2e, needs: [build], required: true, description: Runs the Gherkin in scrum/backlog/features/ against a local stack }
-      - { name: plan, kind: plan, run: terraform plan -out tfplan, needs: [build], description: Posts the plan to the pull request; never applies it }
-  - name: Deploy
-    file: .github/workflows/deploy.yml
-    on: [push to main, tag v*]
+      - { name: e2e, kind: e2e, run: pnpm e2e, needs: [build], required: true, description: Runs the Gherkin in scrum/backlog/features/ against a stack the job starts itself (docker compose) }
+      - { name: plan, kind: plan, environment: dev, run: terraform plan -out tfplan, needs: [build], description: Plans dev with the read-only plan role and posts it to the pull request; never applies it }
+  - name: Release dev
+    file: .github/workflows/release.yml
+    on: push to dev
     jobs:
       - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
       - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: terraform apply tfplan }
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
-      - { name: deploy-staging, kind: deploy, environment: staging, needs: [smoke-dev], run: terraform apply tfplan, description: Tags only }
+  - name: Release staging
+    file: .github/workflows/release.yml
+    on: push to staging (promotion from dev)
+    jobs:
+      - { name: deploy-staging, kind: deploy, environment: staging, run: terraform apply tfplan }
       - { name: smoke-staging, kind: verify, environment: staging, needs: [deploy-staging], run: pnpm smoke --env staging }
-      - { name: approve-prod, kind: approval, environment: prod, needs: [smoke-staging], description: "GitHub environment protection: the Product Owner approves" }
+  - name: Release prod
+    file: .github/workflows/release.yml
+    on: push to main (promotion from staging)
+    jobs:
+      - { name: approve-prod, kind: approval, environment: prod, description: "GitHub environment protection: the Product Owner approves" }
       - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: terraform apply tfplan }
       - { name: verify-prod, kind: verify, environment: prod, needs: [deploy-prod], gate: 5xx rate above 1% in 15 minutes rolls back }
 releases:
   - environment: dev
-    trigger: Every merge to main
+    trigger: Every push to dev (a Sprint merged into it)
     method: rolling
     migrations: Before the new version starts; additive changes only
     verify: Smoke tests against /health and one sample exam
     rollback: Redeploy the previous image tag
   - environment: staging
-    trigger: A tag v* on main
+    trigger: Every push to staging (a promotion from dev)
     method: rolling
     verify: Smoke tests and the E2E suite against staging
     rollback: Redeploy the previous tag
   - environment: prod
-    trigger: The same tag, after staging passes
+    trigger: Every push to main (a promotion from staging)
     approval: Product Owner, in the GitHub environment "prod"
     method: blue-green
     migrations: Expand before the switch, contract in the next release
     verify: Health checks before the traffic switch; 5xx rate watched for 15 minutes
     rollback: Switch the traffic back to the previous colour
 branches:
-  main: main
+  environments: [dev, staging, main]
   work: sprint/NN
   merge: pull-request
-  protection: [CI jobs marked required must pass, 1 approving review, No force pushes, No deletion]
+  promotion: pull-request
+  protection: [No direct pushes, CI jobs marked required must pass, 1 approving review, main accepts pull requests only from staging, No force pushes, No deletion]
 cloudAccess:
   - { environment: dev, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-deploy", permissions: Deploy the application stack; no IAM changes }
+  - { environment: dev, use: plan, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-plan", permissions: "Read-only: state and describe/list; trusted for sprint/* and pull requests" }
   - { environment: staging, method: oidc, identity: "arn:aws:iam::222222222222:role/exam-ci-deploy", permissions: Same as dev }
   - { environment: prod, method: oidc, identity: "arn:aws:iam::333333333333:role/exam-ci-deploy", permissions: Same as dev; usable only from the prod environment }
 secrets:

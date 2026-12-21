@@ -26,29 +26,38 @@ Each CI/CD service has its own reference. Once the service is chosen, read its r
 
 For a service without a reference, follow this file alone and tell the user that there are no service-specific rules for it yet.
 
+Where a reference says "the main branch", read **the production branch** (the last of `scrum config branches`); releases to the other environments come from their own environment branches, as in "Branching strategy" below.
+
 ## Design
 
 ### CI (runs on every push and pull request)
 
 In order; if an earlier step fails, the later ones do not run:
 
+Triggers: every push to a Sprint branch (`sprint/*`) and a hotfix branch (`hotfix/*`), every pull request into an environment branch, and every push to an environment branch (the merge result is checked again before it is released).
+
 1. Install dependencies (from the lock file, so it is reproducible)
 2. Static analysis, format check, type check
 3. Unit tests, with coverage measured (line, branch, function and statement, each kind the tool supports). **Fail when any of them is below `coverageThreshold` in `scrum/config.json`.** The measured scope is business code; it excludes test code, generated code, and configuration files.
 4. Build
-5. E2E tests (run the Gherkin in `scrum/backlog/features/`)
+5. E2E tests (run the Gherkin in `scrum/backlog/features/`) **against a stack the CI job starts itself**: the application built in step 4, with its database and other dependencies in containers or local emulators (for example a `docker compose` file or service containers, LocalStack, Azurite, the Firestore or Pub/Sub emulators), and test doubles for external services. Never point this step at a cloud environment: a Sprint branch is not released anywhere, so the dev environment runs other code, and a push must not change an environment's data. The E2E run against an environment is a separate job after its release (see "Final acceptance on the environment" below).
 6. Security checks: dependency vulnerability scanning and secret scanning; where needed, also static security analysis, container image scanning, and IaC checks
-7. IaC change plan (when there is IaC): only generate the plan and display the result; do not apply it
+7. IaC change plan (when there is IaC): only generate the plan and display the result; do not apply it. **Which environment**: on a Sprint branch, a hotfix branch, or a pull request into the development branch, plan against the dev environment (the environment of the development branch); on a pull request into another environment branch, plan against that branch's environment. **With read-only access**: the plan job gets its own identity per environment, separate from the deploy identity, that can only read (the IaC state, and describe/list on the resources), with no write, no IAM change and no secret value read; its trust is limited to the plan job (for OIDC, the repository and the branches or pull requests that run it; never only the repository). Record it in `cicd.yaml` as a `cloudAccess` entry with `use: plan`. When the IaC tool needs to resolve secrets or lookups to plan, grant only those reads and say which in `cicd.md`.
 
-Decide: which CI service to use (depending on where the code is hosted), which checks are required for merging, and how to use caching to make it fast.
+Decide: which CI service to use (depending on where the code is hosted), which checks are required for merging, and how to use caching to make it fast (the dependency store by lock-file hash, the build cache, and the container images of the E2E stack).
+
+#### Final acceptance on the environment
+
+After every release to an environment, the release pipeline runs the smoke tests (see "Smoke tests"). For the development branch, also give the release pipeline an `e2e` job after the smoke tests that runs every Gherkin scenario against the dev environment through its public entry point; the Sprint's final acceptance reads its result. It uses data set up for the tests and cleans it up, and it never runs against production.
 
 ### CD
 
-- What triggers a release to each environment. Recommended: release the **Sprint branch** to the dev environment automatically on every push, because each Story is accepted on dev as soon as it is implemented; release to the next environments after the Sprint branch is merged into the main branch; **a release to the production environment must have a manual approval step**.
+- What triggers a release to each environment: **each environment is released from its own environment branch** (`scrum config branches`), automatically on every push to that branch, that is, on every merge or promotion into it. The development branch releases to the dev environment (the Sprint's final acceptance runs there); every following branch to its own environment; the production branch to production, and **a release to the production environment must have a manual approval step**. Sprint and hotfix branches are never released to an environment: CI only.
+- Rebuild or promote the artifact: prefer building the image or package once and promoting the same artifact (by digest or version) through the environments when the CI service supports it; otherwise each environment branch builds from its own commit, which after a `--no-ff` promotion has the same tree as the branch it came from. Say which in `cicd.md`.
 - Release method: it must meet the zero-downtime requirements in the NFR (rolling update, blue-green, canary).
 - When database migrations run, and how rollback is guaranteed.
 - Smoke tests after every release (see below) and the rollback method.
-- How CI/CD accesses the cloud: a CI service outside the cloud uses short-lived credentials (e.g. OIDC); a service that runs inside the cloud (CodePipeline and CodeBuild, Cloud Build, Azure Pipelines with a managed identity) uses its service role, assuming a role in each environment's account when they differ. Do not store long-lived access keys in CI; grant the minimum permissions that are sufficient.
+- How CI/CD accesses the cloud, separately for **releasing** (`use: deploy`, only for the release jobs of that environment's branch) and for the **plan** CI makes on every push (`use: plan`, read-only, see CI step 7): a CI service outside the cloud uses short-lived credentials (e.g. OIDC); a service that runs inside the cloud (CodePipeline and CodeBuild, Cloud Build, Azure Pipelines with a managed identity) uses its service role, assuming a role in each environment's account when they differ. Do not store long-lived access keys in CI; grant the minimum permissions that are sufficient.
 - **Environments that share a cloud account** (see "Environments that share an account" in the `iac` skill): prefer a deploy role per environment, limited to that environment's resources, and have every release job assume the role of its own environment and pass the environment explicitly (`-c env=lt`, the stack name). When the user wants one deploy role for all of them, it is allowed with the compensating controls of the IaC provider reference (for AWS, "When the environments share roles"): every release job still passes its environment explicitly, the role session is named with the environment, and the stacks of every environment but dev are protected against replacement. Either way, `cicd.yaml` has a `cloudAccess` entry per environment; with a shared role they have the same `identity`, and `cicd.md` says why and which controls make up for it. When one of them is a load-test environment, say in `cicd.md` how its tests are kept from exhausting the quotas the other environments share (schedule, reserved concurrency).
 
 ### Smoke tests (required)
@@ -64,7 +73,11 @@ The local Agent makes no changes to the production environment; the production e
 
 ### Branching strategy
 
-One branch per Sprint (`sprint/NN`), merged into the main branch when the Sprint ends. Decide: whether to merge through pull requests, and the protection rules for the main branch (CI must pass, force pushes forbidden).
+Environment branches, in the order of `scrum config branches` (default `dev` → `test` → `main`), and one branch per Sprint (`sprint/NN`), cut from the development branch and merged back into it when the Sprint ends. A change reaches the next environment only by **promotion**: a merge of the whole branch into the next one (see "Promotion" in the git skill). Decide:
+
+- Whether the Sprint branch is merged into the development branch through a pull request (`branches.merge`), and how promotions are done (`promotion` in `scrum/config.json`: a pull request the user merges, by default, or a local merge by the agent after approval).
+- The protection rules of every environment branch: no direct pushes (changes only through pull requests, or by the people and the agent allowed to merge), CI must pass, force pushes and deletion forbidden. The production branch accepts pull requests only from the branch before it (and from `hotfix/*`), when the CI service can enforce it.
+- That each environment can only be released from its own branch (a deployment branch rule on the environment, or a branch filter on the release trigger).
 
 ### Secret management
 
@@ -97,7 +110,8 @@ Request approval (type `cicd`; the artifact is `scrum/tech/cicd.yaml`, and its n
 3. Create the roles and permissions CI/CD needs to access the cloud with IaC (hand over to `scrum:iac`; this is a permission change and must be approved as high-risk).
 4. After pushing, **actually run it end to end once**: confirm every step runs and passes. Then confirm the coverage gate is effective (look at the pipeline settings and output and confirm it fails when coverage is below the threshold).
 5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment), smoke tests included, and they must pass. Confirm they can fail too: they report a failure when pointed at a broken or missing endpoint.
-6. Tell the user the result: what ran successfully and what still needs them to set up. Do not say it is set up when something has not run successfully.
+6. Confirm the two boundaries of CI on a Sprint branch: the E2E job runs against the stack it starts itself (its log shows the local address, not a cloud URL), and the plan identity is read-only (an apply or a write with it is refused by the cloud; try one harmless write, such as tagging a resource, and expect `AccessDenied` or its equivalent).
+7. Tell the user the result: what ran successfully and what still needs them to set up. Do not say it is set up when something has not run successfully.
 
 ## When changing the pipeline
 

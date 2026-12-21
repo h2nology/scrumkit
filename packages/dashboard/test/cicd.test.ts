@@ -43,6 +43,21 @@ secrets: [{ name: TOKEN, store: Secrets Manager, environments: prod }]
     expect(d.secrets[0]).toMatchObject({ name: 'TOKEN', environments: ['prod'] });
   });
 
+  it('reads the environment branches and how a change is promoted', () => {
+    const d = parse(`${HEAD}branches: { environments: [dev, test, main], work: sprint/NN, merge: direct, promotion: merge, protection: No direct pushes }\n`);
+    expect(d.branches).toEqual({ environments: ['dev', 'test', 'main'], main: undefined, work: 'sprint/NN', merge: 'direct', promotion: 'merge', protection: ['No direct pushes'] });
+    expect(errorOf(`${HEAD}branches: { environments: [dev, dev] }\n`)).toBe('duplicate branches.environments[1] dev');
+    expect(errorOf(`${HEAD}branches: { environments: [dev, main], main: main }\n`)).toMatch(/^badValue branches.main/);
+    expect(errorOf(`${HEAD}branches: { promotion: rebase }\n`)).toMatch(/^badValue branches.promotion/);
+  });
+
+  it('keeps a read-only plan access apart from the deploy access of the same environment', () => {
+    const d = parse(`${HEAD}cloudAccess:\n  - { environment: dev, method: oidc }\n  - { environment: dev, use: plan, method: oidc }\n`);
+    expect(d.cloudAccess.map((a) => [a.environment, a.use])).toEqual([['dev', 'deploy'], ['dev', 'plan']]);
+    expect(errorOf(`${HEAD}cloudAccess:\n  - { environment: dev, method: oidc }\n  - { environment: dev, use: deploy, method: oidc }\n`)).toBe('duplicate cloudAccess[1] dev (deploy)');
+    expect(errorOf(`${HEAD}cloudAccess: [{ environment: dev, use: apply, method: oidc }]\n`)).toMatch(/^badValue cloudAccess\[0\].use/);
+  });
+
   it('takes a known service id or any product name, for the design, a pipeline or a job', () => {
     const d = parse(`name: x
 service: Woodpecker CI
@@ -99,7 +114,8 @@ cloudAccess: [{ environment: dev, method: service-role }]
   it('accepts the design of the fixture project', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../scripts/make-fixture.mjs'), 'utf8').match(/const CICD = `([\s\S]*?)`;/)![1];
     const d = parse(src);
-    expect(d.pipelines.map((p) => p.jobs.length)).toEqual([7, 8]);
+    expect(d.pipelines.map((p) => p.jobs.length)).toEqual([7, 3, 2, 3]);
+    expect(d.branches?.environments).toEqual(['dev', 'staging', 'main']);
     expect(d.releases.map((r) => r.environment)).toEqual(['dev', 'staging', 'prod']);
     for (const p of d.pipelines) expect(unverifiedDeploys(p)).toEqual([]);
   });

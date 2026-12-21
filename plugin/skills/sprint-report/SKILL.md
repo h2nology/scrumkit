@@ -28,7 +28,7 @@ For each module:
 
 - `name`: the name the user knows it by (`Frontend`, `Backend`, `IaC`); `kind`: `frontend`, `backend`, `mobile`, `iac`, `shared` or `other`; `paths`: the directories counted.
 - `linesOfCode`: the lines of product code in those directories at the end of the Sprint (excluding test code, generated code, dependencies and build output). Use `cloc`, `tokei` or `scc` on the paths if one is available; if not, `git ls-files <paths>` plus `wc -l`, with the same exclusions.
-- `linesAdded` / `linesDeleted` / `filesChanged`: the change in this Sprint. `git diff --shortstat <main branch>...<the Sprint's branch> -- <paths>`, likewise excluding generated files and lock files.
+- `linesAdded` / `linesDeleted` / `filesChanged`: the change in this Sprint. The report is written after the Sprint branch is merged into the development branch, so compare with the development branch as it was before the merge: `git diff --shortstat <merge commit>^1...<the Sprint's branch> -- <paths>`, likewise excluding generated files and lock files.
 
 Test code is not a module: it is counted by the test numbers below. Code that belongs to no module (scripts, configuration) is left out rather than put in a catch-all module.
 

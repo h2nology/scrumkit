@@ -1,7 +1,7 @@
 // Initializes the scrum/ directory. Safe to run again: existing files are never overwritten.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PLUGIN_ROOT, SCHEMA_VERSION, SPRINT0_STEPS, appendEvent, files, now, scrumDir, writeJson } from './store.mjs';
+import { DEFAULT_BRANCHES, PLUGIN_ROOT, SCHEMA_VERSION, SPRINT0_STEPS, appendEvent, files, now, scrumDir, writeJson } from './store.mjs';
 
 const DIRS = [
   'product',
@@ -44,7 +44,8 @@ export function initProject(root, { name } = {}) {
       coverageThreshold: 80,
       hasUi: null,
       usesCloud: null,
-      mainBranch: 'main',
+      branches: DEFAULT_BRANCHES,
+      promotion: 'pull-request',
       useClaudeMd: null,
     },
     'config',

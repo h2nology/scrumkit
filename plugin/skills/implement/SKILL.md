@@ -74,9 +74,9 @@ After it has passed code review (and UI review), check it yourself against `defi
 - The reviews have no unresolved critical problems
 - Constitution checks pass
 - The documentation is consistent with the implementation (API definition, DB design, ADRs, architecture diagrams)
-- Committed to the Sprint branch, and pushed so CI runs and the dev environment gets it
+- Committed to the Sprint branch, and pushed so CI runs (the Sprint branch is not released to an environment; the dev environment gets the Story when the Sprint branch is merged into the development branch)
 
-Then `scrum story step <id> acceptance` and invoke `scrum:acceptance <id>`. It runs the scenarios on the real commit and environment, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
+Then `scrum story step <id> acceptance` and invoke `scrum:acceptance <id>`. It runs the scenarios on the real commit, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
 
 ## When a Story is done
 
@@ -90,7 +90,7 @@ After all Stories in the Sprint are done (each accepted on its own):
 scrum sprint step acceptance
 ```
 
-Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression, the Sprint report and the merge (`/scrum:next`).
+Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression, the merge into the development branch, the final acceptance on it, and the Sprint report (`/scrum:next`).
 
 ## When not everything fits in the Sprint
 

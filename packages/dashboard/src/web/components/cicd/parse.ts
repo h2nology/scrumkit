@@ -11,7 +11,11 @@ export type JobKind = (typeof JOB_KINDS)[number];
 export const RELEASE_METHODS = ['rolling', 'blue-green', 'canary', 'recreate', 'other'] as const;
 /** service-role: a role or service account of the cloud itself (CodeBuild's service role, a Cloud Build service account, a managed identity): no key to store. */
 export const ACCESS_METHODS = ['oidc', 'service-role', 'access-key', 'other'] as const;
+/** What the access is for: releasing (deploy, the default) or the read-only IaC plan that CI makes on every push (plan). */
+export const ACCESS_USES = ['deploy', 'plan'] as const;
 export const MERGE_WAYS = ['pull-request', 'direct'] as const;
+/** How a change moves to the next environment branch: a pull request a person merges, or a local merge by the agent. */
+export const PROMOTION_WAYS = ['pull-request', 'merge'] as const;
 
 export interface Job {
   name: string;
@@ -50,14 +54,21 @@ export interface Release {
 }
 
 export interface Branches {
+  /** The environment branches, development first, production last (the same order as `branches` in scrum/config.json). */
+  environments: string[];
+  /** A design from before environment branches: the one branch the Sprint branches merge into. */
   main?: string;
   work?: string;
+  /** How the Sprint branch is merged into the development branch. */
   merge?: (typeof MERGE_WAYS)[number];
+  /** How a change moves from one environment branch to the next. */
+  promotion?: (typeof PROMOTION_WAYS)[number];
   protection: string[];
 }
 
 export interface CloudAccess {
   environment: string;
+  use: (typeof ACCESS_USES)[number];
   method: (typeof ACCESS_METHODS)[number];
   identity?: string;
   permissions?: string;
@@ -140,16 +151,26 @@ function build(doc: Obj): CicdDesign {
 
   let branches: Branches | undefined;
   if (root.branches != null) {
-    const b = obj(root.branches, 'branches', ['main', 'work', 'merge', 'protection']);
-    branches = { main: text(b, 'main', 'branches'), work: text(b, 'work', 'branches'), merge: oneOf(text(b, 'merge', 'branches'), MERGE_WAYS, 'branches.merge'), protection: texts(b, 'protection', 'branches') };
+    const b = obj(root.branches, 'branches', ['environments', 'main', 'work', 'merge', 'promotion', 'protection']);
+    const environments = texts(b, 'environments', 'branches');
+    unique(environments, (x) => x, 'branches.environments');
+    if (environments.length && b.main != null) fail('badValue', 'branches.main', 'give either environments (the environment branches) or main (a single branch), not both');
+    branches = {
+      environments,
+      main: text(b, 'main', 'branches'),
+      work: text(b, 'work', 'branches'),
+      merge: oneOf(text(b, 'merge', 'branches'), MERGE_WAYS, 'branches.merge'),
+      promotion: oneOf(text(b, 'promotion', 'branches'), PROMOTION_WAYS, 'branches.promotion'),
+      protection: texts(b, 'protection', 'branches'),
+    };
   }
 
   const cloudAccess: CloudAccess[] = list(root, 'cloudAccess', '$').map((ra, ai) => {
     const w = `cloudAccess[${ai}]`;
-    const a = obj(ra, w, ['environment', 'method', 'identity', 'permissions']);
-    return { environment: text(a, 'environment', w, true), method: oneOf(text(a, 'method', w, true), ACCESS_METHODS, `${w}.method`)!, identity: text(a, 'identity', w), permissions: text(a, 'permissions', w) };
+    const a = obj(ra, w, ['environment', 'use', 'method', 'identity', 'permissions']);
+    return { environment: text(a, 'environment', w, true), use: oneOf(text(a, 'use', w), ACCESS_USES, `${w}.use`) ?? 'deploy', method: oneOf(text(a, 'method', w, true), ACCESS_METHODS, `${w}.method`)!, identity: text(a, 'identity', w), permissions: text(a, 'permissions', w) };
   });
-  unique(cloudAccess, (a) => a.environment, 'cloudAccess');
+  unique(cloudAccess, (a) => `${a.environment} (${a.use})`, 'cloudAccess');
 
   const secrets: Secret[] = list(root, 'secrets', '$').map((rs, si) => {
     const w = `secrets[${si}]`;

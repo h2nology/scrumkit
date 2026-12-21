@@ -125,5 +125,5 @@ scrum sprint close --goal-achieved true|false     # follow the judgment the user
 This command: records the points of the completed Stories as the Velocity; returns the unfinished Stories to the Product Backlog (their status goes back to `ready`, and they do not count toward the Velocity); and switches the phase back to Backlog Refinement.
 
 - Stories returned to the Backlog: confirm with the user whether their priority and acceptance criteria need adjusting.
-- Commit with the git skill (`docs(retro): Sprint 1 Retrospective`). When the Sprint's branch has already been merged, commit on the main branch.
+- Commit with the git skill (`docs(retro): Sprint 1 Retrospective`). When the Sprint's branch has already been merged, commit on the development branch.
 - Tell the user that this Sprint has ended: the Velocity, and which improvement actions were carried out. The next step is Backlog Refinement or Sprint Planning (`/scrum:next`).

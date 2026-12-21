@@ -39,6 +39,7 @@
         "cloud-change",
         "sprint-report",
         "merge",
+        "promote",
         "retro-actions",
         "other"
       ]

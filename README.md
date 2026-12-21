@@ -3,7 +3,7 @@
 一个 Claude Code plugin：让 Claude 按 Scrum 的流程，和你一起从零开始开发企业级应用。
 
 - **流程**：Sprint 0 → Backlog Refinement → Sprint 循环（Planning → 实现 → 验收 → Retrospective）。
-- **你的角色**：Claude 负责推进和动手；你负责做决定。需求、架构、UI 主题、mockup、云资源变更、合并到主分支等关键节点，都要你确认后才继续。
+- **你的角色**：Claude 负责推进和动手；你负责做决定。需求、架构、UI 主题、mockup、云资源变更、合并到开发分支、晋升到下一个环境分支等关键节点，都要你确认后才继续。
 - **Dashboard**：所有进度和产出物都写在项目的 `scrum/` 目录里，并在本地 dashboard 上实时显示。你可以在上面查看架构图、API、DB 设计、mockup、报告，也可以直接在上面确认或驳回。
 
 需求定义见 [requirements.md](requirements.md)。
@@ -100,12 +100,21 @@ scrum config set coverageThreshold=85
 
 | 阶段 | 做什么 | 需要你确认的 |
 |---|---|---|
-| Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期，开分支 `sprint/NN` | Sprint Goal 和 Story |
-| 实现 | 一次一个 Story，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收时运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的验收 |
-| Sprint Review | 在最终的提交上把所有 E2E 场景再跑一遍，生成 Sprint 报告，合并到主分支 | Sprint 报告、合并 |
+| Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期，从开发分支（默认 `dev`）开出分支 `sprint/NN` | Sprint Goal 和 Story |
+| 实现 | 一次一个 Story，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收在 Sprint 分支上进行：运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的验收 |
+| Sprint Review | 在 Sprint 分支的最终提交上把所有 E2E 场景再跑一遍；合并到开发分支，等 CI/CD 发布到 dev 环境后，在 dev 环境上做最终验收；生成 Sprint 报告 | 合并、Sprint 报告 |
 | Retrospective | 用本 Sprint 的实际数据回顾，得出改进行动，并落实到宪法、DoR / DoD、脚本和检查、文档，以及（项目使用时的）CLAUDE.md | 改进行动 |
 
 一个 Sprint 结束后，回到 Backlog Refinement 或直接开始下一个 Sprint 的 Planning。
+
+### 分支和环境
+
+仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `scrum config set branches=develop:dev,staging:stg,main:prod` 改名或增减）。
+
+- Sprint 分支 `sprint/NN` 从开发分支（第一个）开出，Sprint 结束时合并回开发分支；Sprint 分支本身只跑 CI，不发布到任何环境。
+- 变更只能通过**晋升**进入下一个环境分支（dev → test → main），不能跳级。晋升不属于 Sprint 流程，由你决定什么时候做，每次都要确认。
+- 晋升的方式由 `promotion` 决定：默认 `pull-request`（Claude 发起 PR，由你或 CI 规则合并）；也可以设为 `merge`（确认后由 Claude 在本地合并并 push）。
+- 发布到生产环境时，CI/CD 里还有一次人工批准。
 
 ## 怎么确认
 
@@ -165,7 +174,7 @@ plugin 带有几个 hook，在 Claude 执行命令或写文件时自动检查：
 
 ```
 scrum/
-├── config.json        # 配置：语言、覆盖率阈值、是否有 UI、是否用云、主分支等
+├── config.json        # 配置：语言、覆盖率阈值、是否有 UI、是否用云、环境分支和晋升方式等
 ├── state.json         # 当前阶段、Sprint、Story 和步骤
 ├── events.jsonl       # 活动记录
 ├── product/           # Product Goal、用户画像、Story Map、非功能需求

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  SPRINT0_STEPS, ScrumError, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
+  PROMOTION_WAYS, SPRINT0_STEPS, ScrumError, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
   requireInitialized, scrumDir, writeJson, writeState,
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
@@ -22,7 +22,9 @@ const HELP = `scrum - state management CLI of the Scrum plugin
   scrum next [--json]
   scrum validate
 
-  scrum config get | set <key>=<value>...
+  scrum config get | branches | set <key>=<value>...   branches: the environment branches in order, and the promotion way
+                         branches=<branch>[:<environment>],...   environment branches, development first, production last
+                         promotion=pull-request|merge             how a change moves to the next environment branch
   scrum state get | set <key>=<value>...          key: phase / sprint / sprintStep / story / storyStep
   scrum sprint0 <step> <pending|in_progress|done|skipped>
   scrum event --type <type> --message <text>
@@ -163,6 +165,7 @@ async function main() {
     }
     case 'config': {
       const config = readConfig(root);
+      if (sub === 'branches') return out({ branches: branchChain(config), promotion: config.promotion ?? 'pull-request' });
       if (sub === 'set') {
         for (const [k, v] of Object.entries(parseKv(rest))) {
           if (k === 'coverageThreshold') {
@@ -170,7 +173,14 @@ async function main() {
             if (Number.isNaN(n) || n < 80 || n > 100) throw new ScrumError('coverageThreshold must be between 80 and 100 (80 is the floor and cannot be lowered)');
             config[k] = n;
           } else if (['hasUi', 'usesCloud', 'useClaudeMd'].includes(k)) config[k] = v === 'null' ? null : v === 'true';
-          else if (['projectName', 'language', 'mainBranch'].includes(k)) config[k] = v;
+          else if (['projectName', 'language'].includes(k)) config[k] = v;
+          else if (k === 'branches') {
+            config.branches = parseBranchChain(v);
+            delete config.mainBranch;
+          } else if (k === 'promotion') {
+            if (!PROMOTION_WAYS.includes(v)) throw new ScrumError(`promotion must be one of: ${PROMOTION_WAYS.join(', ')}`);
+            config.promotion = v;
+          } else if (k === 'mainBranch') throw new ScrumError('mainBranch is replaced by branches: scrum config set branches=dev:dev,test:test,main:prod');
           else if (k === 'uiLibrary') config[k] = v === 'null' || v === '' ? null : v;
           else throw new ScrumError(`Field cannot be changed: ${k}`);
         }

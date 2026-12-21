@@ -19,6 +19,41 @@ export const SPRINT0_STEPS = [
 
 export class ScrumError extends Error {}
 
+// The environment branches, from development to production. A Sprint branch is cut from the first and
+// merged back into it; a change is promoted one branch at a time; the last one is what production runs.
+export const DEFAULT_BRANCHES = [
+  { name: 'dev', environment: 'dev' },
+  { name: 'test', environment: 'test' },
+  { name: 'main', environment: 'prod' },
+];
+export const PROMOTION_WAYS = ['pull-request', 'merge'];
+
+/** The project's environment branches: `branches` in the config, else a project from before it existed (`mainBranch` only), else the default. */
+export function branchChain(config) {
+  if (Array.isArray(config?.branches) && config.branches.length) return config.branches;
+  if (config?.mainBranch) return [{ name: config.mainBranch, environment: null }];
+  return DEFAULT_BRANCHES;
+}
+
+/** Parse `dev:dev,test:test,main:prod` (the environment after the colon is optional) into the branch chain. */
+export function parseBranchChain(text) {
+  const chain = String(text).split(',').map((s) => s.trim()).filter(Boolean).map((entry) => {
+    const [name, environment = '', ...extra] = entry.split(':').map((s) => s.trim());
+    if (extra.length || !name) throw new ScrumError(`Expected <branch>[:<environment>]: ${entry}`);
+    if (!/^[A-Za-z0-9._/-]+$/.test(name) || name.startsWith('/') || name.endsWith('/') || name.includes('..')) throw new ScrumError(`Not a valid branch name: ${name}`);
+    if (name.startsWith('sprint/')) throw new ScrumError(`${name}: sprint/ is the prefix of the Sprint branches; an environment branch cannot use it`);
+    return { name, environment: environment || null };
+  });
+  if (!chain.length) throw new ScrumError('branches needs at least one branch');
+  const names = chain.map((b) => b.name);
+  const dup = names.find((n, i) => names.indexOf(n) !== i);
+  if (dup) throw new ScrumError(`Branch listed twice: ${dup}`);
+  const envs = chain.map((b) => b.environment).filter(Boolean);
+  const dupEnv = envs.find((e, i) => envs.indexOf(e) !== i);
+  if (dupEnv) throw new ScrumError(`Environment released from two branches: ${dupEnv}`);
+  return chain;
+}
+
 /** Find the project root: env var first, then walk up looking for scrum/config.json, then the current directory. */
 export function findProjectRoot(start = process.cwd()) {
   if (process.env.SCRUM_PROJECT_DIR) return path.resolve(process.env.SCRUM_PROJECT_DIR);

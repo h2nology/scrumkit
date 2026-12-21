@@ -207,7 +207,7 @@ export interface Snapshot {
   project: { root: string; name: string };
   initialized: boolean;
   status: Status | null;
-  config: { projectName?: string; language?: string; coverageThreshold?: number; hasUi?: boolean | null; usesCloud?: boolean | null; uiLibrary?: string | null; mainBranch?: string } | null;
+  config: { projectName?: string; language?: string; coverageThreshold?: number; hasUi?: boolean | null; usesCloud?: boolean | null; uiLibrary?: string | null; mainBranch?: string; branches?: { name: string; environment?: string | null }[]; promotion?: 'pull-request' | 'merge' } | null;
   state: { phase?: string; sprint?: number | null; sprintStep?: string | null; story?: string | null; storyStep?: string | null; updatedAt?: string } | null;
   backlog: BacklogItem[];
   storyMap: StoryMap | null;

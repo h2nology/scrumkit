@@ -43,7 +43,39 @@
         "null"
       ]
     },
+    "branches": {
+      "description": "The environment branches, from development to production. A Sprint branch is cut from the first one and merged back into it; a change is promoted to the next one at a time; the last one is what production runs",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "environment": {
+            "description": "The environment (name in scrum/tech/environments.json) that CI/CD releases this branch to; null when none",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "promotion": {
+      "description": "How a change moves to the next environment branch: pull-request (the agent opens it; a person or the CI rules merge it) or merge (the agent merges locally and pushes, after approval)",
+      "type": "string",
+      "enum": [
+        "pull-request",
+        "merge"
+      ]
+    },
     "mainBranch": {
+      "description": "Deprecated: replaced by branches. Read as a single-branch chain when branches is absent",
       "type": "string"
     },
     "useClaudeMd": {

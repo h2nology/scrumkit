@@ -72,7 +72,7 @@ Goal: an empty project that runs end to end and in which writing business code c
    - Write how to start it locally into the README
    - `.gitignore` must contain `.env`, build output, and the IaC state
 2. **Confirm that it works locally**: actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.
-3. **Publish the code to the repository**: ask the user for the remote repository's address. If there is none, ask them to create one; after the user agrees, push `sprint/00`.
+3. **Publish the code to the repository**: ask the user for the remote repository's address. If there is none, ask them to create one. Confirm the environment branches with the user (`scrum config branches`, default `dev` → `test` → `main`, each with the environment it releases to); when the remote already has its own names, record them with `scrum config set branches=...`, and ask how promotions should be done (`scrum config set promotion=pull-request|merge`; a pull request the user merges is the default). Create the missing environment branches ("Creating the environment branches" in the git skill); after the user agrees, push them together with `sprint/00`.
 4. **CI/CD**: set up the pipeline according to `scrum/tech/cicd.yaml`, and actually get it to run through once (invoke "Setup" in `scrum:cicd`).
 5. **Cloud environment** (when `usesCloud` is true): invoke `scrum:iac` to set up the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. Once it is set up, deploy the health check to it and confirm that it also works in the cloud.
 6. Put what has been set up into a checklist and tell the user: which things were actually verified, and which have not been done yet and why.
@@ -82,6 +82,6 @@ Goal: an empty project that runs end to end and in which writing business code c
 After all the steps are `done` or `skipped`:
 
 1. `scrum validate` to confirm that there are no problems with the files in `scrum/`.
-2. Request approval to merge `sprint/00` into the main branch (type `merge`), and after obtaining agreement, merge according to the git skill.
+2. Request approval to merge `sprint/00` into the development branch (type `merge`), and after obtaining agreement, merge according to the git skill. Confirm that CI ran on the development branch and, when there is a cloud environment, that it released the health check to the dev environment and the smoke tests passed. Sprint 0 is not promoted further unless the user asks (see "Promotion" in the git skill).
 3. `scrum state set phase=refinement`.
 4. Tell the user that Sprint 0 is complete, summarize what was settled (Product Goal, technology stack, architecture, environments), and that the next step is Backlog Refinement (`/scrum:next`).

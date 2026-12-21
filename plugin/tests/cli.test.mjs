@@ -40,6 +40,37 @@ test('the coverage threshold cannot go below 80', () => {
   assert.equal(scrum(dir, ['config', 'set', 'coverageThreshold=90']).json().coverageThreshold, 90);
 });
 
+test('the environment branches default to dev, test, main and can be configured', () => {
+  const dir = tmpProject();
+  const def = scrum(dir, ['config', 'branches']).json();
+  assert.deepEqual(def.branches.map((b) => [b.name, b.environment]), [['dev', 'dev'], ['test', 'test'], ['main', 'prod']]);
+  assert.equal(def.promotion, 'pull-request');
+
+  const set = scrum(dir, ['config', 'set', 'branches=develop:dev,staging:stg,main:prod', 'promotion=merge']).json();
+  assert.deepEqual(set.branches, [{ name: 'develop', environment: 'dev' }, { name: 'staging', environment: 'stg' }, { name: 'main', environment: 'prod' }]);
+  assert.equal(set.promotion, 'merge');
+  assert.deepEqual(scrum(dir, ['config', 'set', 'branches=develop,main:prod']).json().branches[0], { name: 'develop', environment: null });
+  assert.equal(scrum(dir, ['validate']).code, 0);
+
+  assert.match(scrum(dir, ['config', 'set', 'branches=dev,dev']).stderr, /listed twice/);
+  assert.match(scrum(dir, ['config', 'set', 'branches=dev:x,test:x']).stderr, /two branches/);
+  assert.match(scrum(dir, ['config', 'set', 'branches=sprint/main']).stderr, /prefix of the Sprint branches/);
+  assert.match(scrum(dir, ['config', 'set', 'promotion=rebase']).stderr, /promotion must be one of/);
+  assert.match(scrum(dir, ['config', 'set', 'mainBranch=main']).stderr, /replaced by branches/);
+});
+
+test('a project configured before environment branches keeps its main branch as a one-branch chain', () => {
+  const dir = tmpProject();
+  const file = path.join(dir, 'scrum', 'config.json');
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  delete config.branches;
+  delete config.promotion;
+  config.mainBranch = 'trunk';
+  fs.writeFileSync(file, JSON.stringify(config));
+  assert.deepEqual(scrum(dir, ['config', 'branches']).json(), { branches: [{ name: 'trunk', environment: null }], promotion: 'pull-request' });
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
 test('Sprint 0 advances in order and moves on to refinement when complete', () => {
   const dir = tmpProject();
   let next = scrum(dir, ['next', '--json']).json();

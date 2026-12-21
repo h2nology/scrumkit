@@ -90,7 +90,7 @@ Definition of Done（Story满足以下全部条件才算完成）：
 - UI审查通过（如果有UI页面）
 - 宪法检查全部通过
 - CI通过
-- 架构变更已写进IaC，并已发布到开发环境
+- 架构变更已写进IaC，并已发布到开发环境（在Sprint结束合并到开发分支之后的最终验收里确认）
 - 文档已同步更新（API定义、DB设计、ADR、架构图）
 - 已commit到该Sprint的branch
 
@@ -147,7 +147,7 @@ Scenario: 时间到自动交卷
 - 从Backlog Refinement的结果里，确定这次Sprint要实现的功能（只能选满足 Definition of Ready 的Story）
 - 确定Sprint Goal
 - 确定Sprint的截止日期
-- 为这个Sprint开一个branch
+- 从开发分支（默认`dev`）为这个Sprint开一个branch
 
 #### 2. 功能实现
 
@@ -182,7 +182,9 @@ Scenario: 时间到自动交卷
 - 通过该Story定下的Gherkin，进行E2E测试，由此来验收
 - 逐条检查 Definition of Done
 - 显示Sprint报告：Sprint Goal是否达成，完成的Story和点数（Velocity），代码规模，测试数量（单体测试，E2E测试），单体测试密度，单体测试覆盖率，代码审查结果等
-- 使用者确认后，把该Sprint的branch合并到主分支
+- 每个Story实现后，在Sprint的branch上验收（本地运行E2E）
+- Sprint结束时，使用者确认后，把该Sprint的branch合并到开发分支；只有开发分支会被CI/CD发布到开发环境，合并并发布后在开发环境上对本Sprint的所有Story做最终验收
+- 之后向下一个环境分支的晋升（dev → test → main）由使用者决定，见"分支策略"
 
 #### 6. Retrospective
 
@@ -265,10 +267,19 @@ scrum/
 | Sprint Planning | Sprint Goal、截止日期和选入的Story |
 | 功能实现 | mockup |
 | 云资源变更 | 见"云资源的安全闸" |
-| 验收 | Sprint报告，合并到主分支 |
+| 验收 | 合并到开发分支，Sprint报告 |
+| 晋升（使用者决定时） | 把一个环境分支晋升到下一个（例：dev → test），每次单独确认 |
 | Retrospective | 改进措施 |
 
 驳回时可以填写理由，Agent根据理由修改后重新提交确认。
+
+## 分支策略
+
+- 环境分支：按变更流动的顺序排列，默认`dev` → `test` → `main`，每个分支由CI/CD发布到对应的环境（dev环境、test环境、生产环境）。分支名和对应的环境可以配置（`scrum/config.json`的`branches`）
+- Sprint分支`sprint/NN`从开发分支（第一个环境分支）开出，Sprint结束时合并回开发分支；Sprint分支只跑CI，不发布到任何环境
+- 晋升：变更只能逐级进入下一个环境分支，不能跳级。默认由Agent发起pull request，由使用者或CI规则合并；也可以配置为由Agent在使用者确认后在本地合并并push（`promotion`）
+- 每个环境分支都要设置保护：不能直接push，CI必须通过，禁止force push和删除
+- 紧急修复：从需要的环境分支开出`hotfix/`分支，修复后同样经确认合并，再合并回前面的每个环境分支，直到开发分支
 
 ## 云资源的安全闸
 

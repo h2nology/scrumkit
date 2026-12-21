@@ -6,7 +6,7 @@ import { useSnapshot } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { Grid, Mono, SchemaErrorView, td } from '../spec';
 import { Badge } from '../ui/badge';
-import { parseCicd, type CicdDesign, type Pipeline, type Release } from './parse';
+import { parseCicd, unverifiedDeploys, type CicdDesign, type Pipeline, type Release } from './parse';
 import { serviceInfo } from './services';
 import { KIND_ICON, PipelineDiagram } from './PipelineDiagram';
 
@@ -58,6 +58,7 @@ function PipelineCard({ id, pipeline }: { id: string; pipeline: Pipeline }) {
     [t, serviceName],
   );
   const toggle = (job: string) => setSelected((cur) => (cur === job ? undefined : job));
+  const unverified = useMemo(() => unverifiedDeploys(pipeline), [pipeline]);
 
   return (
     <div id={id} className="space-y-3 rounded-lg border bg-card p-4">
@@ -77,6 +78,11 @@ function PipelineCard({ id, pipeline }: { id: string; pipeline: Pipeline }) {
         )}
       </header>
       {pipeline.description && <p className="text-sm text-muted-foreground">{pipeline.description}</p>}
+      {unverified.length > 0 && (
+        <p id={`${id}-no-smoke`} className="flex items-start gap-1.5 rounded-md bg-danger-soft px-2.5 py-1.5 text-[13px] text-destructive">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t('cicd.noSmoke', { jobs: unverified.join(', ') })}
+        </p>
+      )}
       <PipelineDiagram id={`${id}-diagram`} pipeline={pipeline} selected={selected} onSelect={toggle} subtitle={subtitle} />
       <Grid id={`${id}-jobs`} head={[t('cicd.job'), t('cicd.run'), t('cicd.gate'), t('cicd.needs')]}>
         {pipeline.jobs.map((j) => {

@@ -10,6 +10,17 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/a
 
 There are two phases: **design** (tech-foundation in Sprint 0) and **setup** (environment in Sprint 0).
 
+## Service-specific rules
+
+Each CI/CD service has its own reference. Once the service is chosen, read its reference and follow it in both the design and the setup; where it is more specific than this file, it wins.
+
+| Service | Reference |
+| --- | --- |
+| AWS CodePipeline, CodeBuild, CodeDeploy | [references/aws-codepipeline.md](references/aws-codepipeline.md): CodePipeline runs everything (no CodeBuild started from EventBridge); release with the CodeDeploy action |
+| GitHub Actions | [references/github-actions.md](references/github-actions.md) |
+
+For a service without a reference, follow this file alone and tell the user that there are no service-specific rules for it yet.
+
 ## Design
 
 ### CI (runs on every push and pull request)
@@ -31,8 +42,17 @@ Decide: which CI service to use (depending on where the code is hosted), which c
 - What triggers a release to each environment. Recommended: release to the dev environment automatically after merging into the main branch; **a release to the production environment must have a manual approval step**.
 - Release method: it must meet the zero-downtime requirements in the NFR (rolling update, blue-green, canary).
 - When database migrations run, and how rollback is guaranteed.
-- Post-release verification (smoke tests, health checks) and the rollback method.
+- Smoke tests after every release (see below) and the rollback method.
 - How CI/CD accesses the cloud: a CI service outside the cloud uses short-lived credentials (e.g. OIDC); a service that runs inside the cloud (CodePipeline and CodeBuild, Cloud Build, Azure Pipelines with a managed identity) uses its service role, assuming a role in each environment's account when they differ. Do not store long-lived access keys in CI; grant the minimum permissions that are sufficient.
+
+### Smoke tests (required)
+
+**Every CI/CD design has smoke tests, and every release to every environment runs them**, dev included. A release whose smoke tests fail is not finished: it is rolled back, or the pipeline stops before the next environment.
+
+- **What they check**: that the release really works, quickly (a few minutes at most): the health endpoint, the version that is now running, and one or two of the most important flows end to end (sign in, load the main page, one read through the API to the database). Pick them from the Gherkin scenarios that matter most and tag them `@smoke`, or write a small separate suite; either way they live in the repository and run with one command (`pnpm smoke --env <name>`).
+- **Where they run**: against the environment just released, through its real entry point (the public URL), right after the deploy, and before production traffic moves when the release method allows it (a blue/green test listener, a canary hook).
+- **Safe for production**: read-only, or writing only to test data that is cleaned up and never mixed with real data.
+- **In `cicd.yaml`**: a `kind: verify` job for the environment after every `kind: deploy` job, and `verify` in each release. The dashboard flags a deploy that no smoke test follows.
 
 The local Agent makes no changes to the production environment; the production environment can only be released to through the CD defined here.
 
@@ -70,9 +90,9 @@ Request approval (type `cicd`; the artifact is `scrum/tech/cicd.yaml`, and its n
 2. For settings the user has to make in the CI service or the cloud console (registering secrets, branch protection, approvers), list them as clear steps and ask the user to do them. **Do not have the user paste secret values into the conversation**; have them enter the values directly into the CI service or the secret management service.
 3. Create the roles and permissions CI/CD needs to access the cloud with IaC (hand over to `scrum:iac`; this is a permission change and must be approved as high-risk).
 4. After pushing, **actually run it end to end once**: confirm every step runs and passes. Then confirm the coverage gate is effective (look at the pipeline settings and output and confirm it fails when coverage is below the threshold).
-5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment).
+5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment), smoke tests included, and they must pass. Confirm they can fail too: they report a failure when pointed at a broken or missing endpoint.
 6. Tell the user the result: what ran successfully and what still needs them to set up. Do not say it is set up when something has not run successfully.
 
 ## When changing the pipeline
 
-Do not remove checks, lower the coverage threshold, or mark failing steps as allowed to fail in order to make CI pass. When CI fails, fix the code or the tests. When the pipeline really does need adjusting, first explain the reason to the user and get their agreement.
+Do not remove checks or smoke tests, lower the coverage threshold, or mark failing steps as allowed to fail in order to make CI pass. When CI fails, fix the code or the tests. When the pipeline really does need adjusting, first explain the reason to the user and get their agreement.

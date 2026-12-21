@@ -307,6 +307,7 @@ export const zhCN: Messages = {
     releasesHint: '变更按什么顺序经过各个环境、需要谁审批、发布后怎么确认、出问题怎么回滚。',
     approvalBy: '人工审批：',
     automatic: '自动发布',
+    noSmoke: '以下部署之后没有运行冒烟测试：{jobs}',
     noApprovalProd: '发布到生产环境没有人工审批',
     trigger: '触发条件',
     method: '发布方式',

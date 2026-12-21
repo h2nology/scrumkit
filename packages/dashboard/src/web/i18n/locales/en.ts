@@ -312,6 +312,7 @@ export const en = {
     releasesHint: 'How a change travels through the environments, who has to approve it, and how it is checked and rolled back.',
     approvalBy: 'Manual approval:',
     automatic: 'Released automatically',
+    noSmoke: 'No smoke test runs after: {jobs}',
     noApprovalProd: 'Released to production without a manual approval',
     trigger: 'Trigger',
     method: 'Release method',

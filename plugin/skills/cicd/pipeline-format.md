@@ -105,7 +105,10 @@ pipelines:
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
       - { name: approve-prod, kind: approval, environment: prod, needs: [smoke-dev], description: GitHub environment protection; the Product Owner approves }
       - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: terraform apply -auto-approve }
+      - { name: smoke-prod, kind: verify, environment: prod, needs: [deploy-prod], run: pnpm smoke --env prod }
 ```
+
+**Every `deploy` job must be followed by a `verify` job for the same environment** that runs the smoke tests (it `needs` the deploy job, directly or through other jobs). The dashboard flags a pipeline with a deploy job that no smoke test follows.
 
 ## Releases
 
@@ -211,8 +214,10 @@ pipelines:
         needs: [build]
         gate: "any coverage < 80% (scrum/config.json)"
       - { name: deploy-dev, kind: deploy, service: aws-codedeploy, environment: dev, needs: [unit-test] }
-      - { name: approve-prod, kind: approval, environment: prod, needs: [deploy-dev], description: CodePipeline manual approval action; the Product Owner approves in the console }
-      - { name: deploy-prod, kind: deploy, service: aws-codedeploy, environment: prod, needs: [approve-prod] }
+      - { name: smoke-dev, kind: verify, service: aws-codebuild, environment: dev, needs: [deploy-dev], run: buildspec-smoke.yml }
+      - { name: approve-prod, kind: approval, environment: prod, needs: [smoke-dev], description: CodePipeline manual approval action; the Product Owner approves in the console }
+      - { name: deploy-prod, kind: deploy, service: aws-codedeploy, environment: prod, needs: [approve-prod], description: "Canary; the AfterAllowTraffic hook runs the smoke tests before the rest of the traffic moves" }
+      - { name: smoke-prod, kind: verify, service: aws-codebuild, environment: prod, needs: [deploy-prod], run: buildspec-smoke.yml }
 releases:
   - { environment: dev, trigger: Every merge to main, method: rolling }
   - environment: prod
@@ -244,7 +249,9 @@ pipelines:
     on: a new image tag in the deploy repository
     jobs:
       - { name: sync-dev, kind: deploy, environment: dev }
-      - { name: sync-prod, kind: deploy, environment: prod, needs: [sync-dev], description: Manual sync by the Product Owner }
+      - { name: smoke-dev, kind: verify, environment: dev, needs: [sync-dev], description: Argo CD PostSync hook Job running the smoke tests }
+      - { name: sync-prod, kind: deploy, environment: prod, needs: [smoke-dev], description: Manual sync by the Product Owner }
+      - { name: smoke-prod, kind: verify, environment: prod, needs: [sync-prod], description: Argo CD PostSync hook Job running the smoke tests }
 cloudAccess:
   - { environment: dev, method: service-role, identity: argocd-application-controller, permissions: Its own namespace only }
 ```

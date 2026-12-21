@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseCicd } from '../src/web/components/cicd/parse';
+import { parseCicd, unverifiedDeploys } from '../src/web/components/cicd/parse';
 import { SERVICE_IDS, serviceInfo } from '../src/web/components/cicd/services';
 
 const parse = (src: string) => {
@@ -91,6 +91,8 @@ cloudAccess: [{ environment: dev, method: service-role }]
     for (const block of blocks) {
       const src = /^name:/m.test(block) ? block : HEAD + block;
       expect(errorOf(src), block).toBe('ok');
+      // Every example follows the rule it teaches: each deploy is followed by a smoke test.
+      for (const p of parse(src).pipelines) expect(unverifiedDeploys(p), block).toEqual([]);
     }
   });
 
@@ -99,5 +101,28 @@ cloudAccess: [{ environment: dev, method: service-role }]
     const d = parse(src);
     expect(d.pipelines.map((p) => p.jobs.length)).toEqual([7, 8]);
     expect(d.releases.map((r) => r.environment)).toEqual(['dev', 'staging', 'prod']);
+    for (const p of d.pipelines) expect(unverifiedDeploys(p)).toEqual([]);
+  });
+});
+
+describe('unverifiedDeploys', () => {
+  const pipeline = (jobs: string) => parse(`${HEAD}pipelines:\n  - name: D\n    jobs:\n${jobs}`).pipelines[0];
+  it('accepts a deploy followed by a smoke test for its environment, directly or through other jobs', () => {
+    expect(unverifiedDeploys(pipeline([
+      '      - { name: deploy-dev, kind: deploy, environment: dev }',
+      '      - { name: wait, kind: other, needs: [deploy-dev] }',
+      '      - { name: smoke-dev, kind: verify, environment: dev, needs: [wait] }',
+    ].join('\n')))).toEqual([]);
+  });
+  it('flags a deploy with no smoke test, or only one for another environment', () => {
+    expect(unverifiedDeploys(pipeline([
+      '      - { name: deploy-dev, kind: deploy, environment: dev }',
+      '      - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev] }',
+      '      - { name: deploy-prod, kind: deploy, environment: prod, needs: [smoke-dev] }',
+    ].join('\n')))).toEqual(['deploy-prod']);
+    expect(unverifiedDeploys(pipeline([
+      '      - { name: deploy-prod, kind: deploy, environment: prod }',
+      '      - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-prod] }',
+    ].join('\n')))).toEqual(['deploy-prod']);
   });
 });

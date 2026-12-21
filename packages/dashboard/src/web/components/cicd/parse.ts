@@ -161,6 +161,23 @@ function build(doc: Obj): CicdDesign {
   return { name, service, description: text(root, 'description', '$'), pipelines, releases, branches, cloudAccess, secrets };
 }
 
+/**
+ * The deploy jobs that no smoke test checks: no `verify` job for the same environment runs after them
+ * (directly or through other jobs). Every release must be followed by a smoke test.
+ */
+export function unverifiedDeploys(pipeline: Pipeline): string[] {
+  const byName = new Map(pipeline.jobs.map((j) => [j.name, j]));
+  const after = (job: string, target: string, seen = new Set<string>()): boolean => {
+    if (seen.has(job)) return false;
+    seen.add(job);
+    return byName.get(job)!.needs.some((n) => n === target || after(n, target, seen));
+  };
+  return pipeline.jobs
+    .filter((d) => d.kind === 'deploy')
+    .filter((d) => !pipeline.jobs.some((v) => v.kind === 'verify' && (!v.environment || !d.environment || v.environment === d.environment) && after(v.name, d.name)))
+    .map((d) => d.name);
+}
+
 /** Fails when jobs wait for each other in a circle. */
 function checkCycles(jobs: Job[], where: string) {
   const byName = new Map(jobs.map((j) => [j.name, j]));

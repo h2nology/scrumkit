@@ -309,6 +309,7 @@ export const ja: Messages = {
     releasesHint: '変更がどの環境をどの順に通るか、誰の承認が必要か、どう確認しどう戻すか。',
     approvalBy: '手動承認:',
     automatic: '自動でリリース',
+    noSmoke: 'スモークテストが実行されないデプロイがあります: {jobs}',
     noApprovalProd: '手動承認なしで本番環境にリリースされます',
     trigger: 'きっかけ',
     method: 'リリース方式',

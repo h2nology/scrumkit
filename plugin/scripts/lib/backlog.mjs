@@ -84,6 +84,24 @@ export function coerceField(key, raw) {
 }
 
 /**
+ * Gherkin files use the English keywords (Feature, Scenario, Given, When, Then...) whatever the project
+ * language; the text after the keywords can be in any language. Returns what breaks that rule.
+ */
+export function gherkinKeywordProblems(source) {
+  const problems = [];
+  const lines = source.split(/\r?\n/);
+  const lang = lines.map((l) => /^\s*#\s*language\s*:\s*(\S+)/.exec(l)).find(Boolean);
+  if (lang && lang[1] !== 'en') problems.push(`"# language: ${lang[1]}" switches the keywords to another language; remove it and use the English keywords`);
+  const first = lines.find((l) => l.trim() && !/^\s*[#@]/.test(l));
+  if (first && !/^\s*Feature\s*:/.test(first)) problems.push(`the first line must start with "Feature:", not "${first.trim()}"`);
+  lines.forEach((l, i) => {
+    // A non-English block keyword, such as a Chinese or Japanese "Scenario:"
+    if (/^\s*[^\x00-\x7F][^:\uff1a\s]{0,10}\s*[:\uff1a]/.test(l)) problems.push(`line ${i + 1} uses a non-English keyword: "${l.trim()}"`);
+  });
+  return problems;
+}
+
+/**
  * The steps a Story goes through, in the canonical order. tdd and code-review are always included;
  * the others (mockup, design, iac, ui-review) are chosen per Story.
  */
@@ -117,7 +135,9 @@ export function updateStory(root, id, changes) {
     const merged = { ...item, ...changes };
     const missing = [];
     if (merged.points === null || merged.points === undefined) missing.push('not estimated yet (points)');
-    if (!fs.existsSync(files.feature(root, id))) missing.push(`no Gherkin yet (scrum/backlog/features/${id}.feature)`);
+    const feature = files.feature(root, id);
+    if (!fs.existsSync(feature)) missing.push(`no Gherkin yet (scrum/backlog/features/${id}.feature)`);
+    else for (const p of gherkinKeywordProblems(fs.readFileSync(feature, 'utf8'))) missing.push(`Gherkin: ${p}`);
     if (merged.hasUi === null || merged.hasUi === undefined) missing.push('not stated whether it involves pages (hasUi)');
     if (merged.hasUi === true && !merged.pages?.length) missing.push('involves pages but none are listed (pages)');
     if (!merged.steps?.length) missing.push('the implementation steps are not decided yet (steps)');

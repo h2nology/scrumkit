@@ -8,7 +8,7 @@ import {
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
-import { STORY_STEPS, addStory, coerceField, getStory, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
+import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
 import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
@@ -120,7 +120,10 @@ function validateAll(root) {
   // Stories and their files
   for (const item of readBacklog(root).items) {
     if (!fs.existsSync(files.story(root, item.id))) problems.push(`${item.id}: missing scrum/backlog/stories/${item.id}.md`);
-    if (item.status !== 'draft' && !fs.existsSync(files.feature(root, item.id))) problems.push(`${item.id}: missing scrum/backlog/features/${item.id}.feature`);
+    const feature = files.feature(root, item.id);
+    if (fs.existsSync(feature)) {
+      for (const p of gherkinKeywordProblems(fs.readFileSync(feature, 'utf8'))) problems.push(`${relPath(root, feature)}: ${p}`);
+    } else if (item.status !== 'draft') problems.push(`${item.id}: missing scrum/backlog/features/${item.id}.feature`);
   }
   return { checked: targets.length, problems };
 }

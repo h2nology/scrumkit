@@ -78,7 +78,7 @@ Feature: Auto-submit when time is up
 
 Rules for writing:
 
-- Write feature files in the project language set in `scrum/config.json` `language`; add a `# language: <code>` first line when it is not English. Put an `@<Story ID>` tag above the Feature.
+- **Keywords are always English** (`Feature`, `Background`, `Rule`, `Scenario`, `Scenario Outline`, `Examples`, `Given`, `When`, `Then`, `And`, `But`), whatever the project language. Write the text after the keywords in the project language set in `scrum/config.json` `language`. Never add a `# language:` line. `scrum backlog update <id> status=ready` and `scrum validate` reject feature files that break this. Put an `@<Story ID>` tag above the Feature.
 - **Describe behavior, not UI operations.** Write "the examinee submits the answers", not "click the button whose id is submit". When the UI changes, the scenarios should not have to change with it.
 - **One scenario verifies one thing.** `When` has only one action (preconditions can be supplemented with "And").
 - **Every scenario can be executed independently**, without depending on the results of other scenarios or on the execution order.

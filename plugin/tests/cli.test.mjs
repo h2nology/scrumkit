@@ -72,6 +72,22 @@ test('a Story that does not meet the Definition of Ready cannot be set to ready'
   assert.deepEqual(ok.json().pages, ['exam page', 'submitted page']);
 });
 
+test('Gherkin must use the English keywords; the step text can be in any language', () => {
+  const dir = tmpProject();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
+  const feature = path.join(dir, 'scrum/backlog/features', `${id}.feature`);
+  const ready = () => scrum(dir, ['backlog', 'update', id, 'points=1', 'hasUi=false', 'steps=tdd', 'status=ready']);
+  fs.writeFileSync(feature, '# language: zh-CN\n@US-001\n\u529f\u80fd: \u767b\u5f55\n\n  \u573a\u666f: \u6b63\u5e38\n    \u5047\u5982 \u7528\u6237\u5df2\u6ce8\u518c\n');
+  const r = ready();
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /# language: zh-CN/);
+  assert.match(r.stderr, /must start with "Feature:"/);
+  assert.match(r.stderr, /line 5 uses a non-English keyword/);
+  assert.ok(scrum(dir, ['validate']).stdout.includes('non-English keyword') || scrum(dir, ['validate']).stderr.includes('non-English keyword'));
+  fs.writeFileSync(feature, '@US-001\nFeature: \u767b\u5f55\n\n  Scenario: \u6b63\u5e38\n    Given \u7528\u6237\u5df2\u6ce8\u518c\n');
+  assert.equal(ready().code, 0);
+});
+
 test('steps are kept in order, always include tdd and code-review, and follow hasUi', () => {
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;

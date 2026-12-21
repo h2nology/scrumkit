@@ -141,7 +141,7 @@ export const ja: Messages = {
 
   approvalStatus: { pending: '承認待ち', approved: '承認済み', rejected: '却下' },
 
-  risk: { high: '高リスク', change: '変更' },
+  risk: { high: '重要な変更', change: '変更' },
 
   checkType: { script: 'スクリプトで検査', llm: 'LLM で検査' },
 
@@ -218,12 +218,12 @@ export const ja: Messages = {
     rejectConfirm: '却下を確定',
     hintChosen: '「{label}」を選択中',
     hintChoose: '先に上の選択肢から 1 つ選んでください。',
-    hintHigh: '高リスクの操作です。承認の前にもう一度確認が必要です。',
+    hintHigh: '重要な変更のため、承認の前にもう一度確認します。',
     hintWaiting: 'エージェントがあなたの判断を待っています。',
     reject: '却下',
     approve: '承認',
     approveChoice: 'この選択を承認',
-    approveHigh: '高リスクの操作を承認…',
+    approveHigh: 'この重要な変更を承認…',
     approveRun: '承認して実行を許可',
     toastApproved: '{id} を承認しました',
     toastRejected: '{id} を却下しました',
@@ -231,7 +231,7 @@ export const ja: Messages = {
     cloud: {
       aria: 'クラウドリソースの変更内容',
       title: 'クラウドリソースの変更',
-      titleHigh: '高リスクの操作：元に戻せない損失が発生する可能性があります',
+      titleHigh: '重要な変更：影響する範囲を確認してください',
       env: '環境',
       envUnknown: '不明',
       command: '実行されるコマンド',
@@ -245,8 +245,8 @@ export const ja: Messages = {
       planNone: 'このコマンドには保存された変更計画がないため、上のコマンドそのものを承認します。1 回の承認で実行できるのは 1 回だけです。',
     },
     confirm: {
-      title: '再確認：高リスクの操作',
-      description: '承認すると、エージェントが {env} 環境で次のコマンドを実行します。結果は元に戻せない可能性があります。',
+      title: '再確認：重要な変更',
+      description: '承認すると、エージェントが {env} 環境で次のコマンドを実行します。実行後に元に戻せない変更が含まれることがあります。',
       ack: '失われるものを理解したうえで、実行を承認します。',
       typeEnv: '確認のため、環境名 {env} を入力してください',
     },

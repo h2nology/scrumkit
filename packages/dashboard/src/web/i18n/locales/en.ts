@@ -141,7 +141,7 @@ export const en = {
 
   approvalStatus: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
 
-  risk: { high: 'High risk', change: 'Change' },
+  risk: { high: 'Major change', change: 'Change' },
 
   checkType: { script: 'Script check', llm: 'LLM check' },
 
@@ -221,12 +221,12 @@ export const en = {
     rejectConfirm: 'Confirm rejection',
     hintChosen: 'Selected "{label}"',
     hintChoose: 'Choose an option above first.',
-    hintHigh: 'High-risk operation. One more confirmation is required before it is approved.',
+    hintHigh: 'This is a major change. You will be asked to confirm once more before it is approved.',
     hintWaiting: 'The agent is waiting for your decision.',
     reject: 'Reject',
     approve: 'Approve',
     approveChoice: 'Approve this choice',
-    approveHigh: 'Approve high-risk operation…',
+    approveHigh: 'Approve this major change…',
     approveRun: 'Approve and allow execution',
     toastApproved: 'Approved {id}',
     toastRejected: 'Rejected {id}',
@@ -234,7 +234,7 @@ export const en = {
     cloud: {
       aria: 'Details of the cloud resource change',
       title: 'Cloud resource change',
-      titleHigh: 'High-risk operation: the loss may be irreversible',
+      titleHigh: 'Major change: check what it affects first',
       env: 'Environment',
       envUnknown: 'unknown',
       command: 'Command to run',
@@ -248,8 +248,8 @@ export const en = {
       planNone: 'No plan was saved for this command, so you are approving the command above as written. One approval allows one execution.',
     },
     confirm: {
-      title: 'Confirm again: high-risk operation',
-      description: 'After you approve, the agent runs the command below in the {env} environment. The result may be irreversible.',
+      title: 'Confirm again: major change',
+      description: 'After you approve, the agent runs the command below in the {env} environment. Some of its effects cannot be undone afterwards.',
       ack: 'I understand what will be lost and want to proceed.',
       typeEnv: 'Type the environment name {env} to confirm',
     },

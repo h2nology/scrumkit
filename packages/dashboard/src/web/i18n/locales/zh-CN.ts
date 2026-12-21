@@ -139,7 +139,7 @@ export const zhCN: Messages = {
 
   approvalStatus: { pending: '等待确认', approved: '已认可', rejected: '已驳回' },
 
-  risk: { high: '高危', change: '变更' },
+  risk: { high: '重要变更', change: '变更' },
 
   checkType: { script: '脚本检查', llm: 'LLM 检查' },
 
@@ -216,12 +216,12 @@ export const zhCN: Messages = {
     rejectConfirm: '确认驳回',
     hintChosen: '已选择「{label}」',
     hintChoose: '请先在上面选择一个选项。',
-    hintHigh: '高危操作，认可前还需要再确认一次。',
+    hintHigh: '这是重要变更，认可前会请你再确认一次。',
     hintWaiting: 'agent 正在等待你的决定。',
     reject: '驳回',
     approve: '认可',
     approveChoice: '认可这个选择',
-    approveHigh: '认可高危操作…',
+    approveHigh: '认可这项重要变更…',
     approveRun: '认可并允许执行',
     toastApproved: '已认可 {id}',
     toastRejected: '已驳回 {id}',
@@ -229,7 +229,7 @@ export const zhCN: Messages = {
     cloud: {
       aria: '云资源变更的内容',
       title: '云资源变更',
-      titleHigh: '高危操作：可能造成无法恢复的损失',
+      titleHigh: '重要变更：请先确认会影响到什么',
       env: '环境',
       envUnknown: '未知',
       command: '将要执行的命令',
@@ -243,8 +243,8 @@ export const zhCN: Messages = {
       planNone: '这条命令没有保存的变更计划，认可的是上面的命令本身。一次认可只能执行一次。',
     },
     confirm: {
-      title: '再确认一次：高危操作',
-      description: '认可后 agent 会在 {env} 环境执行下面的命令，结果可能无法恢复。',
+      title: '再确认一次：重要变更',
+      description: '认可后 agent 会在 {env} 环境执行下面的命令。其中有些改动执行后无法撤回。',
       ack: '我已经了解会丢失什么，并且确认要执行。',
       typeEnv: '请输入环境名 {env} 以确认',
     },

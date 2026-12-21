@@ -94,7 +94,6 @@ export function Layout() {
   const { t, tx, errorText } = useI18n();
   const location = useLocation();
   const pending = (snapshot?.approvals ?? []).filter((a) => a.status === 'pending');
-  const highRisk = pending.some((a) => a.type === 'cloud-change' && a.payload?.risk === 'high');
   const onApprovals = location.pathname.startsWith('/approvals');
   const name = snapshot?.status?.projectName ?? snapshot?.config?.projectName ?? snapshot?.project.name ?? '';
   const appName = t('app.name');
@@ -141,7 +140,7 @@ export function Layout() {
                 {n.to === '/approvals' && pending.length > 0 && (
                   <span
                     id="nav-badge-approvals"
-                    className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none', highRisk ? 'bg-destructive text-destructive-foreground' : 'bg-warning text-background')}
+                    className={'min-w-5 rounded-full bg-warning px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-background'}
                     aria-label={t('app.pendingBanner', { count: pending.length })}
                   >
                     {pending.length}
@@ -174,7 +173,7 @@ export function Layout() {
               to={`/approvals/${pending[0].id}`}
               className={cn(
                 'sticky top-0 z-10 flex items-center gap-2 border-b px-4 py-2 text-sm font-medium md:px-6',
-                highRisk ? 'border-destructive/40 bg-danger-soft text-destructive' : 'border-warning/30 bg-warning-soft text-warning',
+                'border-warning/30 bg-warning-soft text-warning',
               )}
             >
               <Inbox className="size-4 shrink-0" aria-hidden />

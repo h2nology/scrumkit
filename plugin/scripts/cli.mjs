@@ -37,7 +37,7 @@ const HELP = `scrum - state management CLI of the Scrum plugin
   scrum backlog reorder <id>...                   the listed ids move to the front
   scrum story start <id> | step <id> <step> | done <id> | reopen <id>
 
-  scrum sprint create --goal <g> --stories <id,id> --deadline <YYYY-MM-DD> [--branch <b>]
+  scrum sprint create --goal <g> --stories <id,id> --deadline <YYYY-MM-DD>
   scrum sprint show [<n>] | list | velocity
   scrum sprint step <planning|implement|acceptance|retrospective>
   scrum sprint add <id>                           add a ready Story to the running Sprint
@@ -284,7 +284,7 @@ async function main() {
         if (!state.sprint) throw new ScrumError('There is no Sprint in progress');
         return state.sprint;
       };
-      if (sub === 'create') return out(createSprint(root, { goal: flags.goal, stories: csv(flags.stories), deadline: flags.deadline, branch: typeof flags.branch === 'string' ? flags.branch : null }));
+      if (sub === 'create') return out(createSprint(root, { goal: flags.goal, stories: csv(flags.stories), deadline: flags.deadline }));
       if (sub === 'list') return out(listSprints(root));
       if (sub === 'velocity') return out(velocityHistory(root));
       if (sub === 'step') {

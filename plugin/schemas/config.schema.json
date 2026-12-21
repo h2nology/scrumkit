@@ -44,7 +44,7 @@
       ]
     },
     "branches": {
-      "description": "The environment branches, from development to production. A Sprint branch is cut from the first one and merged back into it; a change is promoted to the next one at a time; the last one is what production runs",
+      "description": "The environment branches, from development to production. A Story branch (and the Sprint 0 branch) is cut from the first one and merged back into it; a change is promoted to the next one at a time; the last one is what production runs",
       "type": "array",
       "minItems": 1,
       "items": {

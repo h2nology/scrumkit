@@ -74,7 +74,7 @@ claude plugin install scrum@scrum-plugin
 
 ### 1. Sprint 0：打基础
 
-在分支 `sprint/00` 上，按顺序完成以下 7 步。每一步结束后都会停下来等你确认。
+在分支 `setup/sprint-0` 上，按顺序完成以下 7 步，结束时合并到开发分支。每一步结束后都会停下来等你确认。
 
 | # | 步骤 | 做什么 | 需要你确认的 |
 |---|---|---|---|
@@ -100,9 +100,9 @@ scrum config set coverageThreshold=85
 
 | 阶段 | 做什么 | 需要你确认的 |
 |---|---|---|
-| Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期，从开发分支（默认 `dev`）开出分支 `sprint/NN` | Sprint Goal 和 Story |
-| 实现 | 一次一个 Story，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收在 Sprint 分支上进行：运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的验收 |
-| Sprint Review | 在 Sprint 分支的最终提交上把所有 E2E 场景再跑一遍；合并到开发分支，等 CI/CD 发布到 dev 环境后，在 dev 环境上做最终验收；生成 Sprint 报告 | 合并、Sprint 报告 |
+| Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期。Sprint 本身不开分支 | Sprint Goal 和 Story |
+| 实现 | 一次一个 Story，每个 Story 从开发分支（默认 `dev`）开出自己的分支 `story/<Story ID>`，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收时先把 Story 分支合并到开发分支，等 CI/CD 发布到 dev 环境后，在 dev 环境上运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的合并和验收 |
+| Sprint Review | 所有 Story 都已经在开发分支上，在 dev 环境上把所有 E2E 场景再跑一遍做最终验收；生成 Sprint 报告 | Sprint 报告 |
 | Retrospective | 用本 Sprint 的实际数据回顾，得出改进行动，并落实到宪法、DoR / DoD、脚本和检查、文档，以及（项目使用时的）CLAUDE.md | 改进行动 |
 
 一个 Sprint 结束后，回到 Backlog Refinement 或直接开始下一个 Sprint 的 Planning。
@@ -111,7 +111,9 @@ scrum config set coverageThreshold=85
 
 仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `scrum config set branches=develop:dev,staging:stg,main:prod` 改名或增减）。
 
-- Sprint 分支 `sprint/NN` 从开发分支（第一个）开出，Sprint 结束时合并回开发分支；Sprint 分支本身只跑 CI，不发布到任何环境。
+- 每个 Story 一个分支 `story/<Story ID>`，从开发分支（第一个）开出，实现完成后经确认合并回开发分支，再在 dev 环境上验收；Story 分支本身只跑 CI，不发布到任何环境。Sprint 0 用一个分支 `setup/sprint-0`。
+- 只改 `scrum/` 的流程记录（Refinement、Planning、验收结果、Sprint 报告、回顾）直接提交到开发分支，CI/CD 不会因此发布。
+- 开发分支的名字以 `scrum config branches` 为准，不一定是 `dev`。
 - 变更只能通过**晋升**进入下一个环境分支（dev → test → main），不能跳级。晋升不属于 Sprint 流程，由你决定什么时候做，每次都要确认。
 - 晋升的方式由 `promotion` 决定：默认 `pull-request`（Claude 发起 PR，由你或 CI 规则合并）；也可以设为 `merge`（确认后由 Claude 在本地合并并 push）。
 - 发布到生产环境时，CI/CD 里还有一次人工批准。

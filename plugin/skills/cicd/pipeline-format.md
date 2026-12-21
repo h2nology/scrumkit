@@ -64,7 +64,7 @@ One entry per pipeline definition file. List the jobs in the order they run; `ne
 pipelines:
   - name: CI
     file: .github/workflows/ci.yml
-    on: [pull request, push to sprint/*, push to dev, push to test, push to main]
+    on: [pull request, push to story/*, push to setup/*, push to hotfix/*, push to dev, push to test, push to main]
     jobs:
       - { name: install, kind: install, run: pnpm install --frozen-lockfile }
       - { name: lint, kind: lint, run: pnpm lint && pnpm typecheck, needs: [install], required: true }
@@ -103,7 +103,7 @@ pipelines:
       - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
       - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: pnpm cdk deploy --app cdk.out exam-dev-api }
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
-      - { name: e2e-dev, kind: e2e, environment: dev, needs: [smoke-dev], run: pnpm e2e --env dev, description: Every Gherkin scenario against the dev environment; the Sprint's final acceptance reads it }
+      - { name: e2e-dev, kind: e2e, environment: dev, needs: [smoke-dev], run: pnpm e2e --env dev, description: Every Gherkin scenario against the dev environment; each Story's acceptance and the Sprint's final acceptance read it }
   - name: Release test
     file: .github/workflows/release.yml
     on: push to test (promotion from dev)
@@ -160,17 +160,17 @@ releases:
 ```yaml
 branches:
   environments: [dev, test, main]     # the environment branches, development first, production last: the same as `scrum config branches`
-  work: sprint/NN                     # cut from the first environment branch, merged back into it
-  merge: pull-request                 # how a Sprint branch is merged into the development branch: pull-request | direct
+  work: story/<Story ID>              # one branch per Story, cut from the first environment branch, merged back into it before the Story is accepted
+  merge: pull-request                 # how a Story branch is merged into the development branch: pull-request | direct
   promotion: pull-request             # how a change moves to the next environment branch: pull-request | merge (`promotion` in scrum/config.json)
-  protection: [No direct pushes, CI jobs marked required must pass, 1 approving review, main accepts pull requests only from test and hotfix/*, No force pushes, No deletion]
+  protection: [No direct pushes (on dev, the people who run the agent may push commits that touch only scrum/), CI jobs marked required must pass, 1 approving review, main accepts pull requests only from test and hotfix/*, No force pushes, No deletion]
 ```
 
 | Field | Meaning |
 |---|---|
 | `environments` | The environment branches in the order a change travels. Keep it the same as `scrum config branches`. |
 | `main` | Only for a project with a single branch instead of environment branches; not together with `environments`. |
-| `work` | The Sprint branch pattern. |
+| `work` | The Story branch pattern. |
 | `merge`, `promotion` | See the comments above. |
 | `protection` | The rules every environment branch has; name the branch when a rule is for one of them only. |
 
@@ -203,7 +203,7 @@ cloudAccess:
     use: plan
     method: oidc
     identity: arn:aws:iam::111111111111:role/exam-ci-plan
-    permissions: "ReadOnlyAccess minus secret values, plus the state bucket and lock table read; trusted for sprint/*, hotfix/* and pull requests"
+    permissions: "ReadOnlyAccess minus secret values, plus the state bucket and lock table read; trusted for story/*, setup/*, hotfix/* and pull requests"
 ```
 
 ## Secrets
@@ -282,7 +282,7 @@ cloudAccess:
   - { environment: prod, method: service-role, identity: "arn:aws:iam::333333333333:role/exam-pipeline-deploy", permissions: Same as dev }
 branches:
   environments: [dev, main]
-  work: sprint/NN
+  work: story/<Story ID>
   merge: pull-request
   promotion: pull-request
   protection: [GitHub ruleset on dev and main, 'Status "aws/checks" required', 1 approving review, No force pushes]

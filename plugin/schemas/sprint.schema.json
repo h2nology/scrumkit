@@ -34,6 +34,7 @@
       ]
     },
     "branch": {
+      "description": "Only in Sprints created before each Story had its own branch (story/<Story ID>): the Sprint's branch",
       "type": [
         "string",
         "null"

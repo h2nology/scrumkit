@@ -19,14 +19,17 @@ export const SPRINT0_STEPS = [
 
 export class ScrumError extends Error {}
 
-// The environment branches, from development to production. A Sprint branch is cut from the first and
-// merged back into it; a change is promoted one branch at a time; the last one is what production runs.
+// The environment branches, from development to production. A Story branch (and the Sprint 0 branch) is cut
+// from the first and merged back into it; a change is promoted one branch at a time; the last one is what production runs.
 export const DEFAULT_BRANCHES = [
   { name: 'dev', environment: 'dev' },
   { name: 'test', environment: 'test' },
   { name: 'main', environment: 'prod' },
 ];
 export const PROMOTION_WAYS = ['pull-request', 'merge'];
+// The prefixes of the branches work is done on; an environment branch cannot start with one of them.
+const WORK_BRANCH_KINDS = { 'story/': 'Story', 'setup/': 'Sprint 0', 'hotfix/': 'hotfix' };
+const WORK_BRANCH_PREFIXES = Object.keys(WORK_BRANCH_KINDS);
 
 /** The project's environment branches: `branches` in the config, else a project from before it existed (`mainBranch` only), else the default. */
 export function branchChain(config) {
@@ -41,7 +44,8 @@ export function parseBranchChain(text) {
     const [name, environment = '', ...extra] = entry.split(':').map((s) => s.trim());
     if (extra.length || !name) throw new ScrumError(`Expected <branch>[:<environment>]: ${entry}`);
     if (!/^[A-Za-z0-9._/-]+$/.test(name) || name.startsWith('/') || name.endsWith('/') || name.includes('..')) throw new ScrumError(`Not a valid branch name: ${name}`);
-    if (name.startsWith('sprint/')) throw new ScrumError(`${name}: sprint/ is the prefix of the Sprint branches; an environment branch cannot use it`);
+    const prefix = WORK_BRANCH_PREFIXES.find((p) => name.startsWith(p));
+    if (prefix) throw new ScrumError(`${name}: ${prefix} is the prefix of the ${WORK_BRANCH_KINDS[prefix]} branches; an environment branch cannot use it`);
     return { name, environment: environment || null };
   });
   if (!chain.length) throw new ScrumError('branches needs at least one branch');

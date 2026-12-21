@@ -43,7 +43,7 @@ function checkDeadline(deadline) {
   if (deadline < today()) throw new ScrumError(`--deadline ${deadline} is in the past`);
 }
 
-export function createSprint(root, { goal, stories, deadline, branch = null }) {
+export function createSprint(root, { goal, stories, deadline }) {
   if (!goal) throw new ScrumError('sprint create requires --goal');
   if (!stories?.length) throw new ScrumError('sprint create requires --stories');
   checkDeadline(deadline);
@@ -74,7 +74,6 @@ export function createSprint(root, { goal, stories, deadline, branch = null }) {
     number,
     goal,
     status: 'planning',
-    branch: branch ?? `sprint/${String(number).padStart(2, '0')}`,
     stories,
     plannedPoints,
     velocity: null,

@@ -24,6 +24,8 @@ scrum story start US-001
 scrum backlog show US-001      # the Story text, Gherkin, pages, dependencies, NFR
 ```
 
+Then open the Story's branch `story/<id>` from the latest development branch with the git skill (when it already exists, switch to it and merge the latest development branch into it). Every step of the Story is committed on this branch.
+
 Before starting, read the Story text and the Gherkin in full. The Gherkin scenarios are the definition of done.
 
 ## Steps for each Story
@@ -38,7 +40,7 @@ Each Story has its own list of steps, decided during Refinement: the `steps` fie
 | 4 | `tdd` | Invoke `scrum:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrum:tdd` to implement |
 | 5 | `code-review` | Invoke `scrum:code-review` |
 | 6 | `ui-review` | Invoke `scrum:ui-review` |
-| 7 | `acceptance` | Invoke `scrum:acceptance <id>`: the Story is accepted as soon as it is implemented, and marked done when it passes |
+| 7 | `acceptance` | Invoke `scrum:acceptance <id>`: the Story branch is merged into the development branch, the Story is accepted on the development branch and its environment, and marked done when it passes |
 
 When the plan turns out to be wrong, change it instead of quietly doing or skipping a step, so the dashboard keeps showing what really happens:
 
@@ -74,9 +76,9 @@ After it has passed code review (and UI review), check it yourself against `defi
 - The reviews have no unresolved critical problems
 - Constitution checks pass
 - The documentation is consistent with the implementation (API definition, DB design, ADRs, architecture diagrams)
-- Committed to the Sprint branch, and pushed so CI runs (the Sprint branch is not released to an environment; the dev environment gets the Story when the Sprint branch is merged into the development branch)
+- Committed to the Story branch, and pushed so CI runs and passes (the Story branch is not released to an environment; the dev environment gets the Story when its branch is merged into the development branch, which is the first part of the acceptance)
 
-Then `scrum story step <id> acceptance` and invoke `scrum:acceptance <id>`. It runs the scenarios on the real commit, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
+Then `scrum story step <id> acceptance` and invoke `scrum:acceptance <id>`. It merges the Story branch into the development branch (after the user approves), waits for the release to the dev environment, runs the scenarios there, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
 
 ## When a Story is done
 
@@ -90,8 +92,8 @@ After all Stories in the Sprint are done (each accepted on its own):
 scrum sprint step acceptance
 ```
 
-Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression, the merge into the development branch, the final acceptance on it, and the Sprint report (`/scrum:next`).
+Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression on the development branch and its environment, and the Sprint report (`/scrum:next`).
 
 ## When not everything fits in the Sprint
 
-Do not lower the standards to keep up with the schedule (skipping tests, skipping reviews). Tell the user honestly which Stories cannot be finished and why. Stories that are not finished are returned to the Product Backlog at the end of the Sprint and do not count toward Velocity.
+Do not lower the standards to keep up with the schedule (skipping tests, skipping reviews). Tell the user honestly which Stories cannot be finished and why. Stories that are not finished are returned to the Product Backlog at the end of the Sprint and do not count toward Velocity. Their branches stay unmerged until a later Sprint picks them up again, so the development branch never carries unfinished work (unless it was merged and then failed its acceptance; see the acceptance skill).

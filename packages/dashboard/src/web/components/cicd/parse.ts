@@ -56,10 +56,10 @@ export interface Release {
 export interface Branches {
   /** The environment branches, development first, production last (the same order as `branches` in scrum/config.json). */
   environments: string[];
-  /** A design from before environment branches: the one branch the Sprint branches merge into. */
+  /** A design from before environment branches: the one branch the work branches merge into. */
   main?: string;
   work?: string;
-  /** How the Sprint branch is merged into the development branch. */
+  /** How a Story branch is merged into the development branch. */
   merge?: (typeof MERGE_WAYS)[number];
   /** How a change moves from one environment branch to the next. */
   promotion?: (typeof PROMOTION_WAYS)[number];

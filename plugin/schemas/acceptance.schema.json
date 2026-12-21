@@ -30,6 +30,10 @@
           "id": {
             "type": "string"
           },
+          "commit": {
+            "type": "string",
+            "description": "The merge commit on the development branch that this Story was accepted on"
+          },
           "passed": {
             "type": "boolean"
           },
@@ -90,7 +94,7 @@
       }
     },
     "final": {
-      "description": "The final acceptance at the end of the Sprint: after the Sprint branch is merged into the development branch and released to its environment",
+      "description": "The final acceptance at the end of the Sprint: the full regression on the latest commit of the development branch, as released to its environment",
       "type": "object",
       "required": [
         "branch",
@@ -104,7 +108,7 @@
         },
         "commit": {
           "type": "string",
-          "description": "The merge commit that was released"
+          "description": "The commit of the development branch that was released and checked"
         },
         "environment": {
           "type": [

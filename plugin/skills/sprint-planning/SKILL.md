@@ -65,8 +65,8 @@ Then request approval (type `sprint-plan`, the artifact is `scrum/sprints/sprint
 
 ## 6. Start
 
-1. Use the git skill to create this Sprint's branch from the development branch (the first of `scrum config branches`; the Sprint branch's name is the `branch` in `scrum sprint show`). When there is a remote, fetch first and branch from the latest `origin/<development branch>`.
-2. Commit (`chore(planning): Sprint 1 plan`).
+1. Commit the plan directly on the development branch (the first of `scrum config branches`) with the git skill (`chore(planning): Sprint 1 plan`; it touches only `scrum/`, see "Process records" in the git skill). A Sprint has no branch of its own: each Story gets its own branch when its implementation starts.
+2. Push the development branch (when there is a remote).
 3. `scrum sprint step implement`.
 4. Tell the user that the Sprint has started: the Sprint Goal, the deadline, the Stories to do, and which one comes first. The next step is implementation (`/scrum:next`).
 

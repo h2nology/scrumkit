@@ -85,7 +85,9 @@ Each of the following needs the user's approval before you move on:
 | Sprint Planning | `sprint-plan` | Sprint Goal and the Stories pulled in |
 | Implementation | `mockup` `db-design` `api-design` | mockups, changes to the DB design and the API definition |
 | Cloud changes | `cloud-change` | see the `iac` skill; request with `scrum cloud request` |
-| Acceptance | `merge` `sprint-report` | merging the Sprint branch into the development branch, Sprint report |
+| Story acceptance | `merge` `story` | merging the Story branch into the development branch, the Story's acceptance result |
+| Sprint 0 end | `merge` | merging `setup/sprint-0` into the development branch |
+| Sprint Review | `sprint-report` | Sprint report |
 | Promotion (whenever the user asks) | `promote` | moving an environment branch to the next one (for example dev → test); one approval per promotion |
 | Retrospective | `retro-actions` | improvement actions |
 

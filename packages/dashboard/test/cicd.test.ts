@@ -26,7 +26,7 @@ describe('parseCicd', () => {
       - { name: build, needs: install }
 releases:
   - { environment: prod, trigger: tag, approval: PO, method: blue-green }
-branches: { main: main, work: sprint/NN, merge: pull-request, protection: [CI must pass] }
+branches: { main: main, work: story/<Story ID>, merge: pull-request, protection: [CI must pass] }
 cloudAccess: [{ environment: prod, method: oidc }]
 secrets: [{ name: TOKEN, store: Secrets Manager, environments: prod }]
 `);
@@ -44,8 +44,8 @@ secrets: [{ name: TOKEN, store: Secrets Manager, environments: prod }]
   });
 
   it('reads the environment branches and how a change is promoted', () => {
-    const d = parse(`${HEAD}branches: { environments: [dev, test, main], work: sprint/NN, merge: direct, promotion: merge, protection: No direct pushes }\n`);
-    expect(d.branches).toEqual({ environments: ['dev', 'test', 'main'], main: undefined, work: 'sprint/NN', merge: 'direct', promotion: 'merge', protection: ['No direct pushes'] });
+    const d = parse(`${HEAD}branches: { environments: [dev, test, main], work: story/<Story ID>, merge: direct, promotion: merge, protection: No direct pushes }\n`);
+    expect(d.branches).toEqual({ environments: ['dev', 'test', 'main'], main: undefined, work: 'story/<Story ID>', merge: 'direct', promotion: 'merge', protection: ['No direct pushes'] });
     expect(errorOf(`${HEAD}branches: { environments: [dev, dev] }\n`)).toBe('duplicate branches.environments[1] dev');
     expect(errorOf(`${HEAD}branches: { environments: [dev, main], main: main }\n`)).toMatch(/^badValue branches.main/);
     expect(errorOf(`${HEAD}branches: { promotion: rebase }\n`)).toMatch(/^badValue branches.promotion/);

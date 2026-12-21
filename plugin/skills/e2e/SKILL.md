@@ -23,9 +23,9 @@ If the `cucumber-bdd` skill is available, refer to it when setting up and when w
    - Save screenshots and traces on failure
 3. Test environment:
    - Two ways to run, chosen by an environment variable or option, never by guessing:
-     - **Self-started stack** (the default): the tests start what they need themselves: the application, its database and other dependencies in containers or local emulators (`docker compose`, Testcontainers, LocalStack, Azurite, the cloud emulators), with test doubles for external services. This is what runs locally and in CI on every push of a Sprint branch (`pnpm e2e:ci` or equivalent), and it needs no cloud credentials.
-     - **Against an environment** (`--env dev`): through the environment's public entry point, with test data that is set up and cleaned up. This is only for the job after a release of an environment branch and for the Sprint's final acceptance; never against production.
-   - Make the self-started stack as close to the cloud as the emulators allow (the same database engine and version, the same queues and storage APIs), and list in the README what differs from the cloud and is therefore only covered in the final acceptance.
+     - **Self-started stack** (the default): the tests start what they need themselves: the application, its database and other dependencies in containers or local emulators (`docker compose`, Testcontainers, LocalStack, Azurite, the cloud emulators), with test doubles for external services. This is what runs locally and in CI on every push of a Story branch (`pnpm e2e:ci` or equivalent), and it needs no cloud credentials.
+     - **Against an environment** (`--env dev`): through the environment's public entry point, with test data that is set up and cleaned up. This is for the job after a release of an environment branch and for acceptance (each Story's, and the Sprint's final one) on the development branch's environment; never against production.
+   - Make the self-started stack as close to the cloud as the emulators allow (the same database engine and version, the same queues and storage APIs), and list in the README what differs from the cloud and is therefore only covered by the acceptance on the dev environment.
    - **Every scenario starts from clean, known data**, and scenarios do not affect each other. Prepare data through the API or by writing to the database directly, not by clicking through the UI.
    - Use test doubles for external services (email, payment). Time-related scenarios ("the exam time ends") need a way to control time; you cannot really wait 60 minutes.
 4. Write one minimal scenario (e.g. the health check page opens) to prove the whole chain works; it must run successfully on the self-started stack both locally and in CI, and, once the dev environment exists, against it.
@@ -49,7 +49,7 @@ If the `cucumber-bdd` skill is available, refer to it when setting up and when w
 
 ## Run (during acceptance)
 
-1. Confirm the thing under test is the version being accepted: the latest commit of the Sprint branch when accepting one Story; the merge commit on the development branch, as released to its environment, in the final acceptance.
+1. Confirm the thing under test is the version being accepted: the Story's merge commit on the development branch when accepting one Story; the latest commit of the development branch in the final acceptance; in both cases as released to its environment (check the version it reports).
 2. Run the scenarios of every Story in this Sprint, plus all earlier scenarios (regression).
 3. Read the result file and sort out passed, failed, and skipped by Story and scenario.
    - **Neither skipped nor undefined counts as passed.**

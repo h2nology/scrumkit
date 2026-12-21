@@ -279,7 +279,8 @@ scrum/
 ## 分支策略
 
 - 环境分支：按变更流动的顺序排列，默认`dev` → `test` → `main`，每个分支由CI/CD发布到对应的环境（dev环境、test环境、生产环境）。分支名和对应的环境可以配置（`scrum/config.json`的`branches`）
-- Sprint分支`sprint/NN`从开发分支（第一个环境分支）开出，Sprint结束时合并回开发分支；Sprint分支只跑CI，不发布到任何环境
+- Story分支：每个Story一个分支`story/<Story ID>`，从开发分支（第一个环境分支）开出，实现完成后经确认合并回开发分支，发布到dev环境后在dev环境上验收；Story分支只跑CI，不发布到任何环境。Sprint不开分支；Sprint 0用一个分支`setup/sprint-0`，结束时合并回开发分支
+- 只改`scrum/`的流程记录直接提交到开发分支，CI/CD对这样的push不发布
 - 晋升：变更只能逐级进入下一个环境分支，不能跳级。默认由Agent发起pull request，由使用者或CI规则合并；也可以配置为由Agent在使用者确认后在本地合并并push（`promotion`）
 - 每个环境分支都要设置保护：不能直接push，CI必须通过，禁止force push和删除
 - 紧急修复：从需要的环境分支开出`hotfix/`分支，修复后同样经确认合并，再合并回前面的每个环境分支，直到开发分支

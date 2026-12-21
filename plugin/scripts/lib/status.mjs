@@ -99,7 +99,6 @@ export function buildStatus(root) {
       number: current.number,
       goal: current.goal,
       status: current.status,
-      branch: current.branch,
       deadline: current.deadline ?? null,
       step: state.sprintStep,
       story: state.story,
@@ -131,7 +130,7 @@ export function formatStatus(s) {
   const b = s.backlog;
   lines.push('', `Product Backlog: ${b.total} total (draft ${b.draft} / ready ${b.ready} / planned ${b.planned} / in progress ${b.inProgress} / done ${b.done})`);
   if (s.sprint) {
-    lines.push('', `Sprint ${s.sprint.number} (${s.sprint.status})  branch: ${s.sprint.branch}`);
+    lines.push('', `Sprint ${s.sprint.number} (${s.sprint.status})${s.sprint.story ? `  branch: story/${s.sprint.story}` : ''}`);
     lines.push(`  Sprint Goal: ${s.sprint.goal}`);
     if (s.sprint.deadline) lines.push(`  Deadline: ${s.sprint.deadline}`);
     for (const st of s.sprint.stories) {

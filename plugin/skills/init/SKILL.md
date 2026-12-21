@@ -11,7 +11,7 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 
 ## Steps
 
-1. Confirm the current directory is the project root. If it is not a git repository, tell the user and ask whether to run `git init` (the scrum plugin relies on git to manage Sprint branches).
+1. Confirm the current directory is the project root. If it is not a git repository, tell the user and ask whether to run `git init` (the scrum plugin relies on git to manage the Story branches and the environment branches).
 2. Run:
    ```bash
    scrum init --name "<project name>"

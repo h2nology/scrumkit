@@ -54,7 +54,8 @@ test('the environment branches default to dev, test, main and can be configured'
 
   assert.match(scrum(dir, ['config', 'set', 'branches=dev,dev']).stderr, /listed twice/);
   assert.match(scrum(dir, ['config', 'set', 'branches=dev:x,test:x']).stderr, /two branches/);
-  assert.match(scrum(dir, ['config', 'set', 'branches=sprint/main']).stderr, /prefix of the Sprint branches/);
+  assert.match(scrum(dir, ['config', 'set', 'branches=story/main']).stderr, /prefix of the Story branches/);
+  assert.match(scrum(dir, ['config', 'set', 'branches=dev,setup/x']).stderr, /prefix of the Sprint 0 branches/);
   assert.match(scrum(dir, ['config', 'set', 'promotion=rebase']).stderr, /promotion must be one of/);
   assert.match(scrum(dir, ['config', 'set', 'mainBranch=main']).stderr, /replaced by branches/);
 });
@@ -190,7 +191,7 @@ test('only ready Stories can be pulled into a Sprint; dependencies must be done 
   const s = scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`, '--deadline', DEADLINE]).json();
   assert.equal(s.number, 1);
   assert.equal(s.plannedPoints, 8);
-  assert.equal(s.branch, 'sprint/01');
+  assert.equal(s.branch, undefined);
   assert.match(scrum(dir, ['sprint', 'create', '--goal', 'g2', '--stories', a, '--deadline', DEADLINE]).stderr, /has not ended yet/);
 });
 

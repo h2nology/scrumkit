@@ -33,6 +33,8 @@ export function Overview() {
   const sprintEnd = sprint?.endedAt ?? sprint?.deadline;
   const lastVelocity = st.velocity?.length ? st.velocity[st.velocity.length - 1] : null;
   const lastEvent = s.events[s.events.length - 1];
+  // Each Story is worked on in its own branch; a Sprint from before that had one branch of its own.
+  const branch = sprint?.branch ?? (isCurrent && s.state?.story ? `story/${s.state.story}` : undefined);
 
   return (
     <div id="overview-page">
@@ -68,7 +70,7 @@ export function Overview() {
                     <dt>{t('sprint.endDate')}</dt>
                     <dd id="overview-sprint-end" className="font-medium text-foreground">{sprintEnd ? <time dateTime={sprintEnd}>{date(sprintEnd)}</time> : t('common.notRecorded')}</dd>
                   </div>
-                  {sprint.branch && <div id="overview-sprint-branch" className="flex items-center gap-1 font-mono"><GitBranch className="size-3" aria-hidden />{sprint.branch}</div>}
+                  {branch && <div id="overview-sprint-branch" className="flex items-center gap-1 font-mono"><GitBranch className="size-3" aria-hidden />{branch}</div>}
                   {sprint.report && <Link id="overview-sprint-report-link" className="font-medium text-info hover:underline" to={`/reports/${sprint.number}`}>{t('sprint.report')}</Link>}
                 </dl>
               </div>

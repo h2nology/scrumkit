@@ -117,7 +117,7 @@ description: GitHub Actions builds and checks every push; each environment branc
 pipelines:
   - name: CI
     file: .github/workflows/ci.yml
-    on: [pull request, push to sprint/*, push to dev, push to staging, push to main]
+    on: [pull request, push to story/*, push to dev, push to staging, push to main]
     jobs:
       - { name: install, kind: install, run: pnpm install --frozen-lockfile, description: pnpm store cached by lock file hash }
       - { name: lint, kind: lint, run: pnpm lint && pnpm typecheck, needs: [install], required: true }
@@ -172,13 +172,13 @@ releases:
     rollback: Switch the traffic back to the previous colour
 branches:
   environments: [dev, staging, main]
-  work: sprint/NN
+  work: story/<Story ID>
   merge: pull-request
   promotion: pull-request
   protection: [No direct pushes, CI jobs marked required must pass, 1 approving review, main accepts pull requests only from staging, No force pushes, No deletion]
 cloudAccess:
   - { environment: dev, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-deploy", permissions: Deploy the application stack; no IAM changes }
-  - { environment: dev, use: plan, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-plan", permissions: "Read-only: state and describe/list; trusted for sprint/* and pull requests" }
+  - { environment: dev, use: plan, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-plan", permissions: "Read-only: state and describe/list; trusted for story/* and pull requests" }
   - { environment: staging, method: oidc, identity: "arn:aws:iam::222222222222:role/exam-ci-deploy", permissions: Same as dev }
   - { environment: prod, method: oidc, identity: "arn:aws:iam::333333333333:role/exam-ci-deploy", permissions: Same as dev; usable only from the prod environment }
 secrets:

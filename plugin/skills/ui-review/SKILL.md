@@ -20,6 +20,14 @@ The UI review must **look at the pages as actually rendered**; reading the code 
    - Light and dark (when dark mode is supported)
    - Each supported language (when multilingual); languages with longer text are the most likely to cause problems
 
+### Mobile app
+
+When the UI is a mobile app installed on a device, the pages are its screens, and these replace the browser and the widths above:
+
+- Run the app on a simulator, an emulator or a real device, and take screenshots with the platform's tools (`xcrun simctl io booted screenshot`, `adb exec-out screencap -p`) or the E2E tool. The framework's web build does not count as actually rendered. When a platform cannot be run, say so in the record; the review has not passed for that platform.
+- View every screen on **each platform** of the Product Goal, on the smallest and the largest supported phone, and on a tablet when tablets are supported.
+- The states, light and dark, and languages stay as above. Add: the largest font size of the system settings, landscape when it is supported, and the on-screen keyboard open on screens with input.
+
 ## Review perspectives
 
 ### 1. UI defects
@@ -31,6 +39,7 @@ The UI review must **look at the pages as actually rendered**; reading the code 
 - Whether scrollable areas scroll properly; whether the page structure still holds when the content is very long
 - Interaction states: do hover, focus, pressed, disabled, and loading all have a corresponding appearance?
 - Whether there are errors in the browser console
+- Mobile app: does content stay inside the safe area (notch, status bar, home indicator, the Android navigation bar)? Does the keyboard cover the focused field or the submit button? Is text cut off at the largest font size? Do the back gesture and the Android back button work? Are there errors or warnings in the device log? (Hover does not apply.)
 
 ### 2. Conformance to the UI theme design
 Check against `design-system.md`:
@@ -39,7 +48,7 @@ Check against `design-system.md`:
 - Do the animation durations and easing follow the design system; is `prefers-reduced-motion` respected?
 - Is the way loading, empty, and error are displayed consistent with the design system?
 - Do the tone of the text and the date and number formats follow the design system?
-- Accessibility: contrast, all functionality operable by keyboard, visible focus, forms have labels, images have alternative text, clickable areas are large enough
+- Accessibility: contrast, all functionality operable by keyboard, visible focus, forms have labels, images have alternative text, clickable areas are large enough. For a mobile app, instead of keyboard operation and `prefers-reduced-motion`: every control has a label and a sensible order for VoiceOver and TalkBack, touch targets are at least 44×44 pt on iOS and 48×48 dp on Android, and the system's reduce-motion setting is respected
 
 ### 3. Consistency with the approved mockup
 Compare screenshots of the implementation side by side with the mockup, page by page and state by state (every state listed for the page in `pages.json`):
@@ -63,7 +72,7 @@ List every place that differs from the mockup, one by one. A difference is not n
 | Major | Obvious visual problems (misalignment, inconsistent spacing, overflow); non-conformance to the design system; hand-implemented where the component library should have been used | Should be fixed |
 | Minor | Small visual improvements | May be fixed |
 
-Every finding must have: the page, the conditions (width, state), the problem, a screenshot or the specific location, and the suggested fix.
+Every finding must have: the page, the conditions (width, or platform and device; state), the problem, a screenshot or the specific location, and the suggested fix.
 
 ## Fixing and re-review
 
@@ -86,6 +95,8 @@ Append to `scrum/sprints/sprint-NN/ui-review.md` (one section per Story):
 | --- | --- | --- | --- | --- |
 | 1 | Major | Exam page / 375px | When the question is very long, the countdown is pushed off the screen | Fixed (b4c5d6e) |
 ```
+
+For a mobile app, the check method names the platforms, devices and OS versions (example: `actually viewed on the iOS Simulator (<device>, iOS <version>) and the Android Emulator (<device>, Android <version>), light and dark, largest font size`).
 
 Write the "Check method" honestly. When only code-level checks were done, say so, and list the items that could not be checked.
 

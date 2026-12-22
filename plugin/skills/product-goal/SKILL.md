@@ -60,7 +60,18 @@ Do not write non-functional requirements (performance, security, and so on) as B
 
 - Supported devices: PC, tablet, phone - whether each is required or not needed
 - Supported browsers: which versions of Chrome, Edge, Safari, and Firefox (recommended: the latest two major versions of each browser; when there is a company-internal rule, it takes precedence)
-- Whether it is a web app, a native app, or both
+- Whether it is a web app, a mobile app installed on a device, or both. Skip the browsers when there is no web app.
+
+When there is a mobile app, also decide the following (they determine the technology selection, the E2E devices and the UI review):
+
+- Platforms: iOS, Android, or both; when both, whether they are released at the same time
+- The minimum OS version of each platform (recommended: propose one from the current usage share and the support policy of the OS, and check both online instead of relying on memory; a company-internal rule takes precedence)
+- Target devices: phones only or tablets too, the smallest screen to support, whether landscape is supported, and any company-issued models
+- Distribution: the public app stores, internal distribution (MDM, enterprise distribution), or both
+- Device functions the core scenarios need: push notifications, camera, location, biometrics, and so on
+- Whether the app must work offline, and which operations
+
+Do not choose the framework (React Native, Flutter, native) here; that is decided in the technology selection.
 
 ## 3. Multi-language support
 
@@ -70,7 +81,7 @@ Whether the UI needs to be multilingual; if so, which languages, which one is th
 
 1. Write the Product Goal to `scrum/product/goal.md`, including:
    - Product Goal: one or two sentences that make clear what this product is to achieve (for whom, solving what problem, and what counts as success)
-   - Platform goals
+   - Platform goals (for a mobile app: platforms, minimum OS versions, target devices, distribution, device functions, offline use)
    - Multi-language support
    - What is not being built (things explicitly excluded from the scope)
 2. Request approval (type `backlog`, the artifacts are `goal.md`, `personas.md`, `story-map.json`). In the summary, state clearly: how many personas, how many items, and how many of them are MVP.

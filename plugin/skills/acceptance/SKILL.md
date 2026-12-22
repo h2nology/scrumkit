@@ -34,11 +34,15 @@ When the user rejects the merge, the Story goes back to `tdd` (`scrum story reop
 
 Confirm CI passed on the merge commit of the development branch, and that CI/CD released that commit to its environment (`scrum config branches` gives the environment) and the smoke tests passed there. Check the version the environment reports, not only that a release ran. When there is no cloud environment, run the checks locally on the merge commit and say so.
 
+**Mobile app**: the environment's version only covers the backend. Also get a test build of the app made from the merge commit and pointing at that environment: the one the pipeline produced, or, when it produces none, build it locally from a clean checkout of that commit and say so. Confirm the app's version, build number and commit. A release to the app stores is not part of acceptance.
+
 When the release or the smoke tests fail, the Story did not pass: go to step 7 and send it back.
 
 ## 4. Run the E2E tests
 
 Invoke the "Run" part of `scrumkit:e2e` against the development branch's environment (`--env <environment>`): this Story's scenarios, plus every scenario of the Stories already done (regression), so a new Story never breaks an accepted one. When the release pipeline has an `e2e` job against the environment and it ran on this merge commit, read its result instead of running it again, and say so. Without a cloud environment, run them locally on the merge commit.
+
+For a mobile app, run them with the test build of step 3 on every platform of the Product Goal (see the "Run" section of `${CLAUDE_PLUGIN_ROOT}/skills/e2e/references/mobile.md`). In `acceptance.json` a scenario has one entry, which is `passed` only when it passed on every platform it applies to; name the devices, the OS versions and the build number in the `note` of the E2E item. When a platform could not be run, the E2E item is not passed: tell the user which one and why.
 
 ## 5. Check the Definition of Done item by item
 
@@ -94,7 +98,7 @@ Add or update this Story's entry in `scrum/sprints/sprint-NN/acceptance.json` (s
 
 ## 7. Ask the user, then mark it
 
-Tell the user the result in a few sentences: the scenarios, the DoD items, anything not confirmable, and the entry point of the dev environment, where they can try the Story. Then request approval (type `story`, title `<id> acceptance`, the artifact `acceptance.json`, `--story <id>`). The user may try it and give feedback:
+Tell the user the result in a few sentences: the scenarios, the DoD items, anything not confirmable, and the entry point of the dev environment, where they can try the Story (for a mobile app, how to install the accepted test build). Then request approval (type `story`, title `<id> acceptance`, the artifact `acceptance.json`, `--story <id>`). The user may try it and give feedback:
 
 - It is a defect that fails the acceptance criteria → the Story did not pass
 - It is a new idea or a requirement beyond the acceptance criteria → add it to the Product Backlog as a new item; it does not block this Story
@@ -117,7 +121,7 @@ When every Story of the Sprint is done, or the Sprint has no time left, `scrumki
 Every done Story is already on the development branch; unfinished Stories were never merged (or were turned off or reverted when their acceptance failed).
 
 1. Switch to the development branch and bring it up to date (`git fetch`, `git pull --ff-only`). Confirm the working tree is clean, CI passed on its latest commit, and that commit is released to its environment with the smoke tests passing (as in step 3 of "Accepting one Story").
-2. Run every E2E scenario of the product against that environment (`--env <environment>`, see `scrumkit:e2e`), or read the release pipeline's `e2e` job on that commit. Without a cloud environment, run them locally on that commit and say so.
+2. Run every E2E scenario of the product against that environment (`--env <environment>`, see `scrumkit:e2e`), or read the release pipeline's `e2e` job on that commit. Without a cloud environment, run them locally on that commit and say so. For a mobile app, use a test build made from that commit, on every platform, as in steps 3 and 4 of "Accepting one Story".
 3. A Story that is still not done is unfinished: say so; do not accept it here in a hurry. If its branch was merged, confirm with the user that its code is turned off or reverted.
 
 ## 2. Record the final acceptance

@@ -28,7 +28,7 @@ Decide in order of dependency; the earlier ones constrain the later ones:
 6. User authentication platform (implement it yourself or use a managed service)
 7. Runtime environment (containers, serverless, virtual machines) and the IaC tool
 8. Code quality: static analysis, formatting, type checking
-9. Testing: the unit test framework and coverage tool, the E2E test tool (it must be able to execute Gherkin feature files), and a load test tool when needed
+9. Testing: the unit test framework and coverage tool, the E2E test tool (it must be able to execute Gherkin feature files; for a mobile app installed on a device, take the candidates for the chosen app framework and the checks from `${CLAUDE_PLUGIN_ROOT}/skills/e2e/references/mobile.md`), and a load test tool when needed
 10. Package management and build tools
 11. Monitoring and logging tools
 

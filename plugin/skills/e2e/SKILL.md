@@ -12,9 +12,11 @@ The feature files in `scrum/backlog/features/` are the **single copy** of the ac
 
 If the `cucumber-bdd` skill is available, refer to it when setting up and when writing step definitions.
 
+When the product has a mobile app that is installed on a device, also read [references/mobile.md](references/mobile.md) before setting up, wiring scenarios or running: which tools fit which app framework, test builds, devices, and the situations only a mobile app has.
+
 ## Setup (during dev environment setup in Sprint 0)
 
-1. Install the tools according to the ADR. They must be able to execute Gherkin directly (e.g. Cucumber + Playwright, playwright-bdd, pytest-bdd, Behave, Reqnroll).
+1. Install the tools according to the ADR. They must be able to execute Gherkin directly (e.g. Cucumber + Playwright, playwright-bdd, pytest-bdd, Behave, Reqnroll; for a mobile app the tool follows from the app framework, see [references/mobile.md](references/mobile.md)).
 2. Configure:
    - Location of the feature files: `scrum/backlog/features/**/*.feature`
    - Step definitions and support code go in the project's E2E directory (e.g. `e2e/steps/`, `e2e/support/`)
@@ -49,7 +51,7 @@ If the `cucumber-bdd` skill is available, refer to it when setting up and when w
 
 ## Run (during acceptance)
 
-1. Confirm the thing under test is the version being accepted: the Story's merge commit on the development branch when accepting one Story; the latest commit of the development branch in the final acceptance; in both cases as released to its environment (check the version it reports).
+1. Confirm the thing under test is the version being accepted: the Story's merge commit on the development branch when accepting one Story; the latest commit of the development branch in the final acceptance; in both cases as released to its environment (check the version it reports). For a mobile app, also confirm that the installed test build was built from that commit and points at that environment.
 2. Run the scenarios of every Story in this Sprint, plus all earlier scenarios (regression).
 3. Read the result file and sort out passed, failed, and skipped by Story and scenario.
    - **Neither skipped nor undefined counts as passed.**

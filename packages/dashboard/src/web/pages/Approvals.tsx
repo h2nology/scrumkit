@@ -1,13 +1,14 @@
-import { CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Inbox, Search, X } from 'lucide-react';
+import { CheckCheck, ChevronDown, Inbox, Search, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApprovalDetail, ApprovalStatusBadge, RiskBadge } from '@/components/ApprovalDetail';
-import { Empty, PageHeader } from '@/components/bits';
+import { Empty, PageHeader, Pager } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
-import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, pageOf, readFilter, sprintKey, type HistoryFilter } from '@/lib/approvals';
+import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, readFilter, sprintKey, type HistoryFilter } from '@/lib/approvals';
+import { pageOf } from '@/lib/format';
 import { domId } from '@/lib/ids';
 import { useSnapshot } from '@/lib/store';
 import type { Approval } from '@/lib/types';
@@ -130,13 +131,7 @@ function History({ history, openId, filter, onFilter, search }: { history: Appro
       ) : (
         <p id="approvals-history-empty" className="rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground">{t('approvals.noMatches')}</p>
       )}
-      {pages > 1 && (
-        <nav id="approvals-history-pages" aria-label={t('approvals.pages')} className="mt-2 flex items-center justify-between">
-          <Button id="approvals-history-newer" variant="outline" size="icon" className="size-8" disabled={page === 0} aria-label={t('approvals.pageNewer')} title={t('approvals.pageNewer')} onClick={() => setWanted(page - 1)}><ChevronLeft /></Button>
-          <span id="approvals-history-page" className="text-xs tabular-nums text-muted-foreground">{page + 1} / {pages}</span>
-          <Button id="approvals-history-older" variant="outline" size="icon" className="size-8" disabled={page === pages - 1} aria-label={t('approvals.pageOlder')} title={t('approvals.pageOlder')} onClick={() => setWanted(page + 1)}><ChevronRight /></Button>
-        </nav>
-      )}
+      <Pager id="approvals-history-pages" label={t('approvals.pages')} page={page} pages={pages} onPage={setWanted} className="mt-2" />
     </div>
   );
 }

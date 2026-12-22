@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Circle, CircleDot, ExternalLink, FileQuestion, Loader2, MinusCircle, type LucideIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDot, ExternalLink, FileQuestion, Loader2, MinusCircle, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/i18n';
@@ -7,6 +7,7 @@ import { STORY_STATUS_VARIANT } from '@/lib/format';
 import type { StepStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 
 /** The icon and color of a step (of Sprint 0 or of a Story) by its status. */
 export const STEP_ICON: Record<StepStatus, { icon: LucideIcon; cls: string }> = {
@@ -54,6 +55,19 @@ export function ErrorNote({ id, message }: { id: string; message: string }) {
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span className="whitespace-pre-wrap">{message}</span>
     </div>
+  );
+}
+
+/** Moves through a list that is sorted from new to old. `page` counts from 0; nothing is shown when there is only one page. */
+export function Pager({ id, label, page, pages, onPage, className }: { id: string; label: string; page: number; pages: number; onPage: (page: number) => void; className?: string }) {
+  const { t } = useI18n();
+  if (pages < 2) return null;
+  return (
+    <nav id={id} aria-label={label} className={cn('flex items-center justify-between gap-3', className)}>
+      <Button id={`${id}-newer`} variant="outline" size="icon" className="size-8" disabled={page === 0} aria-label={t('common.pageNewer')} title={t('common.pageNewer')} onClick={() => onPage(page - 1)}><ChevronLeft /></Button>
+      <span id={`${id}-current`} className="text-xs tabular-nums text-muted-foreground">{page + 1} / {pages}</span>
+      <Button id={`${id}-older`} variant="outline" size="icon" className="size-8" disabled={page === pages - 1} aria-label={t('common.pageOlder')} title={t('common.pageOlder')} onClick={() => onPage(page + 1)}><ChevronRight /></Button>
+    </nav>
   );
 }
 

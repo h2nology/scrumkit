@@ -1,12 +1,15 @@
 import { CircleDashed } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Empty, PageHeader, StoryLink } from '@/components/bits';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Empty, PageHeader, Pager, StoryLink } from '@/components/bits';
 import { Card, CardContent } from '@/components/ui/card';
 import { useI18n } from '@/i18n';
 import { describeEvent, type EventContext } from '@/i18n/describe';
+import { pageOf } from '@/lib/format';
 import { useSnapshot } from '@/lib/store';
 import type { ScrumEvent } from '@/lib/types';
 import { cn } from '@/lib/utils';
+
+const PAGE_SIZE = 20;
 
 function eventTone(type = '') {
   if (type.includes('rejected') || type.includes('aborted') || type.includes('reopened')) return 'bg-destructive';
@@ -15,16 +18,20 @@ function eventTone(type = '') {
   return 'bg-muted-foreground/40';
 }
 
-/** An event row is `<id>-event-<n>`, where n is the position of the event in the log (0 is the oldest), so it stays the same as new events arrive. */
-export function ActivityFeed({ id, events, context }: { id: string; events: ScrumEvent[]; context?: EventContext }) {
+/**
+ * One page of the events, the latest first. `page` counts from 0.
+ * An event row is `<id>-event-<n>`, where n is the position of the event in the log (0 is the oldest), so it stays the same as new events arrive.
+ */
+export function ActivityFeed({ id, events, page: wanted, onPage, context }: { id: string; events: ScrumEvent[]; page: number; onPage: (page: number) => void; context?: EventContext }) {
   const i18n = useI18n();
   const { t, time } = i18n;
-  const list = [...events].reverse();
+  const { items: list, page, pages } = pageOf([...events].reverse(), wanted, PAGE_SIZE);
   if (!list.length) return <Empty id={`${id}-empty`} icon={CircleDashed} title={t('activity.emptyTitle')} hint={t('activity.emptyHint')} className="border-0 py-6" />;
   return (
+    <>
     <ol id={id} className="space-y-0" aria-live="polite">
       {list.map((e, i) => {
-        const eventId = `${id}-event-${events.length - 1 - i}`;
+        const eventId = `${id}-event-${events.length - 1 - page * PAGE_SIZE - i}`;
         return (
         <li key={`${e.ts}-${i}`} id={eventId} className="relative flex gap-3 pb-3 last:pb-0">
           {i < list.length - 1 && <span className="absolute left-[4.5px] top-3 h-full w-px bg-border" aria-hidden />}
@@ -41,18 +48,27 @@ export function ActivityFeed({ id, events, context }: { id: string; events: Scru
         );
       })}
     </ol>
+    <Pager id={`${id}-pages`} label={t('activity.pages')} page={page} pages={pages} onPage={onPage} className="mt-4 justify-center border-t pt-3" />
+    </>
   );
 }
 
 export function Activity() {
   const s = useSnapshot();
   const { t } = useI18n();
+  // The page is kept in the URL (counted from 1), so that coming back from a Story or an approval returns to it.
+  const [params, setParams] = useSearchParams();
+  const page = (Number.parseInt(params.get('page') ?? '', 10) || 1) - 1;
+  const onPage = (n: number) => {
+    setParams(n > 0 ? { page: String(n + 1) } : {}, { replace: true });
+    window.scrollTo({ top: 0 });
+  };
   return (
     <div id="activity-page">
       <PageHeader id="activity-header" title={t('nav.activity')} description={t('activity.description')} />
       <Card id="activity-card" className="w-full">
         <CardContent className="pt-4">
-          <ActivityFeed id="activity-feed" events={s.events} context={s} />
+          <ActivityFeed id="activity-feed" events={s.events} page={page} onPage={onPage} context={s} />
         </CardContent>
       </Card>
     </div>

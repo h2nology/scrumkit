@@ -53,6 +53,8 @@ export const en = {
     listSeparator: '; ',
     colon: ': ',
     board: 'Board',
+    pageNewer: 'Newer',
+    pageOlder: 'Older',
   },
 
   time: { justNow: 'just now' },
@@ -213,8 +215,6 @@ export const en = {
     clearFilter: 'Clear filters',
     noMatches: 'No past approval matches.',
     pages: 'Pages of the history',
-    pageNewer: 'Newer',
-    pageOlder: 'Older',
     allDone: 'All caught up',
     notFound: 'Approval not found: {id}',
     nonePending: 'Nothing is waiting for approval',
@@ -538,6 +538,7 @@ export const en = {
 
   activity: {
     description: 'From scrum/events.jsonl, updated live',
+    pages: 'Pages of the activity',
     emptyTitle: 'No activity yet',
     emptyHint: 'Once the agent starts working, its progress shows up here in real time.',
   },

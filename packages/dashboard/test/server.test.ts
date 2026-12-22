@@ -82,6 +82,8 @@ describe('snapshot', () => {
     expect(s.events.find((e: { type: string }) => e.type === 'story.step')).toMatchObject({ story: 'US-001', step: 'tdd' });
     expect(s.status.next).toMatchObject({ skill: null });
     expect(s.events.length).toBeGreaterThan(10);
+    // The whole log, not only its end: the page shows it page by page.
+    expect(s.events).toHaveLength(fs.readFileSync(path.join(root, 'scrum', 'events.jsonl'), 'utf8').split('\n').filter(Boolean).length);
     const paths = s.files.map((f: { path: string }) => f.path);
     expect(paths).toContain('scrum/tech/api/openapi.yaml');
     expect(paths).toContain('scrum/design/themes/calm.html');

@@ -99,7 +99,8 @@ export function buildSnapshot(root: string) {
 
   let events: unknown[] = [];
   try {
-    events = readEvents(root, 200);
+    // All of them: the Activity page shows the whole log, page by page.
+    events = readEvents(root, Infinity);
   } catch (e) {
     problems.push({ file: 'scrum/events.jsonl', code: 'events_failed', message: (e as Error).message });
   }

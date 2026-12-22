@@ -51,6 +51,8 @@ export const zhCN: Messages = {
     listSeparator: '；',
     colon: '：',
     board: '看板',
+    pageNewer: '较新的',
+    pageOlder: '较早的',
   },
 
   time: { justNow: '刚刚' },
@@ -208,8 +210,6 @@ export const zhCN: Messages = {
     clearFilter: '清除筛选',
     noMatches: '没有符合条件的历史记录。',
     pages: '历史记录翻页',
-    pageNewer: '较新的',
-    pageOlder: '较早的',
     allDone: '全部处理完了',
     notFound: '确认事项不存在：{id}',
     nonePending: '没有等待确认的事项',
@@ -533,6 +533,7 @@ export const zhCN: Messages = {
 
   activity: {
     description: '来自 scrum/events.jsonl，实时更新',
+    pages: '活动翻页',
     emptyTitle: '还没有活动记录',
     emptyHint: 'agent 开始工作后，进展会实时显示在这里。',
   },

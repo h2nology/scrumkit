@@ -53,6 +53,8 @@ export const ja: Messages = {
     listSeparator: '、',
     colon: '：',
     board: 'ボード',
+    pageNewer: '新しいもの',
+    pageOlder: '古いもの',
   },
 
   time: { justNow: 'たった今' },
@@ -210,8 +212,6 @@ export const ja: Messages = {
     clearFilter: '絞り込みを解除',
     noMatches: '条件に合う履歴はありません。',
     pages: '履歴のページ',
-    pageNewer: '新しい履歴',
-    pageOlder: '古い履歴',
     allDone: 'すべて対応済みです',
     notFound: '承認依頼が見つかりません：{id}',
     nonePending: '承認待ちの項目はありません',
@@ -535,6 +535,7 @@ export const ja: Messages = {
 
   activity: {
     description: 'scrum/events.jsonl の内容をリアルタイムで表示',
+    pages: 'アクティビティのページ',
     emptyTitle: 'アクティビティはまだありません',
     emptyHint: 'エージェントが作業を始めると、進捗がここにリアルタイムで表示されます。',
   },

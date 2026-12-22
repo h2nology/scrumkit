@@ -8,8 +8,6 @@ A Claude Code plugin that has Claude follow the Scrum process and build an enter
 - **Your role**: Claude drives the work and does it; you make the decisions. At every key point (requirements, architecture, UI theme, mockups, cloud resource changes, merging into the development branch, promoting to the next environment branch), Claude continues only after you approve.
 - **Dashboard**: all progress and artifacts are written to the project's `scrum/` directory and shown live on a local dashboard. There you can view architecture diagrams, APIs, the DB design, mockups and reports, and approve or reject requests.
 
-The requirements are in [requirements.md](requirements.md) (Chinese).
-
 ## Prerequisites
 
 - [Claude Code](https://claude.com/claude-code)
@@ -228,7 +226,6 @@ plugin/                           # the plugin itself (written entirely in Engli
 ├── docs/conventions.md           # conventions shared by all skills
 └── tests/
 packages/dashboard/               # the dashboard (React + shadcn/ui, npm package @scrumkit/dashboard)
-requirements.md                   # requirements (Chinese)
 ```
 
 ## Development

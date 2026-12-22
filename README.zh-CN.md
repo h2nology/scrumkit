@@ -8,8 +8,6 @@
 - **你的角色**：Claude 负责推进和动手；你负责做决定。需求、架构、UI 主题、mockup、云资源变更、合并到开发分支、晋升到下一个环境分支等关键节点，都要你确认后才继续。
 - **Dashboard**：所有进度和产出物都写在项目的 `scrum/` 目录里，并在本地 dashboard 上实时显示。你可以在上面查看架构图、API、DB 设计、mockup、报告，也可以直接在上面确认或驳回。
 
-需求定义见 [requirements.md](requirements.md)。
-
 ## 准备
 
 - [Claude Code](https://claude.com/claude-code)
@@ -224,7 +222,6 @@ plugin/                           # plugin 本体（全部用英文写）
 ├── docs/conventions.md           # 所有 skill 共用的约定
 └── tests/
 packages/dashboard/               # dashboard（React + shadcn/ui，npm 包 @scrumkit/dashboard）
-requirements.md                   # 需求定义
 ```
 
 ## 开发

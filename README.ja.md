@@ -8,8 +8,6 @@ Claude が Scrum の流れに沿って、エンタープライズ向けアプリ
 - **あなたの役割**：作業を進めるのは Claude、決めるのはあなたです。要件、アーキテクチャ、UI テーマ、モックアップ、クラウドリソースの変更、開発ブランチへのマージ、次の環境ブランチへの昇格など、重要な場面では、あなたが承認するまで Claude は先に進みません。
 - **ダッシュボード**：進捗と成果物はすべてプロジェクトの `scrum/` ディレクトリに書き込まれ、ローカルのダッシュボードにリアルタイムで表示されます。アーキテクチャ図、API、DB 設計、モックアップ、レポートを確認でき、承認や却下もその場でできます。
 
-要件定義は [requirements.md](requirements.md)（中国語）にあります。
-
 ## 必要なもの
 
 - [Claude Code](https://claude.com/claude-code)
@@ -234,7 +232,6 @@ plugin/                           # プラグイン本体（すべて英語で�
 ├── docs/conventions.md           # すべての skill に共通する規約
 └── tests/
 packages/dashboard/               # ダッシュボード（React + shadcn/ui、npm パッケージ @scrumkit/dashboard）
-requirements.md                   # 要件定義（中国語）
 ```
 
 ## 開発

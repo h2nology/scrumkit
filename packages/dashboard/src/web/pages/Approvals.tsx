@@ -1,19 +1,20 @@
-import { CheckCheck, ChevronDown, Inbox, Search, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Inbox, Search, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApprovalDetail, ApprovalStatusBadge, RiskBadge } from '@/components/ApprovalDetail';
 import { Empty, PageHeader } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
-import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, readFilter, sprintKey, visibleHistory, type HistoryFilter } from '@/lib/approvals';
+import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, pageOf, readFilter, sprintKey, type HistoryFilter } from '@/lib/approvals';
 import { domId } from '@/lib/ids';
 import { useSnapshot } from '@/lib/store';
 import type { Approval } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-/** How many decided approvals are listed at first, and how many "show more" adds. */
-const PAGE_SIZE = 10;
+/** How many decided approvals are on one page of the history: few enough that the list needs no scrollbar of its own. */
+const PAGE_SIZE = 8;
 
 function Item({ a, active, search }: { a: Approval; active: boolean; search: string }) {
   const { tx, ago } = useI18n();
@@ -66,16 +67,16 @@ function FilterSelect({ id, label, value, onChange, children }: { id: string; la
   );
 }
 
-/** The decided approvals: the latest ones, with a search and filters to find an older one. */
+/** The decided approvals, the latest first, page by page, with a search and filters to find an older one. */
 function History({ history, openId, filter, onFilter, search }: { history: Approval[]; openId?: string; filter: HistoryFilter; onFilter: (f: HistoryFilter) => void; search: string }) {
   const { t, tx } = useI18n();
-  const [limit, setLimit] = useState(PAGE_SIZE);
   const filtered = isFiltered(filter);
   const matches = filterHistory(history, filter, (type) => tx('approvalType', type));
-  const shown = visibleHistory(matches, limit, openId);
-  const rest = matches.length - shown.length;
+  // Starts on the page of the open approval, so the list shows where you are.
+  const [wanted, setWanted] = useState(() => Math.floor(Math.max(matches.findIndex((a) => a.id === openId), 0) / PAGE_SIZE));
+  const { items, page, pages } = pageOf(matches, wanted, PAGE_SIZE);
   const set = (change: Partial<HistoryFilter>) => {
-    setLimit(PAGE_SIZE);
+    setWanted(0);
     onFilter({ ...filter, ...change });
   };
   // Only values that occur; the current one stays in the list even when nothing has it any more.
@@ -84,12 +85,9 @@ function History({ history, openId, filter, onFilter, search }: { history: Appro
   const sprints = values(sprintKey, filter.sprint).sort((a, b) => (Number(b) || 0) - (Number(a) || 0));
 
   return (
-    <section id="approvals-history" aria-labelledby="approvals-history-heading" className="mt-4">
-      <h2 id="approvals-history-heading" className="mb-1 px-1 text-xs font-semibold text-muted-foreground">
-        {filtered ? t('approvals.historyMatches', { count: matches.length, total: history.length }) : t('approvals.historyHeading', { count: history.length })}
-      </h2>
+    <div id="approvals-history">
       {(history.length > PAGE_SIZE || filtered) && (
-        <div id="approvals-history-filter" role="search" className="mb-2 space-y-1.5 px-1 pt-1">
+        <div id="approvals-history-filter" role="search" className="mb-2 space-y-1.5">
           <div className="relative flex items-center">
             <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" aria-hidden />
             <input
@@ -120,19 +118,26 @@ function History({ history, openId, filter, onFilter, search }: { history: Appro
             </FilterSelect>
           </div>
           {filtered && (
-            <Button id="approvals-history-clear" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => set(NO_FILTER)}><X /> {t('approvals.clearFilter')}</Button>
+            <div className="flex items-center justify-between gap-2 pl-1 text-xs text-muted-foreground">
+              <span id="approvals-history-matches" role="status">{t('approvals.historyMatches', { count: matches.length, total: history.length })}</span>
+              <Button id="approvals-history-clear" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => set(NO_FILTER)}><X /> {t('approvals.clearFilter')}</Button>
+            </div>
           )}
         </div>
       )}
-      {shown.length ? (
-        <ul id="approvals-history-list" className="space-y-0.5">{shown.map((a) => <Item key={a.id} a={a} active={openId === a.id} search={search} />)}</ul>
+      {items.length ? (
+        <ul id="approvals-history-list" className="space-y-0.5">{items.map((a) => <Item key={a.id} a={a} active={openId === a.id} search={search} />)}</ul>
       ) : (
         <p id="approvals-history-empty" className="rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground">{t('approvals.noMatches')}</p>
       )}
-      {rest > 0 && (
-        <Button id="approvals-history-more" variant="ghost" size="sm" className="mt-1 w-full text-xs" onClick={() => setLimit(limit + PAGE_SIZE)}>{t('approvals.showMore', { count: rest })}</Button>
+      {pages > 1 && (
+        <nav id="approvals-history-pages" aria-label={t('approvals.pages')} className="mt-2 flex items-center justify-between">
+          <Button id="approvals-history-newer" variant="outline" size="icon" className="size-8" disabled={page === 0} aria-label={t('approvals.pageNewer')} title={t('approvals.pageNewer')} onClick={() => setWanted(page - 1)}><ChevronLeft /></Button>
+          <span id="approvals-history-page" className="text-xs tabular-nums text-muted-foreground">{page + 1} / {pages}</span>
+          <Button id="approvals-history-older" variant="outline" size="icon" className="size-8" disabled={page === pages - 1} aria-label={t('approvals.pageOlder')} title={t('approvals.pageOlder')} onClick={() => setWanted(page + 1)}><ChevronRight /></Button>
+        </nav>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -151,6 +156,14 @@ export function Approvals() {
     setParams(new URLSearchParams(filterSearch(f)), { replace: true });
   };
   const selected = approvals.find((a) => a.id === id) ?? (id ? null : (pending[0] ?? null));
+  const tabFor = () => {
+    if (id && selected) return selected.status === 'pending' ? 'pending' : 'history';
+    // The URL, not the state: the link in the main navigation has no filter and leads to what is pending.
+    return history.length && (!pending.length || isFiltered(readFilter(params))) ? 'history' : 'pending';
+  };
+  const [tab, setTab] = useState(tabFor);
+  // Follows the approval that is opened, but not its status: after a decision the list of what is still pending stays.
+  useEffect(() => setTab(tabFor()), [id]);
 
   if (!approvals.length) {
     return (
@@ -165,14 +178,27 @@ export function Approvals() {
     <div id="approvals-page">
       <PageHeader id="approvals-header" title={t('nav.approvals')} description={pending.length ? t('approvals.descPending', { count: pending.length }) : t('approvals.descNone')} />
       <div id="approvals-layout" className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
-        <aside id="approvals-sidebar" className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
-          <h2 id="approvals-pending-heading" className="mb-1 px-1 text-xs font-semibold text-muted-foreground">{t('approvals.pendingHeading', { count: pending.length })}</h2>
-          {pending.length ? (
-            <ul id="approvals-pending-list" className="space-y-0.5">{pending.map((a) => <Item key={a.id} a={a} active={selected?.id === a.id} search={search} />)}</ul>
-          ) : (
-            <p id="approvals-pending-empty" className="flex items-center gap-2 rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground"><CheckCheck className="size-4 shrink-0 text-success" aria-hidden /> {t('approvals.allDone')}</p>
-          )}
-          {history.length > 0 && <History history={history} openId={selected?.id} filter={filter} onFilter={onFilter} search={search} />}
+        <aside id="approvals-sidebar" className="min-w-0">
+          <Tabs idPrefix="approvals" value={tab} onValueChange={setTab}>
+            <TabsList className="w-full">
+              <TabsTrigger value="pending" className="flex-1">{t('approvals.pendingHeading', { count: pending.length })}</TabsTrigger>
+              <TabsTrigger value="history" className="flex-1">{t('approvals.historyHeading', { count: history.length })}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="pending">
+              {pending.length ? (
+                <ul id="approvals-pending-list" className="space-y-0.5">{pending.map((a) => <Item key={a.id} a={a} active={selected?.id === a.id} search={search} />)}</ul>
+              ) : (
+                <p id="approvals-pending-empty" className="flex items-center gap-2 rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground"><CheckCheck className="size-4 shrink-0 text-success" aria-hidden /> {t('approvals.allDone')}</p>
+              )}
+            </TabsContent>
+            <TabsContent value="history">
+              {history.length ? (
+                <History history={history} openId={selected?.id} filter={filter} onFilter={onFilter} search={search} />
+              ) : (
+                <p id="approvals-history-none" className="rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground">{t('approvals.historyNone')}</p>
+              )}
+            </TabsContent>
+          </Tabs>
         </aside>
         <section id="approvals-detail" className="min-w-0 rounded-lg border bg-card px-4 pt-4 md:px-6 md:pt-5 [&>article]:pb-5">
           {selected ? (

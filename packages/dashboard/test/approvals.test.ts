@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, readFilter, visibleHistory } from '../src/web/lib/approvals';
+import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, pageOf, readFilter } from '../src/web/lib/approvals';
 import type { Approval } from '../src/web/lib/types';
 
 const approval = (id: string, over: Partial<Approval> = {}): Approval => ({ id, type: 'adr', title: id, status: 'approved', ...over });
@@ -41,10 +41,13 @@ describe('approval history', () => {
     expect(find({ sprint: '1', status: 'rejected' })).toEqual([]);
   });
 
-  test('keeps the open approval visible when it is beyond the limit', () => {
-    expect(ids(visibleHistory(history, 2))).toEqual(['APR-0004', 'APR-0003']);
-    expect(ids(visibleHistory(history, 2, 'APR-0003'))).toEqual(['APR-0004', 'APR-0003']);
-    expect(ids(visibleHistory(history, 2, 'APR-0001'))).toEqual(['APR-0004', 'APR-0003', 'APR-0001']);
+  test('is shown page by page', () => {
+    const page = (n: number) => { const p = pageOf(history, n, 3); return [ids(p.items), p.page, p.pages]; };
+    expect(page(0)).toEqual([['APR-0004', 'APR-0003', 'APR-0002'], 0, 2]);
+    expect(page(1)).toEqual([['APR-0001'], 1, 2]);
+    expect(page(5)).toEqual([['APR-0001'], 1, 2]);
+    expect(page(-1)).toEqual([['APR-0004', 'APR-0003', 'APR-0002'], 0, 2]);
+    expect(pageOf([], 0, 3)).toEqual({ items: [], page: 0, pages: 1 });
   });
 
   test('round-trips the filter through the URL', () => {

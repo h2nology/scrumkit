@@ -1,9 +1,16 @@
 {
   "name": "@scrumkit/dashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Dashboard for the Scrumkit plugin: shows the progress and artifacts in a project's scrum/ directory live, and lets the user answer approval requests",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://github.com/h2nology/scrumkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/h2nology/scrumkit.git",
+    "directory": "packages/dashboard"
+  },
+  "bugs": "https://github.com/h2nology/scrumkit/issues",
   "bin": {
     "scrum-dashboard": "dist/cli.js"
   },
@@ -20,6 +27,7 @@
     "build": "pnpm build:web && pnpm build:server",
     "build:web": "vite build",
     "build:server": "tsup",
+    "prepublishOnly": "pnpm build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
     "fixture": "pnpm --filter @scrumkit/design-workbench build && node scripts/make-fixture.mjs .fixture",
     "test": "vitest run",

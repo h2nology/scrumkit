@@ -1,133 +1,139 @@
 # Scrumkit plugin for Claude Code
 
-一个 Claude Code plugin：让 Claude 按 Scrum 的流程，和你一起从零开始开发企业级应用。
+English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-- **流程**：Sprint 0 → Backlog Refinement → Sprint 循环（Planning → 实现 → 验收 → Retrospective）。
-- **你的角色**：Claude 负责推进和动手；你负责做决定。需求、架构、UI 主题、mockup、云资源变更、合并到开发分支、晋升到下一个环境分支等关键节点，都要你确认后才继续。
-- **Dashboard**：所有进度和产出物都写在项目的 `scrum/` 目录里，并在本地 dashboard 上实时显示。你可以在上面查看架构图、API、DB 设计、mockup、报告，也可以直接在上面确认或驳回。
+A Claude Code plugin that has Claude follow the Scrum process and build an enterprise-grade application with you from scratch.
 
-需求定义见 [requirements.md](requirements.md)。
+- **Process**: Sprint 0 → Backlog Refinement → the Sprint cycle (Planning → implementation → acceptance → Retrospective).
+- **Your role**: Claude drives the work and does it; you make the decisions. At every key point (requirements, architecture, UI theme, mockups, cloud resource changes, merging into the development branch, promoting to the next environment branch), Claude continues only after you approve.
+- **Dashboard**: all progress and artifacts are written to the project's `scrum/` directory and shown live on a local dashboard. There you can view architecture diagrams, APIs, the DB design, mockups and reports, and approve or reject requests.
 
-## 准备
+The requirements are in [requirements.md](requirements.md) (Chinese).
+
+## Prerequisites
 
 - [Claude Code](https://claude.com/claude-code)
-- Node.js 20 或以上
-- git（每个 Sprint 一个分支，plugin 依赖 git 来管理）
-- 使用云资源时：在本机配置好对应云平台的 CLI 和 profile（例如 `aws sso login --profile myapp-dev`）。plugin 不保存任何云凭证。
+- Node.js 20 or later
+- git (the plugin relies on it: every Story gets its own branch)
+- When you use cloud resources: the CLI and a profile of your cloud provider, configured on your machine (for example `aws sso login --profile myapp-dev`). The plugin does not store any cloud credentials.
 
-## 安装
+## Installation
 
-两种方式任选其一。
+Choose one of the two ways.
 
-**只在本次会话中加载**（适合试用）：
+**Load it for the current session only** (good for trying it out):
 
 ```bash
 claude --plugin-dir /path/to/this-repo/plugin
 ```
 
-**从 h2nology marketplace 安装**（之后每次启动都可用）：
+**Install it from the h2nology marketplace** (available every time you start Claude Code):
 
 ```bash
 claude plugin marketplace add h2nology/marketplace
 claude plugin install scrumkit@h2nology
 ```
 
-安装后，在 Claude Code 里输入 `/scrumkit:` 能看到下面的命令，就说明加载成功了。
+The plugin is loaded if typing `/scrumkit:` in Claude Code lists the commands below.
 
-## 快速开始
+## Quick start
 
-在要开发的项目目录里启动 Claude Code，然后：
+Start Claude Code in the directory of the project you want to build, then run:
 
 ```
-/scrumkit:init 我的项目名     ← 初始化，生成 scrum/ 目录，并选择你平时使用的语言
-/scrumkit:dashboard          ← 打开 dashboard（可选，但推荐）
-/scrumkit:next               ← 开始 Sprint 0
+/scrumkit:init my-project    ← initialize: create scrum/ and choose the language you work in
+/scrumkit:dashboard          ← open the dashboard (optional, but recommended)
+/scrumkit:next               ← start Sprint 0
 ```
 
-之后每次只需要说“继续”，或者输入 `/scrumkit:next`，Claude 会根据当前进度做下一步。每完成一步，它会停下来告诉你做了什么、产出物在哪、下一步是什么。
+From then on, just say "continue" or enter `/scrumkit:next`, and Claude takes the next step based on the current progress. After each step it stops and tells you what it did, where the artifacts are and what comes next.
 
-关掉 Claude Code 再打开也没关系：进度保存在 `scrum/` 里，新会话启动时会自动读入当前进度，说“继续”就能接着做。
+You can close Claude Code at any time. The progress is saved in `scrum/`, and a new session reads it when it starts, so saying "continue" picks up where you left off.
 
-## 命令
+## Commands
 
-| 命令 | 作用 |
+| Command | What it does |
 |---|---|
-| `/scrumkit:init [项目名]` | 初始化项目，生成 `scrum/` 目录。只在第一次使用时运行；重复运行不会覆盖已有文件。 |
-| `/scrumkit:next` | 根据当前进度继续下一步。不知道该做什么时就用它。 |
-| `/scrumkit:status` | 显示当前进度：所处阶段、Sprint 和各 Story 的状态、等待确认的事项、下一步。 |
-| `/scrumkit:dashboard [open\|close\|status]` | 打开、关闭 dashboard，或查看它是否在运行。不带参数时为打开。 |
-| `/scrumkit:commit [补充说明]` | 生成 commit message 并提交当前改动。 |
+| `/scrumkit:init [project name]` | Initializes the project and creates the `scrum/` directory. Run it only the first time; running it again does not overwrite existing files. |
+| `/scrumkit:next` | Continues with the next step based on the current progress. Use it whenever you are not sure what to do. |
+| `/scrumkit:status` | Shows the current progress: the phase, the status of the Sprint and its Stories, pending approvals and the next step. |
+| `/scrumkit:dashboard [open\|close\|status]` | Opens or closes the dashboard, or checks whether it is running. Opens it when no argument is given. |
+| `/scrumkit:commit [notes]` | Writes a commit message and commits the current changes. |
 
-除此之外，各个阶段的 skill 也可以单独调用，例如：
+The skills of the individual phases can also be called on their own, for example:
 
-| 命令 | 什么时候用 |
+| Command | When to use it |
 |---|---|
-| `/scrumkit:refinement [Story ID...]` | 想细化某几条 Backlog 项时 |
-| `/scrumkit:product-goal` | 想往 Backlog 里加入新的需求时 |
-| `/scrumkit:constitution [规则]` | 想增加或修改项目必须遵守的规则（“宪法”）时 |
-| `/scrumkit:sprint0 [步骤]` | 想重做 Sprint 0 的某一步时 |
-| `/scrumkit:implement [Story ID]` | 想指定先实现哪个 Story 时 |
+| `/scrumkit:refinement [Story ID...]` | To refine particular Backlog items |
+| `/scrumkit:product-goal` | To add new requirements to the Backlog |
+| `/scrumkit:constitution [rule]` | To add or change the rules the project must follow (the "Constitution") |
+| `/scrumkit:sprint0 [step]` | To redo a step of Sprint 0 |
+| `/scrumkit:implement [Story ID]` | To choose which Story to implement first |
 
-通常不需要记这些：用 `/scrumkit:next` 或说“继续”，Claude 会自己选择合适的 skill。
+You rarely need to remember these: with `/scrumkit:next` or "continue", Claude picks the right skill itself.
 
-## 整体流程
+## The process
 
-### 1. Sprint 0：打基础
+### 1. Sprint 0: laying the foundation
 
-在分支 `setup/sprint-0` 上，按顺序完成以下 7 步，结束时合并到开发分支。每一步结束后都会停下来等你确认。
+The 7 steps below are done in order on the branch `setup/sprint-0`, which is merged into the development branch at the end. Claude stops after every step and waits for you.
 
-| # | 步骤 | 做什么 | 需要你确认的 |
+| # | Step | What happens | What you approve |
 |---|---|---|---|
-| 1 | Product Goal | 确定产品目标、用户画像、核心场景，用 Story Mapping 做出最初的 Product Backlog，决定支持的平台和语言 | 最初的 Backlog |
-| 2 | 非功能需求 | 可用性、性能与扩展性、运维、安全、法规与标准 | 非功能需求 |
-| 3 | 技术基础 | 仓库结构、技术选型（每个决定写一份 ADR）、架构图、CI/CD 和密钥管理 | 每份 ADR、架构图、CI/CD |
-| 4 | UI 主题 | 用选定的 UI 组件库生成几套候选主题，你在 dashboard 上预览后选一套（不做页面的项目可跳过） | 选哪套主题 |
-| 5 | 宪法 | 项目必须遵守的规则，以及每条规则用脚本检查还是由 LLM 检查（可跳过） | 宪法 |
-| 6 | DoR / DoD | Definition of Ready / Done | DoR / DoD |
-| 7 | 开发环境 | 搭好项目骨架，在本地跑通静态检查、单体测试、E2E 测试和构建，推送到远程仓库，跑通一次 CI/CD；用到云时，搭好 dev 环境并部署健康检查 | — |
+| 1 | Product Goal | Define the product goal, personas and core scenarios, build the initial Product Backlog with Story Mapping, and decide the supported platforms and languages | The initial Backlog |
+| 2 | Non-functional requirements | Availability, performance and scalability, operations, security, regulations and standards | The non-functional requirements |
+| 3 | Technical foundation | Repository structure, technology selection (one ADR per decision), architecture diagrams, CI/CD and secret management | Each ADR, the architecture diagrams, CI/CD |
+| 4 | UI theme | Generate several candidate themes with the chosen UI component library; you preview them on the dashboard and pick one (skipped for projects without pages) | Which theme to use |
+| 5 | Constitution | The rules the project must follow, and whether each one is checked by a script or by an LLM (optional) | The Constitution |
+| 6 | DoR / DoD | Definition of Ready / Done | The DoR and DoD |
+| 7 | Development environment | Set up the project skeleton; get static checks, unit tests, E2E tests and the build passing locally; push to the remote repository and get one CI/CD run through; when the project uses the cloud, set up the dev environment and deploy a health check | — |
 
-DoD 中有几项是 plugin 的底线，不能删除：Gherkin 场景的 E2E 测试全部通过；单体测试的每种覆盖率（行、分支、函数、语句）都达到阈值；代码审查没有未解决的严重问题。覆盖率阈值默认 80%，可以提高，但不能低于 80%：
+Some items of the DoD are the plugin's minimum and cannot be removed: all E2E tests of the Gherkin scenarios pass; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:
 
 ```bash
 scrum config set coverageThreshold=85
 ```
 
-### 2. Backlog Refinement：把需求变成可做的 Story
+### 2. Backlog Refinement: turning requirements into Stories
 
-把 Backlog 上的项细化成 User Story，并把验收标准写成 Gherkin（`scrum/backlog/features/US-001.feature`）。每个 Story 都要你确认，满足 DoR 之后才能放进 Sprint。
+Backlog items are refined into User Stories, with their acceptance criteria written in Gherkin (`scrum/backlog/features/US-001.feature`). You approve every Story, and only a Story that meets the DoR can go into a Sprint.
 
-### 3. Sprint 循环
+### 3. The Sprint cycle
 
-| 阶段 | 做什么 | 需要你确认的 |
+| Phase | What happens | What you approve |
 |---|---|---|
-| Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期。Sprint 本身不开分支 | Sprint Goal 和 Story |
-| 实现 | 一次一个 Story，每个 Story 从开发分支（默认 `dev`）开出自己的分支 `story/<Story ID>`，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收时先把 Story 分支合并到开发分支，等 CI/CD 发布到 dev 环境后，在 dev 环境上运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的合并和验收 |
-| Sprint Review | 所有 Story 都已经在开发分支上，在 dev 环境上把所有 E2E 场景再跑一遍做最终验收；生成 Sprint 报告 | Sprint 报告 |
-| Retrospective | 用本 Sprint 的实际数据回顾，得出改进行动，并落实到宪法、DoR / DoD、脚本和检查、文档，以及（项目使用时的）CLAUDE.md | 改进行动 |
+| Planning | Choose the Stories of this Sprint from those that are ready, and set the Sprint Goal and the deadline. The Sprint itself has no branch | The Sprint Goal and the Stories |
+| Implementation | One Story at a time, each on its own branch `story/<Story ID>` (see "Story steps" below) | Mockups, changes to the DB design and the API, cloud resource changes, the merge and the acceptance of each Story |
+| Sprint Review | All Stories are already on the development branch; run every E2E scenario once more on the dev environment as the final acceptance, and generate the Sprint report | The Sprint report |
+| Retrospective | Review the Sprint using its actual data, derive improvement actions, and apply them to the Constitution, the DoR / DoD, scripts and checks, documents and (when the project uses it) CLAUDE.md | The improvement actions |
 
-一个 Sprint 结束后，回到 Backlog Refinement 或直接开始下一个 Sprint 的 Planning。
+**Story steps.** A Story branch starts from the development branch (`dev` by default). The Story then goes through the steps chosen for it during Refinement: mockup → design (DB / API) → IaC → TDD → code review → UI review → acceptance. TDD, code review and acceptance are part of every Story.
 
-### 分支和环境
+For acceptance, the Story branch is first merged into the development branch. Once CI/CD has released it to the dev environment, the Story's Gherkin E2E tests and the regression tests run there, and every item of the DoD is checked. When all of this passes, the Story is done and the next one starts.
 
-仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `scrum config set branches=develop:dev,staging:stg,main:prod` 改名或增减）。
+After a Sprint, go back to Backlog Refinement or start the Planning of the next Sprint right away.
 
-- 每个 Story 一个分支 `story/<Story ID>`，从开发分支（第一个）开出，实现完成后经确认合并回开发分支，再在 dev 环境上验收；Story 分支本身只跑 CI，不发布到任何环境。Sprint 0 用一个分支 `setup/sprint-0`。
-- 只改 `scrum/` 的流程记录（Refinement、Planning、验收结果、Sprint 报告、回顾）直接提交到开发分支，CI/CD 不会因此发布。
-- 开发分支的名字以 `scrum config branches` 为准，不一定是 `dev`。
-- 变更只能通过**晋升**进入下一个环境分支（dev → test → main），不能跳级。晋升不属于 Sprint 流程，由你决定什么时候做，每次都要确认。
-- 晋升的方式由 `promotion` 决定：默认 `pull-request`（Claude 发起 PR，由你或 CI 规则合并）；也可以设为 `merge`（确认后由 Claude 在本地合并并 push）。
-- 发布到生产环境时，CI/CD 里还有一次人工批准。
+### Branches and environments
 
-## 怎么确认
+The repository has one branch per environment: `dev` → `test` → `main` by default, which CI/CD releases to the dev, test and prod environments. You can rename, add or remove them with `scrum config set branches=develop:dev,staging:stg,main:prod`.
 
-需要你决定的事情，Claude 会先把内容写进 `scrum/`，然后发起一个确认请求（`APR-0001` 这样的编号），并用一两句话告诉你要确认什么。你可以：
+- Every Story has a branch `story/<Story ID>`, created from the development branch (the first one). After implementation it is merged back with your approval, and then accepted on the dev environment. A Story branch only runs CI and is not released to any environment. Sprint 0 uses a single branch, `setup/sprint-0`.
+- Process records that only change `scrum/` (Refinement, Planning, acceptance results, Sprint reports, Retrospectives) are committed directly to the development branch, and CI/CD does not release because of them.
+- The name of the development branch is whatever `scrum config branches` says; it is not necessarily `dev`.
+- A change reaches the next environment branch only by **promotion** (dev → test → main), without skipping any. Promotion is not part of the Sprint: you decide when to do it, and you approve it every time.
+- The `promotion` setting decides how: `pull-request` (the default; Claude opens a PR, and you or your CI rules merge it) or `merge` (Claude merges locally and pushes after you approve).
+- A release to production has one more manual approval in CI/CD.
 
-- **在 dashboard 上确认**：打开“待确认”页面，查看内容（mockup、主题可以直接预览），点“通过”或“驳回”。驳回时写下理由。
-- **直接在对话里回答**：例如“通过”或“驳回，倒计时要放在右上角”。Claude 会把你的决定记录下来。
+## Giving approvals
 
-在 dashboard 上做出决定后，Claude 会被自动唤醒并继续，不需要你再发消息；等待期间你也可以照常在对话里提问。
+When something needs your decision, Claude first writes the content to `scrum/`, then creates an approval request (numbered like `APR-0001`) and tells you in a sentence or two what there is to decide. You can:
 
-被驳回后，Claude 会按你的理由修改，再发起新的确认请求。Claude 不会替你确认，也不会在你没有回答时自己往下走。
+- **Decide on the dashboard**: open the "Approvals" page, look at the content (mockups and themes can be previewed there), and click "Approve" or "Reject". When you reject, write down the reason.
+- **Answer in the conversation**: for example "approved", or "rejected, the countdown should be in the top right corner". Claude records your decision.
+
+After you decide on the dashboard, Claude wakes up and continues by itself; you do not need to send a message. While it waits, you can still ask questions in the conversation.
+
+After a rejection, Claude makes changes based on your reason and creates a new approval request. Claude never approves on your behalf, and never moves on without your answer.
 
 ## Dashboard
 
@@ -135,108 +141,113 @@ scrum config set coverageThreshold=85
 /scrumkit:dashboard
 ```
 
-dashboard 只监听本机（127.0.0.1），只读写当前项目的 `scrum/` 目录，不会向外部发送任何数据。界面支持简体中文、日本語和 English，默认跟随项目设置的语言。
+The dashboard listens only on your machine (127.0.0.1), reads and writes only the current project's `scrum/` directory, and sends no data anywhere else. The page is available in English, Simplified Chinese and Japanese, and follows the project's language by default.
 
-| 页面 | 内容 |
+| Page | Content |
 |---|---|
-| 概览 | 当前阶段、Sprint 0 的进度、Sprint 看板（可切换查看以往的 Sprint） |
-| 待确认 | 所有确认请求，可在这里通过或驳回 |
-| 产品 | Product Goal、用户画像、非功能需求 |
-| Product Backlog | Backlog 列表和 Story Map，Story 详情和 Gherkin |
-| 技术 | 架构图（按云平台的图标绘制）、ADR、API（OpenAPI）、DB 设计、CI/CD、环境 |
-| 设计 | 设计系统、候选主题、mockup（整个项目一个可点击的应用：按 Story 列出页面，可以从任一页面、任一状态打开） |
-| 规范 | 宪法、DoR、DoD |
-| 报告 | Velocity、覆盖率和代码规模的趋势，每个 Sprint 的报告、验收结果、审查和 Retrospective |
-| 活动 | 所有操作的时间线 |
+| Overview | The current phase, the progress of Sprint 0, the Sprint board (you can switch to earlier Sprints) |
+| Approvals | All approval requests, which you can approve or reject here |
+| Product | Product Goal, personas, non-functional requirements |
+| Product Backlog | The Backlog list and the Story Map, Story details and Gherkin |
+| Tech | Architecture diagrams (drawn with your cloud provider's icons), ADRs, the API (OpenAPI), the DB design, CI/CD, environments |
+| Design | The design system, candidate themes, and the mockups (one clickable app for the whole project: pages are listed by Story, and you can start from any page in any state) |
+| Governance | Constitution, DoR, DoD |
+| Reports | Trends of velocity, coverage and code size, and each Sprint's report, acceptance results, reviews and Retrospective |
+| Activity | A timeline of everything that happened |
 
-`/scrumkit:dashboard` 第一次打开时，会把 npm 包 `@scrumkit/dashboard` 作为 devDependency 安装到当前项目（写入项目根目录的 `package.json`，没有这个文件时会新建），之后都用项目里的这一份启动。如果这个 npm 包还下载不到，可以从本仓库构建后直接启动：
+The first time you run `/scrumkit:dashboard`, it installs the npm package `@scrumkit/dashboard` in the current project as a dev dependency (in the `package.json` of the project root, which is created if it does not exist). After that, the project's own copy is used.
+
+You can also work without the dashboard: every approval can be given in the conversation.
+
+## Safety
+
+The plugin comes with hooks that check automatically whenever Claude runs a command or writes a file:
+
+- **Cloud safety gate**: every IaC apply and every delete command is blocked until there is a change plan that says what would be lost, how permissions and the network change, and roughly what it costs per month. The command runs only after you approve, and only the exact command you approved. The gate also checks that the current credentials belong to the cloud account registered for the environment.
+- **Secret scan**: the changes are scanned before every `git commit`, and the commit is blocked when a key, token, private key or similar is found.
+- **Approval reminder**: whenever you send a message or reopen a session, Claude is reminded to handle decisions made on the dashboard that it has not read yet.
+- **Protected approval records**: the records in `scrum/approvals/` cannot be edited directly; only decisions you actually made can be recorded, through the CLI.
+- **Constitution check**: code is checked against the rules of the Constitution as it is written (script checks run immediately, LLM checks before the turn ends), and violations have to be fixed.
+
+## The `scrum/` directory
+
+All state is stored in `scrum/` in the project root, which is the single source of truth. Everything except `scrum/.local/` is committed to git.
+
+```
+scrum/
+├── config.json        # settings: language, coverage threshold, whether there is a UI, whether the cloud is used, environment branches, promotion, ...
+├── state.json         # the current phase, Sprint, Stories and steps
+├── events.jsonl       # activity log
+├── product/           # Product Goal, personas, Story Map, non-functional requirements
+├── backlog/           # Product Backlog, Story texts, Gherkin (.feature)
+├── tech/              # ADRs, architecture diagrams, OpenAPI, DB design, CI/CD, environments
+├── design/            # design system, candidate themes, mockup app
+├── governance/        # Constitution, check scripts, DoR, DoD
+├── sprints/           # each Sprint's plan, reviews, acceptance results, report and Retrospective
+└── approvals/         # approval records
+```
+
+While the plugin is enabled, the `scrum` command is available in Bash to view and change this state, for example:
 
 ```bash
-cd /path/to/this-repo
+scrum status              # current progress
+scrum backlog list        # Product Backlog
+scrum approval list --pending   # pending approvals
+scrum config get          # current settings
+scrum help                # full usage
+```
+
+You normally do not need to run it yourself; Claude uses it when needed.
+
+## FAQ
+
+**Can I use it in a project that already has code?**
+The plugin is currently designed for projects that start from scratch. You can still run `/scrumkit:init` in a project with existing code: Sprint 0 then takes the code as given, for example by keeping the current technology choices and writing the missing ADRs.
+
+**Which language does Claude use with me?**
+`/scrumkit:init` asks you. From then on Claude talks to you in that language and writes the documents in `scrum/` in it. Identifiers in code stay in English, and so do the Gherkin keywords (Feature, Scenario, Given, When, Then and so on); only the text after the keywords is in your language. You can change it later, for example with `scrum config set language=en`.
+
+**What if I don't want Claude to write CLAUDE.md?**
+Run `scrum config set useClaudeMd=false`. Claude then does not create or change CLAUDE.md, and the improvement actions of a Retrospective go into the Constitution, the DoR / DoD, scripts and checks, or documents for people such as the README. While this is not set, Claude asks you before it writes to CLAUDE.md for the first time.
+
+**What if the requirements change midway?**
+Just tell Claude. New requirements are added to the Product Backlog and go into a later Sprint after Refinement.
+
+## Repository structure
+
+```
+plugin/                           # the plugin itself (written entirely in English)
+├── .claude-plugin/plugin.json
+├── skills/                       # process skills, functional skills and commands
+├── agents/                       # constitution-checker (the LLM check of the Constitution)
+├── hooks/hooks.json              # cloud safety gate, secret scan, protected approval records, Constitution check, progress reminder
+├── bin/scrum                     # state management CLI
+├── scripts/                      # implementation of the CLI and the hooks (Node.js without dependencies)
+├── schemas/                      # schemas of the JSON files in scrum/
+├── templates/                    # default DoR / DoD
+├── docs/conventions.md           # conventions shared by all skills
+└── tests/
+packages/dashboard/               # the dashboard (React + shadcn/ui, npm package @scrumkit/dashboard)
+requirements.md                   # requirements (Chinese)
+```
+
+## Development
+
+```bash
+npm test                          # tests of the plugin's CLI and hooks
+claude plugin validate ./plugin   # check the structure of the plugin
+```
+
+To build the dashboard from this repository and open a project with it:
+
+```bash
 pnpm install
 pnpm --filter @scrumkit/dashboard build
 node packages/dashboard/dist/cli.js start --project /path/to/your-project
 ```
 
-没有 dashboard 也不影响开发：所有确认都可以在对话里完成。
+For developing the dashboard, see [packages/dashboard/README.md](packages/dashboard/README.md).
 
-## 安全机制
+## License
 
-plugin 带有几个 hook，在 Claude 执行命令或写文件时自动检查：
-
-- **云资源安全闸**：所有 IaC 的 apply 和删除类命令都会被拦下，必须先生成变更计划（plan），说明会丢失什么、权限和网络有什么变化、每月大概多少钱，经你确认后才能执行，而且只能执行确认过的那一条命令。还会核对当前凭证对应的云账号是否就是登记的环境。
-- **密钥扫描**：每次 `git commit` 之前扫描改动，发现密钥、令牌、私钥等就阻止提交。
-- **确认提醒**：你每次发消息或重新打开会话时，如果 dashboard 上有 Claude 还没读到的决定，会提醒 Claude 先处理。
-- **确认记录保护**：`scrum/approvals/` 下的确认记录不能被直接改写，只能通过 CLI 记录你实际做出的决定。
-- **宪法检查**：写代码时，按宪法里的规则检查（脚本检查立即执行，LLM 检查在回合结束前执行），违反规则就要求修正。
-
-## `scrum/` 目录
-
-所有状态都保存在项目根目录的 `scrum/` 里，它是唯一的事实来源。除了 `scrum/.local/`，其他内容都提交到 git。
-
-```
-scrum/
-├── config.json        # 配置：语言、覆盖率阈值、是否有 UI、是否用云、环境分支和晋升方式等
-├── state.json         # 当前阶段、Sprint、Story 和步骤
-├── events.jsonl       # 活动记录
-├── product/           # Product Goal、用户画像、Story Map、非功能需求
-├── backlog/           # Product Backlog、Story 正文、Gherkin（.feature）
-├── tech/              # ADR、架构图、OpenAPI、DB 设计、CI/CD、环境
-├── design/            # 设计系统、候选主题、mockup 应用
-├── governance/        # 宪法、检查脚本、DoR、DoD
-├── sprints/           # 每个 Sprint 的计划、审查、验收结果、报告、Retrospective
-└── approvals/         # 确认记录
-```
-
-plugin 启用时，Bash 里可以使用 `scrum` 命令来查看和修改这些状态，例如：
-
-```bash
-scrum status              # 当前进度
-scrum backlog list        # Product Backlog
-scrum approval list --pending   # 等待确认的事项
-scrum config get          # 当前配置
-scrum help                # 全部用法
-```
-
-一般不需要自己运行，Claude 会在需要时使用。
-
-## 常见问题
-
-**已有代码的项目能用吗？**
-plugin 目前是为从零开始的项目设计的。在已有代码的项目里也可以运行 `/scrumkit:init`：Sprint 0 会以现有代码为前提整理，例如技术选型沿用现状，并补写 ADR。
-
-**和 Claude 用什么语言交流？**
-`/scrumkit:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文；Gherkin 的关键字（Feature、Scenario、Given、When、Then 等）也一律用英文，只有关键字后面的内容用这个语言。以后可以用 `scrum config set language=zh-CN` 修改。
-
-**不想让 Claude 写 CLAUDE.md 怎么办？**
-运行 `scrum config set useClaudeMd=false`。之后 Claude 不会创建或修改 CLAUDE.md，Retrospective 的改进行动会落实到宪法、DoR / DoD、脚本和检查，或者 README 等给人看的文档。没有设置时，Claude 第一次想把内容写进 CLAUDE.md 之前会先问你。
-
-**中途想改需求怎么办？**
-直接告诉 Claude。新需求会加进 Product Backlog，经过 Refinement 后放进之后的 Sprint。
-
-## 仓库结构
-
-```
-plugin/                           # plugin 本体（全部用英文写）
-├── .claude-plugin/plugin.json
-├── skills/                       # 流程 skill、功能 skill 和命令
-├── agents/                       # constitution-checker（宪法的 LLM 检查）
-├── hooks/hooks.json              # 云资源安全闸、密钥扫描、确认记录保护、宪法检查、进度提示
-├── bin/scrum                     # 状态管理 CLI
-├── scripts/                      # CLI 和 hook 的实现（无依赖的 Node.js）
-├── schemas/                      # scrum/ 下 JSON 文件的 schema
-├── templates/                    # DoR / DoD 的默认内容
-├── docs/conventions.md           # 所有 skill 共用的约定
-└── tests/
-packages/dashboard/               # dashboard（React + shadcn/ui，npm 包 @scrumkit/dashboard）
-requirements.md                   # 需求定义
-```
-
-## 开发
-
-```bash
-npm test                          # plugin 的 CLI 和 hook 的测试
-claude plugin validate ./plugin   # 检查 plugin 的结构
-```
-
-dashboard 的开发方法见 [packages/dashboard/README.md](packages/dashboard/README.md)。
+[MIT](LICENSE)

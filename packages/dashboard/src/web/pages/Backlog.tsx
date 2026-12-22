@@ -176,14 +176,16 @@ function StoryMap({ map, items }: { map: StoryMapData | null; items: BacklogItem
   );
   // An activity without steps, and a persona without activities, still take one row so that they are visible.
   const rowsOf = (a: (typeof activities)[number]) => Math.max((a.steps ?? []).length, 1);
-  const th = 'border-b bg-muted/60 px-3 py-2 text-left text-xs font-semibold text-muted-foreground';
+  // The header stays in place while the rows scroll below it, so its background is opaque (the same color as muted at 60% on the card).
+  const th = 'sticky top-0 z-10 border-b bg-[color-mix(in_srgb,var(--color-muted)_60%,var(--color-card))] px-3 py-2 text-left text-xs font-semibold text-muted-foreground';
   const cell = 'border-b px-3 py-2 align-top';
   // The MVP line: the left edge of the "later" column, from the header to the last row.
   const line = 'border-l-2 [border-left-style:dashed] border-l-foreground/50';
 
   return (
     <div id="story-map" className="space-y-3">
-      <div id="story-map-board" className="overflow-x-auto rounded-lg border bg-card">
+      {/* The board scrolls in both directions itself and fits on the screen: a header can only stick to the element that scrolls. */}
+      <div id="story-map-board" className="max-h-[max(24rem,calc(100dvh-14rem))] scroll-pt-10 overflow-auto rounded-lg border bg-card">
         <table id="story-map-table" className="w-full min-w-[52rem] border-separate border-spacing-0 text-sm">
           <colgroup><col className="w-40" /><col className="w-44" /><col className="w-40" /><col /><col /></colgroup>
           <thead>
@@ -192,7 +194,7 @@ function StoryMap({ map, items }: { map: StoryMapData | null; items: BacklogItem
               <th scope="col" className={th}>{t('backlog.colActivity')}</th>
               <th scope="col" className={th}>{t('backlog.colStep')}</th>
               <th scope="col" id="story-map-mvp-heading" className={th}>{t('backlog.colMvp')}</th>
-              <th scope="col" id="story-map-later-heading" className={cn(th, line, 'relative')}>
+              <th scope="col" id="story-map-later-heading" className={cn(th, line)}>
                 <span id="story-map-mvp-line" className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-foreground px-1.5 py-0.5 text-[11px] text-background">{t('backlog.mvpLine')}</span>
                 <span className="pl-8">{t('backlog.colLater')}</span>
               </th>

@@ -17,15 +17,7 @@ Claude が Scrum の流れに沿って、エンタープライズ向けアプリ
 
 ## インストール
 
-次のどちらかの方法を選んでください。
-
-**今回のセッションだけで読み込む**（試用向け）：
-
-```bash
-claude --plugin-dir /path/to/this-repo/plugin
-```
-
-**h2nology のマーケットプレイスからインストールする**（次回以降の起動でも使えます）：
+h2nology のマーケットプレイスからインストールします。
 
 ```bash
 claude plugin marketplace add h2nology/marketplace
@@ -56,6 +48,7 @@ Claude Code で `/scrumkit:` と入力し、下記のコマンドが表示され
 | `/scrumkit:next` | 現在の進捗に応じて次のステップを進めます。何をすればよいか迷ったときに使ってください。 |
 | `/scrumkit:status` | 現在の進捗を表示します。フェーズ、Sprint と各 Story の状態、承認待ちの項目、次のステップが分かります。 |
 | `/scrumkit:dashboard [open\|close\|status]` | ダッシュボードを開く、閉じる、または起動しているかを確認します。引数がなければ開きます。 |
+| `/scrumkit:config [設定名=値 ...]` | 使用する言語、カバレッジのしきい値、環境ブランチなどの設定を表示・変更します。引数がなければ現在の設定を表示します。 |
 | `/scrumkit:commit [補足]` | コミットメッセージを作成し、現在の変更をコミットします。 |
 
 各フェーズの skill を個別に呼び出すこともできます。
@@ -94,8 +87,8 @@ DoD のうち次の項目はプラグインが定める最低条件で、削除�
 
 カバレッジのしきい値は既定で 80% です。引き上げることはできますが、80% 未満にはできません。
 
-```bash
-scrum config set coverageThreshold=85
+```
+/scrumkit:config coverageThreshold=85
 ```
 
 ### 2. Backlog Refinement：要件を実装できる Story にする
@@ -119,11 +112,11 @@ Sprint が終わったら、Backlog Refinement に戻るか、そのまま次の
 
 ### ブランチと環境
 
-リポジトリは環境ごとにブランチを分けます。既定では `dev` → `test` → `main` で、CI/CD がそれぞれ dev、test、prod 環境にリリースします。名前の変更や増減は `scrum config set branches=develop:dev,staging:stg,main:prod` のように設定します。
+リポジトリは環境ごとにブランチを分けます。既定では `dev` → `test` → `main` で、CI/CD がそれぞれ dev、test、prod 環境にリリースします。名前の変更や増減は `/scrumkit:config branches=develop:dev,staging:stg,main:prod` のように設定します。
 
 - Story ごとに、開発ブランチ（最初の環境ブランチ）から `story/<Story ID>` ブランチを作ります。実装が終わったらあなたの承認を得て開発ブランチにマージし、dev 環境で受け入れを行います。Story のブランチでは CI だけを実行し、どの環境にもリリースしません。Sprint 0 では `setup/sprint-0` ブランチを 1 つだけ使います。
 - `scrum/` だけを変更するプロセスの記録（Refinement、Planning、受け入れ結果、Sprint レポート、Retrospective）は、開発ブランチに直接コミットします。この変更で CI/CD がリリースを行うことはありません。
-- 開発ブランチの名前は `scrum config branches` の設定に従います。`dev` とは限りません。
+- 開発ブランチは、この設定の先頭にあるブランチです。名前が `dev` とは限りません。現在の設定は `/scrumkit:config` で確認できます。
 - 変更を次の環境ブランチに入れる方法は**昇格**だけです（dev → test → main）。途中の環境は飛ばせません。昇格は Sprint の流れには含まれず、いつ行うかはあなたが決め、毎回承認します。
 - 昇格の方法は `promotion` で設定します。既定の `pull-request` では Claude が PR を作成し、あなたか CI のルールがマージします。`merge` では、承認後に Claude がローカルでマージして push します。
 - 本番環境へのリリースには、CI/CD の中でもう一度、人による承認があります。
@@ -191,17 +184,16 @@ scrum/
 └── approvals/         # 承認記録
 ```
 
-プラグインが有効な間は、Bash で `scrum` コマンドを使ってこれらの状態を確認・変更できます。
+これらのファイルを自分で編集する必要はありません。Claude Code で skill を呼び出して、状態を確認・変更します。
 
-```bash
-scrum status              # 現在の進捗
-scrum backlog list        # Product Backlog
-scrum approval list --pending   # 承認待ちの項目
-scrum config get          # 現在の設定
-scrum help                # すべての使い方
 ```
-
-普段は自分で実行する必要はありません。必要なときに Claude が使います。
+/scrumkit:status                 ← 現在の進捗、承認待ちの項目、次のステップを確認する
+/scrumkit:dashboard              ← Backlog、設計、レポートをブラウザで見る
+/scrumkit:config                 ← 現在の設定を確認する
+/scrumkit:product-goal           ← Product Backlog に新しい要件を追加する
+/scrumkit:refinement US-001      ← Backlog の項目を詳細化する
+/scrumkit:constitution           ← 憲法のルールを追加・変更する
+```
 
 ## よくある質問
 
@@ -209,10 +201,10 @@ scrum help                # すべての使い方
 現在のプラグインは、ゼロから始めるプロジェクト向けに設計しています。既存のコードがあるプロジェクトでも `/scrumkit:init` は実行できます。その場合、Sprint 0 は既存のコードを前提に進みます。たとえば、技術選定では現状の技術をそのまま採用し、不足している ADR を書き足します。
 
 **Claude とは何語でやり取りしますか？**
-`/scrumkit:init` の実行時に確認します。以降、Claude はその言語でやり取りし、`scrum/` のドキュメントもその言語で書きます。コードの識別子と Gherkin のキーワード（Feature、Scenario、Given、When、Then など）は英語のままで、キーワードに続く内容だけを選んだ言語で書きます。あとから変えるときは、`scrum config set language=ja` のように設定します。
+`/scrumkit:init` の実行時に確認します。以降、Claude はその言語でやり取りし、`scrum/` のドキュメントもその言語で書きます。コードの識別子と Gherkin のキーワード（Feature、Scenario、Given、When、Then など）は英語のままで、キーワードに続く内容だけを選んだ言語で書きます。あとから変えるときは、`/scrumkit:config language=ja` のように設定します。
 
 **Claude に CLAUDE.md を書かせたくない場合は？**
-`scrum config set useClaudeMd=false` を実行してください。以降、Claude は CLAUDE.md を作成も変更もしません。Retrospective の改善アクションは、憲法、DoR / DoD、スクリプトと検査、または README など人が読むドキュメントに反映します。設定していない場合、Claude は CLAUDE.md に初めて書き込む前にあなたに確認します。
+`/scrumkit:config useClaudeMd=false` を実行してください。以降、Claude は CLAUDE.md を作成も変更もしません。Retrospective の改善アクションは、憲法、DoR / DoD、スクリプトと検査、または README など人が読むドキュメントに反映します。設定していない場合、Claude は CLAUDE.md に初めて書き込む前にあなたに確認します。
 
 **途中で要件を変えたくなったら？**
 そのまま Claude に伝えてください。新しい要件は Product Backlog に追加され、Refinement を経て以降の Sprint に入ります。
@@ -233,23 +225,6 @@ plugin/                           # プラグイン本体（すべて英語で�
 └── tests/
 packages/dashboard/               # ダッシュボード（React + shadcn/ui、npm パッケージ @scrumkit/dashboard）
 ```
-
-## 開発
-
-```bash
-npm test                          # プラグインの CLI と hook のテスト
-claude plugin validate ./plugin   # プラグインの構造を検証
-```
-
-このリポジトリからダッシュボードをビルドし、プロジェクトを開くには次のようにします。
-
-```bash
-pnpm install
-pnpm --filter @scrumkit/dashboard build
-node packages/dashboard/dist/cli.js start --project /path/to/your-project
-```
-
-ダッシュボードの開発方法は [packages/dashboard/README.md](packages/dashboard/README.md) を参照してください。
 
 ## ライセンス
 

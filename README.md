@@ -17,15 +17,7 @@ A Claude Code plugin that has Claude follow the Scrum process and build an enter
 
 ## Installation
 
-Choose one of the two ways.
-
-**Load it for the current session only** (good for trying it out):
-
-```bash
-claude --plugin-dir /path/to/this-repo/plugin
-```
-
-**Install it from the h2nology marketplace** (available every time you start Claude Code):
+Install it from the h2nology marketplace:
 
 ```bash
 claude plugin marketplace add h2nology/marketplace
@@ -56,6 +48,7 @@ You can close Claude Code at any time. The progress is saved in `scrum/`, and a 
 | `/scrumkit:next` | Continues with the next step based on the current progress. Use it whenever you are not sure what to do. |
 | `/scrumkit:status` | Shows the current progress: the phase, the status of the Sprint and its Stories, pending approvals and the next step. |
 | `/scrumkit:dashboard [open\|close\|status]` | Opens or closes the dashboard, or checks whether it is running. Opens it when no argument is given. |
+| `/scrumkit:config [key=value ...]` | Shows or changes the settings, such as the language, the coverage threshold and the environment branches. Shows the current settings when no argument is given. |
 | `/scrumkit:commit [notes]` | Writes a commit message and commits the current changes. |
 
 The skills of the individual phases can also be called on their own, for example:
@@ -88,8 +81,8 @@ The 7 steps below are done in order on the branch `setup/sprint-0`, which is mer
 
 Some items of the DoD are the plugin's minimum and cannot be removed: all E2E tests of the Gherkin scenarios pass; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:
 
-```bash
-scrum config set coverageThreshold=85
+```
+/scrumkit:config coverageThreshold=85
 ```
 
 ### 2. Backlog Refinement: turning requirements into Stories
@@ -113,11 +106,11 @@ After a Sprint, go back to Backlog Refinement or start the Planning of the next 
 
 ### Branches and environments
 
-The repository has one branch per environment: `dev` → `test` → `main` by default, which CI/CD releases to the dev, test and prod environments. You can rename, add or remove them with `scrum config set branches=develop:dev,staging:stg,main:prod`.
+The repository has one branch per environment: `dev` → `test` → `main` by default, which CI/CD releases to the dev, test and prod environments. You can rename, add or remove them with `/scrumkit:config branches=develop:dev,staging:stg,main:prod`.
 
 - Every Story has a branch `story/<Story ID>`, created from the development branch (the first one). After implementation it is merged back with your approval, and then accepted on the dev environment. A Story branch only runs CI and is not released to any environment. Sprint 0 uses a single branch, `setup/sprint-0`.
 - Process records that only change `scrum/` (Refinement, Planning, acceptance results, Sprint reports, Retrospectives) are committed directly to the development branch, and CI/CD does not release because of them.
-- The name of the development branch is whatever `scrum config branches` says; it is not necessarily `dev`.
+- The development branch is the first branch in this setting; it is not necessarily called `dev`. `/scrumkit:config` shows the current setting.
 - A change reaches the next environment branch only by **promotion** (dev → test → main), without skipping any. Promotion is not part of the Sprint: you decide when to do it, and you approve it every time.
 - The `promotion` setting decides how: `pull-request` (the default; Claude opens a PR, and you or your CI rules merge it) or `merge` (Claude merges locally and pushes after you approve).
 - A release to production has one more manual approval in CI/CD.
@@ -185,17 +178,16 @@ scrum/
 └── approvals/         # approval records
 ```
 
-While the plugin is enabled, the `scrum` command is available in Bash to view and change this state, for example:
+You do not need to edit these files yourself. Use the skills in Claude Code to view and change the state, for example:
 
-```bash
-scrum status              # current progress
-scrum backlog list        # Product Backlog
-scrum approval list --pending   # pending approvals
-scrum config get          # current settings
-scrum help                # full usage
 ```
-
-You normally do not need to run it yourself; Claude uses it when needed.
+/scrumkit:status                 ← current progress, pending approvals and the next step
+/scrumkit:dashboard              ← view the Backlog, the design and the reports in the browser
+/scrumkit:config                 ← view the current settings
+/scrumkit:product-goal           ← add new requirements to the Product Backlog
+/scrumkit:refinement US-001      ← refine a Backlog item
+/scrumkit:constitution           ← add or change rules of the Constitution
+```
 
 ## FAQ
 
@@ -203,10 +195,10 @@ You normally do not need to run it yourself; Claude uses it when needed.
 The plugin is currently designed for projects that start from scratch. You can still run `/scrumkit:init` in a project with existing code: Sprint 0 then takes the code as given, for example by keeping the current technology choices and writing the missing ADRs.
 
 **Which language does Claude use with me?**
-`/scrumkit:init` asks you. From then on Claude talks to you in that language and writes the documents in `scrum/` in it. Identifiers in code stay in English, and so do the Gherkin keywords (Feature, Scenario, Given, When, Then and so on); only the text after the keywords is in your language. You can change it later, for example with `scrum config set language=en`.
+`/scrumkit:init` asks you. From then on Claude talks to you in that language and writes the documents in `scrum/` in it. Identifiers in code stay in English, and so do the Gherkin keywords (Feature, Scenario, Given, When, Then and so on); only the text after the keywords is in your language. You can change it later, for example with `/scrumkit:config language=en`.
 
 **What if I don't want Claude to write CLAUDE.md?**
-Run `scrum config set useClaudeMd=false`. Claude then does not create or change CLAUDE.md, and the improvement actions of a Retrospective go into the Constitution, the DoR / DoD, scripts and checks, or documents for people such as the README. While this is not set, Claude asks you before it writes to CLAUDE.md for the first time.
+Run `/scrumkit:config useClaudeMd=false`. Claude then does not create or change CLAUDE.md, and the improvement actions of a Retrospective go into the Constitution, the DoR / DoD, scripts and checks, or documents for people such as the README. While this is not set, Claude asks you before it writes to CLAUDE.md for the first time.
 
 **What if the requirements change midway?**
 Just tell Claude. New requirements are added to the Product Backlog and go into a later Sprint after Refinement.
@@ -227,23 +219,6 @@ plugin/                           # the plugin itself (written entirely in Engli
 └── tests/
 packages/dashboard/               # the dashboard (React + shadcn/ui, npm package @scrumkit/dashboard)
 ```
-
-## Development
-
-```bash
-npm test                          # tests of the plugin's CLI and hooks
-claude plugin validate ./plugin   # check the structure of the plugin
-```
-
-To build the dashboard from this repository and open a project with it:
-
-```bash
-pnpm install
-pnpm --filter @scrumkit/dashboard build
-node packages/dashboard/dist/cli.js start --project /path/to/your-project
-```
-
-For developing the dashboard, see [packages/dashboard/README.md](packages/dashboard/README.md).
 
 ## License
 

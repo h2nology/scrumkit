@@ -17,15 +17,7 @@
 
 ## 安装
 
-两种方式任选其一。
-
-**只在本次会话中加载**（适合试用）：
-
-```bash
-claude --plugin-dir /path/to/this-repo/plugin
-```
-
-**从 h2nology marketplace 安装**（之后每次启动都可用）：
+从 h2nology marketplace 安装：
 
 ```bash
 claude plugin marketplace add h2nology/marketplace
@@ -56,6 +48,7 @@ claude plugin install scrumkit@h2nology
 | `/scrumkit:next` | 根据当前进度继续下一步。不知道该做什么时就用它。 |
 | `/scrumkit:status` | 显示当前进度：所处阶段、Sprint 和各 Story 的状态、等待确认的事项、下一步。 |
 | `/scrumkit:dashboard [open\|close\|status]` | 打开、关闭 dashboard，或查看它是否在运行。不带参数时为打开。 |
+| `/scrumkit:config [配置项=值 ...]` | 查看或修改配置，例如交流语言、覆盖率阈值、环境分支。不带参数时显示当前配置。 |
 | `/scrumkit:commit [补充说明]` | 生成 commit message 并提交当前改动。 |
 
 除此之外，各个阶段的 skill 也可以单独调用，例如：
@@ -88,8 +81,8 @@ claude plugin install scrumkit@h2nology
 
 DoD 中有几项是 plugin 的底线，不能删除：Gherkin 场景的 E2E 测试全部通过；单体测试的每种覆盖率（行、分支、函数、语句）都达到阈值；代码审查没有未解决的严重问题。覆盖率阈值默认 80%，可以提高，但不能低于 80%：
 
-```bash
-scrum config set coverageThreshold=85
+```
+/scrumkit:config coverageThreshold=85
 ```
 
 ### 2. Backlog Refinement：把需求变成可做的 Story
@@ -109,11 +102,11 @@ scrum config set coverageThreshold=85
 
 ### 分支和环境
 
-仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `scrum config set branches=develop:dev,staging:stg,main:prod` 改名或增减）。
+仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `/scrumkit:config branches=develop:dev,staging:stg,main:prod` 改名或增减）。
 
 - 每个 Story 一个分支 `story/<Story ID>`，从开发分支（第一个）开出，实现完成后经确认合并回开发分支，再在 dev 环境上验收；Story 分支本身只跑 CI，不发布到任何环境。Sprint 0 用一个分支 `setup/sprint-0`。
 - 只改 `scrum/` 的流程记录（Refinement、Planning、验收结果、Sprint 报告、回顾）直接提交到开发分支，CI/CD 不会因此发布。
-- 开发分支的名字以 `scrum config branches` 为准，不一定是 `dev`。
+- 开发分支是这项配置里的第一个分支，不一定叫 `dev`。用 `/scrumkit:config` 可以查看当前配置。
 - 变更只能通过**晋升**进入下一个环境分支（dev → test → main），不能跳级。晋升不属于 Sprint 流程，由你决定什么时候做，每次都要确认。
 - 晋升的方式由 `promotion` 决定：默认 `pull-request`（Claude 发起 PR，由你或 CI 规则合并）；也可以设为 `merge`（确认后由 Claude 在本地合并并 push）。
 - 发布到生产环境时，CI/CD 里还有一次人工批准。
@@ -181,17 +174,16 @@ scrum/
 └── approvals/         # 确认记录
 ```
 
-plugin 启用时，Bash 里可以使用 `scrum` 命令来查看和修改这些状态，例如：
+这些文件不需要自己动手改。在 Claude Code 里调用 skill 就能查看和修改状态，例如：
 
-```bash
-scrum status              # 当前进度
-scrum backlog list        # Product Backlog
-scrum approval list --pending   # 等待确认的事项
-scrum config get          # 当前配置
-scrum help                # 全部用法
 ```
-
-一般不需要自己运行，Claude 会在需要时使用。
+/scrumkit:status                 ← 查看当前进度、等待确认的事项和下一步
+/scrumkit:dashboard              ← 在浏览器里查看 Backlog、设计和报告
+/scrumkit:config                 ← 查看当前配置
+/scrumkit:product-goal           ← 往 Product Backlog 里加入新的需求
+/scrumkit:refinement US-001      ← 细化某条 Backlog 项
+/scrumkit:constitution           ← 增加或修改宪法里的规则
+```
 
 ## 常见问题
 
@@ -199,10 +191,10 @@ scrum help                # 全部用法
 plugin 目前是为从零开始的项目设计的。在已有代码的项目里也可以运行 `/scrumkit:init`：Sprint 0 会以现有代码为前提整理，例如技术选型沿用现状，并补写 ADR。
 
 **和 Claude 用什么语言交流？**
-`/scrumkit:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文；Gherkin 的关键字（Feature、Scenario、Given、When、Then 等）也一律用英文，只有关键字后面的内容用这个语言。以后可以用 `scrum config set language=zh-CN` 修改。
+`/scrumkit:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文；Gherkin 的关键字（Feature、Scenario、Given、When、Then 等）也一律用英文，只有关键字后面的内容用这个语言。以后可以用 `/scrumkit:config language=zh-CN` 修改。
 
 **不想让 Claude 写 CLAUDE.md 怎么办？**
-运行 `scrum config set useClaudeMd=false`。之后 Claude 不会创建或修改 CLAUDE.md，Retrospective 的改进行动会落实到宪法、DoR / DoD、脚本和检查，或者 README 等给人看的文档。没有设置时，Claude 第一次想把内容写进 CLAUDE.md 之前会先问你。
+运行 `/scrumkit:config useClaudeMd=false`。之后 Claude 不会创建或修改 CLAUDE.md，Retrospective 的改进行动会落实到宪法、DoR / DoD、脚本和检查，或者 README 等给人看的文档。没有设置时，Claude 第一次想把内容写进 CLAUDE.md 之前会先问你。
 
 **中途想改需求怎么办？**
 直接告诉 Claude。新需求会加进 Product Backlog，经过 Refinement 后放进之后的 Sprint。
@@ -223,23 +215,6 @@ plugin/                           # plugin 本体（全部用英文写）
 └── tests/
 packages/dashboard/               # dashboard（React + shadcn/ui，npm 包 @scrumkit/dashboard）
 ```
-
-## 开发
-
-```bash
-npm test                          # plugin 的 CLI 和 hook 的测试
-claude plugin validate ./plugin   # 检查 plugin 的结构
-```
-
-从本仓库构建 dashboard，并用它打开某个项目：
-
-```bash
-pnpm install
-pnpm --filter @scrumkit/dashboard build
-node packages/dashboard/dist/cli.js start --project /path/to/your-project
-```
-
-dashboard 的开发方法见 [packages/dashboard/README.md](packages/dashboard/README.md)。
 
 ## 许可证
 

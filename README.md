@@ -25,11 +25,11 @@
 claude --plugin-dir /path/to/this-repo/plugin
 ```
 
-**作为 marketplace 安装**（之后每次启动都可用）：
+**从 h2nology marketplace 安装**（之后每次启动都可用）：
 
 ```bash
-claude plugin marketplace add /path/to/this-repo
-claude plugin install scrum@scrum-plugin
+claude plugin marketplace add h2nology/marketplace
+claude plugin install scrum@h2nology
 ```
 
 安装后，在 Claude Code 里输入 `/scrum:` 能看到下面的命令，就说明加载成功了。
@@ -149,7 +149,7 @@ dashboard 只监听本机（127.0.0.1），只读写当前项目的 `scrum/` 目
 | 报告 | Velocity、覆盖率和代码规模的趋势，每个 Sprint 的报告、验收结果、审查和 Retrospective |
 | 活动 | 所有操作的时间线 |
 
-`/scrum:dashboard` 通过 `npx @scrum/dashboard` 启动。如果这个 npm 包还下载不到，可以从本仓库构建后直接启动：
+`/scrum:dashboard` 第一次打开时，会把 npm 包 `@scrum/dashboard` 作为 devDependency 安装到当前项目（写入项目根目录的 `package.json`，没有这个文件时会新建），之后都用项目里的这一份启动。如果这个 npm 包还下载不到，可以从本仓库构建后直接启动：
 
 ```bash
 cd /path/to/this-repo
@@ -217,7 +217,6 @@ plugin 目前是为从零开始的项目设计的。在已有代码的项目里�
 ## 仓库结构
 
 ```
-.claude-plugin/marketplace.json   # 本仓库本身就是一个 marketplace
 plugin/                           # plugin 本体（全部用英文写）
 ├── .claude-plugin/plugin.json
 ├── skills/                       # 流程 skill、功能 skill 和命令

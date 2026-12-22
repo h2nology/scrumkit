@@ -362,7 +362,7 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 
 ## dashboard
 
-通过React做一个本地服务，并通过npm来发布，由`dashboard` command通过npx启动。
+通过React做一个本地服务，并通过npm来发布，由`dashboard` command作为devDependency安装到当前项目（写入项目的`package.json`），再从项目里启动。
 
 dashboard使用ui-ux-pro-max plugin来设计，使用shadcn/ui的组件库
 

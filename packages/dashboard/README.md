@@ -5,9 +5,10 @@ The dashboard for the Scrum plugin. It shows the progress and artifacts in a pro
 ## Usage
 
 ```bash
-npx @scrum/dashboard start [--project <dir>] [--port <port>] [--no-open]
-npx @scrum/dashboard status
-npx @scrum/dashboard stop
+npm install --save-dev @scrum/dashboard
+node_modules/.bin/scrum-dashboard start [--project <dir>] [--port <port>] [--no-open]
+node_modules/.bin/scrum-dashboard status
+node_modules/.bin/scrum-dashboard stop
 ```
 
 ## Languages

@@ -1,0 +1,41 @@
+# Publishes @scrumkit/dashboard to npm when a version tag (v0.1.2) is pushed.
+# Uses npm trusted publishing (OIDC): there is no npm token to store.
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify that this workflow is the trusted publisher
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # no caches in release builds
+      - name: Check that the tag matches both versions
+        run: |
+          for file in plugin/.claude-plugin/plugin.json packages/dashboard/package.json; do
+            version=$(jq -r .version "$file")
+            if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error file=$file::version is $version, but the tag is $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+      - run: pnpm install --frozen-lockfile
+      - run: npm test
+      - run: pnpm --filter @scrumkit/dashboard typecheck
+      - run: pnpm --filter @scrumkit/dashboard test
+      # prepublishOnly builds dist/ first
+      - run: npm publish ./packages/dashboard --access public

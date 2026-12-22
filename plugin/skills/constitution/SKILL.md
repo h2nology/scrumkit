@@ -11,7 +11,7 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 The constitution is the set of rules in this project that **must be followed and are not negotiable**. Hooks check it automatically during development:
 
 - **Script check** (`check: script`): for rules that can be written as a script or a lint rule. The hook runs the script immediately after every file change and gives feedback to the Agent right away on a violation.
-- **LLM check** (`check: llm`): for rules that cannot be written as a script and require understanding the code to judge. The hook records the changed files and, before the Agent finishes, requires starting `scrum:constitution-checker` to judge them; the Agent cannot finish until it passes.
+- **LLM check** (`check: llm`): for rules that cannot be written as a script and require understanding the code to judge. The hook records the changed files and, before the Agent finishes, requires starting `scrumkit:constitution-checker` to judge them; the Agent cannot finish until it passes.
 
 ## What kind of rule belongs in the constitution
 
@@ -73,5 +73,5 @@ Adding, changing, and deleting constitution rules all require user approval (typ
 ## When a check stops you
 
 - Script check: the hook states which rule was violated and where. Change the code to follow the rule.
-- LLM check: the hook requires the check before you finish. Use the Agent tool to start `scrum:constitution-checker`; it reports the violations. After correcting them, check once more, and when everything passes run `scrum constitution checked`. **Run this command only after the checker reports a pass**; do not run it on your own judgment that "it should be fine".
+- LLM check: the hook requires the check before you finish. Use the Agent tool to start `scrumkit:constitution-checker`; it reports the violations. After correcting them, check once more, and when everything passes run `scrum constitution checked`. **Run this command only after the checker reports a pass**; do not run it on your own judgment that "it should be fine".
 - When you believe it is a false positive: do not bypass it. Tell the user the rule and the actual situation, and let them decide whether to change the rule or change the code.

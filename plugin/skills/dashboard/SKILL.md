@@ -7,14 +7,14 @@ disable-model-invocation: true
 
 # dashboard
 
-The dashboard is a local service provided by the npm package `@scrum/dashboard`. It is installed in the project as a dev dependency, so the project's `package.json` and lockfile fix its version. It reads and writes only the current project's `scrum/` directory and listens only on the loopback address (127.0.0.1).
+The dashboard is a local service provided by the npm package `@scrumkit/dashboard`. It is installed in the project as a dev dependency, so the project's `package.json` and lockfile fix its version. It reads and writes only the current project's `scrum/` directory and listens only on the loopback address (127.0.0.1).
 
-Run every command below in the project root (the directory that contains `scrum/`). If `scrum/config.json` does not exist, stop and tell the user to run `/scrum:init` first; do not install anything.
+Run every command below in the project root (the directory that contains `scrum/`). If `scrum/config.json` does not exist, stop and tell the user to run `/scrumkit:init` first; do not install anything.
 
 Act according to `$ARGUMENTS` (treat no argument as open):
 
 - **open**
-  1. If the root `package.json` does not list `@scrum/dashboard`, install it as described in "Install". If it is listed but `node_modules/.bin/scrum-dashboard` is missing, run the package manager's plain install (for example `npm install`).
+  1. If the root `package.json` does not list `@scrumkit/dashboard`, install it as described in "Install". If it is listed but `node_modules/.bin/scrum-dashboard` is missing, run the package manager's plain install (for example `npm install`).
   2. Start it:
      ```bash
      node_modules/.bin/scrum-dashboard start
@@ -39,10 +39,10 @@ Call the binary by this path, not through `npx`: npx falls back to a globally in
 
    | Package manager | Command |
    |---|---|
-   | npm | `npm install --save-dev @scrum/dashboard` |
-   | pnpm | `pnpm add -D @scrum/dashboard` (add `-w` when the root has `pnpm-workspace.yaml`) |
-   | Yarn | `yarn add -D @scrum/dashboard` (Yarn 1 needs `-W` in a workspace root) |
-   | Bun | `bun add -d @scrum/dashboard` |
+   | npm | `npm install --save-dev @scrumkit/dashboard` |
+   | pnpm | `pnpm add -D @scrumkit/dashboard` (add `-w` when the root has `pnpm-workspace.yaml`) |
+   | Yarn | `yarn add -D @scrumkit/dashboard` (Yarn 1 needs `-W` in a workspace root) |
+   | Bun | `bun add -d @scrumkit/dashboard` |
 
 4. Tell the user which files changed. `package.json`, the lockfile and `.gitignore` are committed with the project's normal commit flow; do not commit them here.
 

@@ -24,7 +24,7 @@ Decide in order of dependency; the earlier ones constrain the later ones:
 2. Overall shape (examples: SPA + API, server-side rendering, whether asynchronous processing or batch processing is needed)
 3. Backend: language and version, framework, main libraries (validation, ORM or data access, logging)
 4. Frontend (when there are pages): language, framework, state management, UI component library, internationalization library
-5. Database: kind and product (RDB / NoSQL / cache / search / file storage); leave the concrete design to `scrum:db-design`
+5. Database: kind and product (RDB / NoSQL / cache / search / file storage); leave the concrete design to `scrumkit:db-design`
 6. User authentication platform (implement it yourself or use a managed service)
 7. Runtime environment (containers, serverless, virtual machines) and the IaC tool
 8. Code quality: static analysis, formatting, type checking

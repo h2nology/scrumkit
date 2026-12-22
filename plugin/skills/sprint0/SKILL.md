@@ -24,18 +24,18 @@ The purpose of Sprint 0 is to settle "what to build, to what level, with what, a
 
 | Order | step | What to do | How |
 | --- | --- | --- | --- |
-| 1 | `product-goal` | Determine the Product Goal and build the initial Product Backlog | Invoke `scrum:product-goal` |
-| 2 | `nfr` | Determine the non-functional requirements | Invoke `scrum:nfr` |
+| 1 | `product-goal` | Determine the Product Goal and build the initial Product Backlog | Invoke `scrumkit:product-goal` |
+| 2 | `nfr` | Determine the non-functional requirements | Invoke `scrumkit:nfr` |
 | 3 | `tech-foundation` | Build the technical foundation | See below |
-| 4 | `ui-theme` | UI theme design (when page development is involved) | Invoke `scrum:ui-design` |
-| 5 | `constitution` | Constitution (optional) | Invoke `scrum:constitution` |
+| 4 | `ui-theme` | UI theme design (when page development is involved) | Invoke `scrumkit:ui-design` |
+| 5 | `constitution` | Constitution (optional) | Invoke `scrumkit:constitution` |
 | 6 | `definitions` | Determine the Definition of Ready / Done | See below |
 | 7 | `environment` | Dev environment setup | See below |
 
 Steps that can be skipped:
 
 - `ui-theme`: when the project does not involve page development. First `scrum config set hasUi=false`, then `scrum sprint0 ui-theme skipped`.
-- `constitution`: ask the user whether this project has rules that must be followed. If not, `scrum sprint0 constitution skipped`, and tell them that they can add rules with `/scrum:constitution` at any time later.
+- `constitution`: ask the user whether this project has rules that must be followed. If not, `scrum sprint0 constitution skipped`, and tell them that they can add rules with `/scrumkit:constitution` at any time later.
 
 The other steps cannot be skipped.
 
@@ -43,10 +43,10 @@ The other steps cannot be skipped.
 
 Do these in order; the conclusion of each is the premise of the next:
 
-1. **Repository organization**: a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. This is the first ADR, so first write the selection criteria as described in `scrum:tech-selection` (ask about the team and the constraints, then get `scrum/tech/adr/selection-criteria.md` approved), then score the options and write the ADR in its format.
-2. **Technology selection**: invoke `scrum:tech-selection`. Write one ADR for each decision.
-3. **Architecture**: invoke `scrum:architecture` to decide the architecture and draw the architecture diagram. At the same time, determine whether cloud services are used (`scrum config set usesCloud=true|false`); when cloud services are used, decide the IaC tool and register each environment (see "Register environments" in `scrum:iac`).
-4. **CI/CD and secrets management**: invoke `scrum:cicd`.
+1. **Repository organization**: a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. This is the first ADR, so first write the selection criteria as described in `scrumkit:tech-selection` (ask about the team and the constraints, then get `scrum/tech/adr/selection-criteria.md` approved), then score the options and write the ADR in its format.
+2. **Technology selection**: invoke `scrumkit:tech-selection`. Write one ADR for each decision.
+3. **Architecture**: invoke `scrumkit:architecture` to decide the architecture and draw the architecture diagram. At the same time, determine whether cloud services are used (`scrum config set usesCloud=true|false`); when cloud services are used, decide the IaC tool and register each environment (see "Register environments" in `scrumkit:iac`).
+4. **CI/CD and secrets management**: invoke `scrumkit:cicd`.
 
 This step only makes decisions and designs; it does not set up environments (environment setup is in step 7).
 
@@ -66,15 +66,15 @@ This step only makes decisions and designs; it does not set up environments (env
 Goal: an empty project that runs end to end and in which writing business code can begin.
 
 1. **Local dev environment**: set up the project skeleton according to the technology selection in the ADRs.
-   - When there are pages: the UI component library and the chosen theme, taken from the design workbench (see "Apply it to the code" in `scrum:ui-design`)
-   - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with line, branch, function and statement coverage measured where the tool supports them, each with the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrum:e2e`)
+   - When there are pages: the UI component library and the chosen theme, taken from the design workbench (see "Apply it to the code" in `scrumkit:ui-design`)
+   - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with line, branch, function and statement coverage measured where the tool supports them, each with the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrumkit:e2e`)
    - A minimal health check (for example, a `/health` endpoint and a home page), together with one corresponding unit test and one E2E scenario, to prove that the whole chain works
    - Write how to start it locally into the README
    - `.gitignore` must contain `.env`, build output, and the IaC state
 2. **Confirm that it works locally**: actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.
 3. **Publish the code to the repository**: ask the user for the remote repository's address. If there is none, ask them to create one. Confirm the environment branches with the user (`scrum config branches`, default `dev` → `test` → `main`, each with the environment it releases to); when the remote already has its own names, record them with `scrum config set branches=...`, and ask how promotions should be done (`scrum config set promotion=pull-request|merge`; a pull request the user merges is the default). Create the missing environment branches ("Creating the environment branches" in the git skill); after the user agrees, push them together with `setup/sprint-0`.
-4. **CI/CD**: set up the pipeline according to `scrum/tech/cicd.yaml`, and actually get it to run through once (invoke "Setup" in `scrum:cicd`).
-5. **Cloud environment** (when `usesCloud` is true): invoke `scrum:iac` to set up the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. Once it is set up, deploy the health check to it and confirm that it also works in the cloud.
+4. **CI/CD**: set up the pipeline according to `scrum/tech/cicd.yaml`, and actually get it to run through once (invoke "Setup" in `scrumkit:cicd`).
+5. **Cloud environment** (when `usesCloud` is true): invoke `scrumkit:iac` to set up the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. Once it is set up, deploy the health check to it and confirm that it also works in the cloud.
 6. Put what has been set up into a checklist and tell the user: which things were actually verified, and which have not been done yet and why.
 
 ## Finishing
@@ -84,4 +84,4 @@ After all the steps are `done` or `skipped`:
 1. `scrum validate` to confirm that there are no problems with the files in `scrum/`.
 2. Request approval to merge `setup/sprint-0` into the development branch (type `merge`), and after obtaining agreement, merge according to "Merging Sprint 0" in the git skill. Confirm that CI ran on the development branch and, when there is a cloud environment, that it released the health check to the dev environment and the smoke tests passed. Sprint 0 is not promoted further unless the user asks (see "Promotion" in the git skill).
 3. `scrum state set phase=refinement`.
-4. Tell the user that Sprint 0 is complete, summarize what was settled (Product Goal, technology stack, architecture, environments), and that the next step is Backlog Refinement (`/scrum:next`).
+4. Tell the user that Sprint 0 is complete, summarize what was settled (Product Goal, technology stack, architecture, environments), and that the next step is Backlog Refinement (`/scrumkit:next`).

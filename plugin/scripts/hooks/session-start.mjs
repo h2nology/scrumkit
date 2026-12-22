@@ -10,7 +10,7 @@ export function evaluate(input) {
   if (!isInitialized(root)) return null;
   const text = formatStatus(buildStatus(root));
   const parts = [
-    `This project is managed with the scrum plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrum:next.`,
+    `This project is managed with the scrumkit plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrumkit:next.`,
     decisionsNotice(root),
     languageDirective(root),
     readConfig(root)?.useClaudeMd === false

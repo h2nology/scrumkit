@@ -1,4 +1,4 @@
-# Scrum plugin for Claude Code
+# Scrumkit plugin for Claude Code
 
 一个 Claude Code plugin：让 Claude 按 Scrum 的流程，和你一起从零开始开发企业级应用。
 
@@ -29,22 +29,22 @@ claude --plugin-dir /path/to/this-repo/plugin
 
 ```bash
 claude plugin marketplace add h2nology/marketplace
-claude plugin install scrum@h2nology
+claude plugin install scrumkit@h2nology
 ```
 
-安装后，在 Claude Code 里输入 `/scrum:` 能看到下面的命令，就说明加载成功了。
+安装后，在 Claude Code 里输入 `/scrumkit:` 能看到下面的命令，就说明加载成功了。
 
 ## 快速开始
 
 在要开发的项目目录里启动 Claude Code，然后：
 
 ```
-/scrum:init 我的项目名     ← 初始化，生成 scrum/ 目录，并选择你平时使用的语言
-/scrum:dashboard          ← 打开 dashboard（可选，但推荐）
-/scrum:next               ← 开始 Sprint 0
+/scrumkit:init 我的项目名     ← 初始化，生成 scrum/ 目录，并选择你平时使用的语言
+/scrumkit:dashboard          ← 打开 dashboard（可选，但推荐）
+/scrumkit:next               ← 开始 Sprint 0
 ```
 
-之后每次只需要说“继续”，或者输入 `/scrum:next`，Claude 会根据当前进度做下一步。每完成一步，它会停下来告诉你做了什么、产出物在哪、下一步是什么。
+之后每次只需要说“继续”，或者输入 `/scrumkit:next`，Claude 会根据当前进度做下一步。每完成一步，它会停下来告诉你做了什么、产出物在哪、下一步是什么。
 
 关掉 Claude Code 再打开也没关系：进度保存在 `scrum/` 里，新会话启动时会自动读入当前进度，说“继续”就能接着做。
 
@@ -52,23 +52,23 @@ claude plugin install scrum@h2nology
 
 | 命令 | 作用 |
 |---|---|
-| `/scrum:init [项目名]` | 初始化项目，生成 `scrum/` 目录。只在第一次使用时运行；重复运行不会覆盖已有文件。 |
-| `/scrum:next` | 根据当前进度继续下一步。不知道该做什么时就用它。 |
-| `/scrum:status` | 显示当前进度：所处阶段、Sprint 和各 Story 的状态、等待确认的事项、下一步。 |
-| `/scrum:dashboard [open\|close\|status]` | 打开、关闭 dashboard，或查看它是否在运行。不带参数时为打开。 |
-| `/scrum:commit [补充说明]` | 生成 commit message 并提交当前改动。 |
+| `/scrumkit:init [项目名]` | 初始化项目，生成 `scrum/` 目录。只在第一次使用时运行；重复运行不会覆盖已有文件。 |
+| `/scrumkit:next` | 根据当前进度继续下一步。不知道该做什么时就用它。 |
+| `/scrumkit:status` | 显示当前进度：所处阶段、Sprint 和各 Story 的状态、等待确认的事项、下一步。 |
+| `/scrumkit:dashboard [open\|close\|status]` | 打开、关闭 dashboard，或查看它是否在运行。不带参数时为打开。 |
+| `/scrumkit:commit [补充说明]` | 生成 commit message 并提交当前改动。 |
 
 除此之外，各个阶段的 skill 也可以单独调用，例如：
 
 | 命令 | 什么时候用 |
 |---|---|
-| `/scrum:refinement [Story ID...]` | 想细化某几条 Backlog 项时 |
-| `/scrum:product-goal` | 想往 Backlog 里加入新的需求时 |
-| `/scrum:constitution [规则]` | 想增加或修改项目必须遵守的规则（“宪法”）时 |
-| `/scrum:sprint0 [步骤]` | 想重做 Sprint 0 的某一步时 |
-| `/scrum:implement [Story ID]` | 想指定先实现哪个 Story 时 |
+| `/scrumkit:refinement [Story ID...]` | 想细化某几条 Backlog 项时 |
+| `/scrumkit:product-goal` | 想往 Backlog 里加入新的需求时 |
+| `/scrumkit:constitution [规则]` | 想增加或修改项目必须遵守的规则（“宪法”）时 |
+| `/scrumkit:sprint0 [步骤]` | 想重做 Sprint 0 的某一步时 |
+| `/scrumkit:implement [Story ID]` | 想指定先实现哪个 Story 时 |
 
-通常不需要记这些：用 `/scrum:next` 或说“继续”，Claude 会自己选择合适的 skill。
+通常不需要记这些：用 `/scrumkit:next` 或说“继续”，Claude 会自己选择合适的 skill。
 
 ## 整体流程
 
@@ -132,7 +132,7 @@ scrum config set coverageThreshold=85
 ## Dashboard
 
 ```
-/scrum:dashboard
+/scrumkit:dashboard
 ```
 
 dashboard 只监听本机（127.0.0.1），只读写当前项目的 `scrum/` 目录，不会向外部发送任何数据。界面支持简体中文、日本語和 English，默认跟随项目设置的语言。
@@ -149,12 +149,12 @@ dashboard 只监听本机（127.0.0.1），只读写当前项目的 `scrum/` 目
 | 报告 | Velocity、覆盖率和代码规模的趋势，每个 Sprint 的报告、验收结果、审查和 Retrospective |
 | 活动 | 所有操作的时间线 |
 
-`/scrum:dashboard` 第一次打开时，会把 npm 包 `@scrum/dashboard` 作为 devDependency 安装到当前项目（写入项目根目录的 `package.json`，没有这个文件时会新建），之后都用项目里的这一份启动。如果这个 npm 包还下载不到，可以从本仓库构建后直接启动：
+`/scrumkit:dashboard` 第一次打开时，会把 npm 包 `@scrumkit/dashboard` 作为 devDependency 安装到当前项目（写入项目根目录的 `package.json`，没有这个文件时会新建），之后都用项目里的这一份启动。如果这个 npm 包还下载不到，可以从本仓库构建后直接启动：
 
 ```bash
 cd /path/to/this-repo
 pnpm install
-pnpm --filter @scrum/dashboard build
+pnpm --filter @scrumkit/dashboard build
 node packages/dashboard/dist/cli.js start --project /path/to/your-project
 ```
 
@@ -203,10 +203,10 @@ scrum help                # 全部用法
 ## 常见问题
 
 **已有代码的项目能用吗？**
-plugin 目前是为从零开始的项目设计的。在已有代码的项目里也可以运行 `/scrum:init`：Sprint 0 会以现有代码为前提整理，例如技术选型沿用现状，并补写 ADR。
+plugin 目前是为从零开始的项目设计的。在已有代码的项目里也可以运行 `/scrumkit:init`：Sprint 0 会以现有代码为前提整理，例如技术选型沿用现状，并补写 ADR。
 
 **和 Claude 用什么语言交流？**
-`/scrum:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文；Gherkin 的关键字（Feature、Scenario、Given、When、Then 等）也一律用英文，只有关键字后面的内容用这个语言。以后可以用 `scrum config set language=zh-CN` 修改。
+`/scrumkit:init` 时会问你。之后 Claude 用这个语言和你交流，`scrum/` 下的文档也用这个语言写；代码里的标识符保持英文；Gherkin 的关键字（Feature、Scenario、Given、When、Then 等）也一律用英文，只有关键字后面的内容用这个语言。以后可以用 `scrum config set language=zh-CN` 修改。
 
 **不想让 Claude 写 CLAUDE.md 怎么办？**
 运行 `scrum config set useClaudeMd=false`。之后 Claude 不会创建或修改 CLAUDE.md，Retrospective 的改进行动会落实到宪法、DoR / DoD、脚本和检查，或者 README 等给人看的文档。没有设置时，Claude 第一次想把内容写进 CLAUDE.md 之前会先问你。
@@ -228,7 +228,7 @@ plugin/                           # plugin 本体（全部用英文写）
 ├── templates/                    # DoR / DoD 的默认内容
 ├── docs/conventions.md           # 所有 skill 共用的约定
 └── tests/
-packages/dashboard/               # dashboard（React + shadcn/ui，npm 包 @scrum/dashboard）
+packages/dashboard/               # dashboard（React + shadcn/ui，npm 包 @scrumkit/dashboard）
 requirements.md                   # 需求定义
 ```
 

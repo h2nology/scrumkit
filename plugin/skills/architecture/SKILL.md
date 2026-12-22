@@ -29,7 +29,7 @@ For a provider without a reference, apply the principles below and tell the user
 6. **Cross-cutting concerns**: how authentication and authorization are done, how errors are handled, logging and tracing, how settings and secrets are read, internationalization.
 7. **Data flow**: in the two or three most important scenarios, how data flows through the parts.
 
-Write one ADR for each architecturally significant decision (e.g. whether to split services, synchronous or asynchronous, which layering to use); for the format and the approval procedure, see `scrum:tech-selection`.
+Write one ADR for each architecturally significant decision (e.g. whether to split services, synchronous or asynchronous, which layering to use); for the format and the approval procedure, see `scrumkit:tech-selection`.
 
 ## Principles
 
@@ -101,6 +101,6 @@ When implementing a Story requires changing the architecture (adding a component
 
 1. First update `architecture.md` and the diagrams; write a new ADR for important decisions.
 2. Request approval, and start work only after it is approved.
-3. Hand cloud resource changes over to `scrum:iac`.
+3. Hand cloud resource changes over to `scrumkit:iac`.
 
 The architecture diagrams must stay consistent with reality; this is an item of the Definition of Done.

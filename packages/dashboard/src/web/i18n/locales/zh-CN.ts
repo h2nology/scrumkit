@@ -19,7 +19,7 @@ export const zhCN: Messages = {
     themeMode: { system: '跟随系统', light: '浅色', dark: '深色' },
     loading: '正在读取 scrum/ 目录',
     notInitializedTitle: '这个项目还没有初始化',
-    notInitializedHint: '请先在 Claude Code 里执行 /scrum:init，这里会自动刷新。',
+    notInitializedHint: '请先在 Claude Code 里执行 /scrumkit:init，这里会自动刷新。',
     pageErrorTitle: '这个页面显示不出来',
     pageErrorHint: 'scrum/ 里的某个文件的内容可能不符合预期：{message}',
     problemsSummary: p('有 {count} 个文件读取失败，相关的内容可能显示不全'),

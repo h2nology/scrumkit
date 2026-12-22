@@ -16,7 +16,7 @@ import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule }
 import { checkTarget, classifyCommand, hashPlan } from './lib/cloud.mjs';
 import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
 
-const HELP = `scrum - state management CLI of the Scrum plugin
+const HELP = `scrum - state management CLI of the Scrumkit plugin
 
   scrum init [--name <project name>]
   scrum status [--json]
@@ -151,7 +151,7 @@ async function main() {
   }
   if (cmd === 'next') {
     const n = computeNext(root);
-    return out(flags.json ? n : `${n.reason}${n.skill ? `\n-> /scrum:${n.skill}${n.delegate && n.delegate !== n.skill ? ` (which calls ${n.delegate})` : ''}` : ''}`);
+    return out(flags.json ? n : `${n.reason}${n.skill ? `\n-> /scrumkit:${n.skill}${n.delegate && n.delegate !== n.skill ? ` (which calls ${n.delegate})` : ''}` : ''}`);
   }
   if (cmd === 'cloud' && sub === 'classify') return out(classifyCommand(String(flags.command ?? '')));
 

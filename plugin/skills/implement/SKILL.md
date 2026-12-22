@@ -34,13 +34,13 @@ Each Story has its own list of steps, decided during Refinement: the `steps` fie
 
 | Order | step | How |
 | --- | --- | --- |
-| 1 | `mockup` | Invoke `scrum:mockup`. **Proceed only after the user approves.** |
-| 2 | `design` | Invoke `scrum:db-design` and `scrum:api-design`, update the design, and get approval |
-| 3 | `iac` | First update the architecture with `scrum:architecture`, then invoke `scrum:iac` (subject to the cloud safety gate) |
-| 4 | `tdd` | Invoke `scrum:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrum:tdd` to implement |
-| 5 | `code-review` | Invoke `scrum:code-review` |
-| 6 | `ui-review` | Invoke `scrum:ui-review` |
-| 7 | `acceptance` | Invoke `scrum:acceptance <id>`: the Story branch is merged into the development branch, the Story is accepted on the development branch and its environment, and marked done when it passes |
+| 1 | `mockup` | Invoke `scrumkit:mockup`. **Proceed only after the user approves.** |
+| 2 | `design` | Invoke `scrumkit:db-design` and `scrumkit:api-design`, update the design, and get approval |
+| 3 | `iac` | First update the architecture with `scrumkit:architecture`, then invoke `scrumkit:iac` (subject to the cloud safety gate) |
+| 4 | `tdd` | Invoke `scrumkit:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrumkit:tdd` to implement |
+| 5 | `code-review` | Invoke `scrumkit:code-review` |
+| 6 | `ui-review` | Invoke `scrumkit:ui-review` |
+| 7 | `acceptance` | Invoke `scrumkit:acceptance <id>`: the Story branch is merged into the development branch, the Story is accepted on the development branch and its environment, and marked done when it passes |
 
 When the plan turns out to be wrong, change it instead of quietly doing or skipping a step, so the dashboard keeps showing what really happens:
 
@@ -52,8 +52,8 @@ When the plan turns out to be wrong, change it instead of quietly doing or skipp
 
 Outside-in:
 
-1. First make this Story's Gherkin scenarios executable (`scrum:e2e`). At this point they should **fail**, because the functionality is not implemented yet.
-2. Implement with TDD from the inside out (`scrum:tdd`): domain logic → data access → API → frontend. Use TDD for both the frontend and the backend.
+1. First make this Story's Gherkin scenarios executable (`scrumkit:e2e`). At this point they should **fail**, because the functionality is not implemented yet.
+2. Implement with TDD from the inside out (`scrumkit:tdd`): domain logic → data access → API → frontend. Use TDD for both the frontend and the backend.
 3. The criterion for the implementation being finished: all of this Story's scenarios pass, and no existing scenarios or tests are broken.
 
 During implementation:
@@ -78,7 +78,7 @@ After it has passed code review (and UI review), check it yourself against `defi
 - The documentation is consistent with the implementation (API definition, DB design, ADRs, architecture diagrams)
 - Committed to the Story branch, and pushed so CI runs and passes (the Story branch is not released to an environment; the dev environment gets the Story when its branch is merged into the development branch, which is the first part of the acceptance)
 
-Then `scrum story step <id> acceptance` and invoke `scrum:acceptance <id>`. It merges the Story branch into the development branch (after the user approves), waits for the release to the dev environment, runs the scenarios there, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
+Then `scrum story step <id> acceptance` and invoke `scrumkit:acceptance <id>`. It merges the Story branch into the development branch (after the user approves), waits for the release to the dev environment, runs the scenarios there, records the result, asks the user, and then marks the Story done (`scrum story done`) or sends it back to `tdd` (`scrum story reopen`).
 
 ## When a Story is done
 
@@ -92,7 +92,7 @@ After all Stories in the Sprint are done (each accepted on its own):
 scrum sprint step acceptance
 ```
 
-Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression on the development branch and its environment, and the Sprint report (`/scrum:next`).
+Tell the user that the implementation step is complete and the next step is the Sprint Review: the final regression on the development branch and its environment, and the Sprint report (`/scrumkit:next`).
 
 ## When not everything fits in the Sprint
 

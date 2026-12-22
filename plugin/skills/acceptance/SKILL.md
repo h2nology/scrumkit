@@ -12,7 +12,7 @@ Acceptance decides "is this Story really done?". **Acceptance results must come 
 
 Acceptance happens in two places:
 
-- **Once per Story, as soon as it is implemented**: it is the last step (`acceptance`) of every Story in `scrum:implement`, which invokes this skill with the Story ID. The Story branch is merged into the development branch (the first of `scrum config branches`) first; only the development branch is released to the dev environment, so the Story is accepted on the merged code and on that environment. A Story that passes is done and counts toward the Sprint.
+- **Once per Story, as soon as it is implemented**: it is the last step (`acceptance`) of every Story in `scrumkit:implement`, which invokes this skill with the Story ID. The Story branch is merged into the development branch (the first of `scrum config branches`) first; only the development branch is released to the dev environment, so the Story is accepted on the merged code and on that environment. A Story that passes is done and counts toward the Sprint.
 - **The final acceptance, at the end of the Sprint** (`$ARGUMENTS` empty, Sprint step `acceptance`): every Story of the Sprint is already on the development branch, so this is one more full regression there, to confirm that later Stories did not break earlier ones. A Story that fails there is reopened. See "At the end of the Sprint".
 
 Use the names from `scrum config branches` for the development branch and its environment; never assume they are `dev`.
@@ -38,7 +38,7 @@ When the release or the smoke tests fail, the Story did not pass: go to step 7 a
 
 ## 4. Run the E2E tests
 
-Invoke the "Run" part of `scrum:e2e` against the development branch's environment (`--env <environment>`): this Story's scenarios, plus every scenario of the Stories already done (regression), so a new Story never breaks an accepted one. When the release pipeline has an `e2e` job against the environment and it ran on this merge commit, read its result instead of running it again, and say so. Without a cloud environment, run them locally on the merge commit.
+Invoke the "Run" part of `scrumkit:e2e` against the development branch's environment (`--env <environment>`): this Story's scenarios, plus every scenario of the Stories already done (regression), so a new Story never breaks an accepted one. When the release pipeline has an `e2e` job against the environment and it ran on this merge commit, read its result instead of running it again, and say so. Without a cloud environment, run them locally on the merge commit.
 
 ## 5. Check the Definition of Done item by item
 
@@ -106,18 +106,18 @@ Then:
 
 **Do not modify the Gherkin, skip scenarios, or loosen the Definition of Done in order to pass acceptance.**
 
-Commit the record on the development branch with the git skill (`docs(acceptance): accept US-001`; it touches only `scrum/`, see "Process records" in the git skill) and return to `scrum:implement` for the next Story.
+Commit the record on the development branch with the git skill (`docs(acceptance): accept US-001`; it touches only `scrum/`, see "Process records" in the git skill) and return to `scrumkit:implement` for the next Story.
 
 # At the end of the Sprint
 
-When every Story of the Sprint is done, or the Sprint has no time left, `scrum:implement` moves the Sprint to this step (`scrum sprint step acceptance`; the dashboard shows it as the Sprint Review).
+When every Story of the Sprint is done, or the Sprint has no time left, `scrumkit:implement` moves the Sprint to this step (`scrum sprint step acceptance`; the dashboard shows it as the Sprint Review).
 
 ## 1. Final regression on the development branch
 
 Every done Story is already on the development branch; unfinished Stories were never merged (or were turned off or reverted when their acceptance failed).
 
 1. Switch to the development branch and bring it up to date (`git fetch`, `git pull --ff-only`). Confirm the working tree is clean, CI passed on its latest commit, and that commit is released to its environment with the smoke tests passing (as in step 3 of "Accepting one Story").
-2. Run every E2E scenario of the product against that environment (`--env <environment>`, see `scrum:e2e`), or read the release pipeline's `e2e` job on that commit. Without a cloud environment, run them locally on that commit and say so.
+2. Run every E2E scenario of the product against that environment (`--env <environment>`, see `scrumkit:e2e`), or read the release pipeline's `e2e` job on that commit. Without a cloud environment, run them locally on that commit and say so.
 3. A Story that is still not done is unfinished: say so; do not accept it here in a hurry. If its branch was merged, confirm with the user that its code is turned off or reverted.
 
 ## 2. Record the final acceptance
@@ -138,7 +138,7 @@ The development branch is not promoted further here: promotion to the next envir
 
 ## 4. Sprint report
 
-Invoke `scrum:sprint-report` to generate `report.json`.
+Invoke `scrumkit:sprint-report` to generate `report.json`.
 
 Show the report to the user:
 
@@ -161,4 +161,4 @@ After trying it out, the user may give feedback:
 scrum sprint step retrospective
 ```
 
-Commit the report and the final acceptance with the git skill (`docs(acceptance): Sprint 1 review`) directly on the development branch: they touch only `scrum/`. Tell the user that the Sprint Review is complete, that the development branch can now be promoted to the next environment when they decide to (`Promote dev → test`), and that the next step is the Retrospective (`/scrum:next`).
+Commit the report and the final acceptance with the git skill (`docs(acceptance): Sprint 1 review`) directly on the development branch: they touch only `scrum/`. Tell the user that the Sprint Review is complete, that the development branch can now be promoted to the next environment when they decide to (`Promote dev → test`), and that the next step is the Retrospective (`/scrumkit:next`).

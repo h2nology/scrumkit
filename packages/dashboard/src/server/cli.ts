@@ -9,7 +9,7 @@ import { createDashboard } from './app';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PORT = 4310;
 
-const HELP = `scrum-dashboard - the dashboard for the Scrum plugin
+const HELP = `scrum-dashboard - the dashboard for the Scrumkit plugin
 
   scrum-dashboard start  [--project <dir>] [--port <port>] [--no-open] [--foreground]
   scrum-dashboard stop   [--project <dir>]
@@ -53,7 +53,7 @@ function findProject(flag: string | boolean | undefined): string {
   if (typeof flag === 'string') {
     const root = path.resolve(flag);
     if (!fs.existsSync(path.join(root, 'scrum', 'config.json'))) {
-      throw new CliError(`${root} has no scrum/config.json. This project is not initialized yet: run /scrum:init in Claude Code first`);
+      throw new CliError(`${root} has no scrum/config.json. This project is not initialized yet: run /scrumkit:init in Claude Code first`);
     }
     return root;
   }
@@ -68,7 +68,7 @@ function findProject(flag: string | boolean | undefined): string {
     dir = parent;
   }
   throw new CliError(
-    `No scrum/config.json found in ${process.cwd()} or any parent directory. This project is not initialized yet: run /scrum:init in Claude Code first (or pass the project directory with --project)`,
+    `No scrum/config.json found in ${process.cwd()} or any parent directory. This project is not initialized yet: run /scrumkit:init in Claude Code first (or pass the project directory with --project)`,
   );
 }
 

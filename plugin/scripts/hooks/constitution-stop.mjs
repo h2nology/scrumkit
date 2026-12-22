@@ -23,7 +23,7 @@ export function evaluate(input) {
   return block(withLanguage(
     root,
     `[Constitution check] These files were modified and have not had the constitution LLM check yet:\n${lines.join('\n')}\n` +
-      'Use the Agent tool to start the scrum:constitution-checker subagent and hand it the rules and files above. ' +
+      'Use the Agent tool to start the scrumkit:constitution-checker subagent and hand it the rules and files above. ' +
       'If it reports violations, fix them and check again; once everything passes, run `scrum constitution checked`.',
   ));
 }

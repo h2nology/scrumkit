@@ -16,6 +16,6 @@ Organize the content above and tell the user:
 
 - Which phase and which step the project is in now
 - If there are items waiting for approval, explain one by one what is to be approved
-- What the next step is, and that running `/scrum:next` continues
+- What the next step is, and that running `/scrumkit:next` continues
 
-Do not modify any state. When the output shows that the project is not yet initialized, tell the user to run `/scrum:init` first.
+Do not modify any state. When the output shows that the project is not yet initialized, tell the user to run `/scrumkit:init` first.

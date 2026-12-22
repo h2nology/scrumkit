@@ -324,7 +324,7 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 
 需要提供的功能性skill列表：
 
-- init: 初始化scrum plugin的环境（生成`scrum/`目录、配置hook）
+- init: 初始化scrumkit plugin的环境（生成`scrum/`目录、配置hook）
 - db-design: 需要包含主流RDB，以及DynamoDB，Redis等主流NoSQL
 - api-design：需要生成符合Restful的API
 - ui-design：用于生成UIUX设计规范和候选主题
@@ -343,7 +343,7 @@ IaC会产生真实的费用，也会真实地修改环境，所以按风险分�
 
 ## 功能性command
 
-（Claude Code已经把command合并到skill里，所以实现上它们也是skill，由使用者通过`/scrum:<名称>`来调用）
+（Claude Code已经把command合并到skill里，所以实现上它们也是skill，由使用者通过`/scrumkit:<名称>`来调用）
 
 - next: 根据当前进度，继续执行下一步（使用者不需要记住该调用哪个skill）
 - status: 用于查看当前进度

@@ -23,6 +23,6 @@ THEME=warm pnpm dev        # work on one theme with hot reload
 
 `pnpm fixture` in `packages/dashboard` runs the build and copies the previews and the mockup app into the fixture.
 
-This package is private and is not part of what `@scrum/dashboard` publishes (that is only `dist/`).
+This package is private and is not part of what `@scrumkit/dashboard` publishes (that is only `dist/`).
 
 The previews are shown by the dashboard in a sandboxed frame with no origin, so the page must not use `localStorage`, `sessionStorage` or cookies, and must not fetch anything at runtime.

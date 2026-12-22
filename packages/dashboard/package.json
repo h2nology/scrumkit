@@ -1,7 +1,7 @@
 {
-  "name": "@scrum/dashboard",
+  "name": "@scrumkit/dashboard",
   "version": "0.1.0",
-  "description": "Dashboard for the Scrum plugin: shows the progress and artifacts in a project's scrum/ directory live, and lets the user answer approval requests",
+  "description": "Dashboard for the Scrumkit plugin: shows the progress and artifacts in a project's scrum/ directory live, and lets the user answer approval requests",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -21,7 +21,7 @@
     "build:web": "vite build",
     "build:server": "tsup",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
-    "fixture": "pnpm --filter @scrum/design-workbench build && node scripts/make-fixture.mjs .fixture",
+    "fixture": "pnpm --filter @scrumkit/design-workbench build && node scripts/make-fixture.mjs .fixture",
     "test": "vitest run",
     "start": "node dist/cli.js start"
   },

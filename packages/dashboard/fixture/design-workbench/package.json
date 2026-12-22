@@ -1,5 +1,5 @@
 {
-  "name": "@scrum/design-workbench",
+  "name": "@scrumkit/design-workbench",
   "version": "0.1.0",
   "private": true,
   "description": "Builds the theme previews and the mockup app of the dashboard fixture from real shadcn/ui components, the way the ui-design and mockup skills ask a project to",

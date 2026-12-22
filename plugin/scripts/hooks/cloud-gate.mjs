@@ -51,7 +51,7 @@ export function evaluate(input, deps = { getAccountId }) {
   if (!c.gated) return null;
 
   const root = findProjectRoot(input.cwd || process.cwd());
-  if (!isInitialized(root)) return null; // not a project managed by the scrum plugin: do not interfere
+  if (!isInitialized(root)) return null; // not a project managed by the scrumkit plugin: do not interfere
 
   const why = c.reasons.join('; ');
   const run = splitCd(command, input.cwd || process.cwd());

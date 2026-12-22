@@ -21,7 +21,7 @@ export const en = {
     themeMode: { system: 'System', light: 'Light', dark: 'Dark' },
     loading: 'Reading the scrum/ directory',
     notInitializedTitle: 'This project is not initialized yet',
-    notInitializedHint: 'Run /scrum:init in Claude Code first. This page refreshes automatically.',
+    notInitializedHint: 'Run /scrumkit:init in Claude Code first. This page refreshes automatically.',
     pageErrorTitle: 'This page cannot be displayed',
     pageErrorHint: 'A file in scrum/ may not have the expected content: {message}',
     problemsSummary: p('{count} files could not be read, so some content may be incomplete', '{count} file could not be read, so some content may be incomplete'),

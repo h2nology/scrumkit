@@ -167,7 +167,7 @@ This command checks the parts of the Definition of Ready that a machine can chec
 1. `scrum validate`.
 2. When priorities changed during refinement, `scrum backlog reorder`.
 3. Commit with the git skill (`docs(refinement): refine US-001 and US-002`).
-4. Tell the user: which Stories are now ready, how many points in total, and that the next step can be Sprint Planning (`/scrum:next`).
+4. Tell the user: which Stories are now ready, how many points in total, and that the next step can be Sprint Planning (`/scrumkit:next`).
 
 ## Refinement while a Sprint is in progress
 

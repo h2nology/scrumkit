@@ -107,7 +107,7 @@ Request approval (type `cicd`; the artifact is `scrum/tech/cicd.yaml`, and its n
 
 1. Write the pipeline definition files according to the design.
 2. For settings the user has to make in the CI service or the cloud console (registering secrets, branch protection, approvers), list them as clear steps and ask the user to do them. **Do not have the user paste secret values into the conversation**; have them enter the values directly into the CI service or the secret management service.
-3. Create the roles and permissions CI/CD needs to access the cloud with IaC (hand over to `scrum:iac`; this is a permission change and must be approved as high-risk).
+3. Create the roles and permissions CI/CD needs to access the cloud with IaC (hand over to `scrumkit:iac`; this is a permission change and must be approved as high-risk).
 4. After pushing, **actually run it end to end once**: confirm every step runs and passes. Then confirm the coverage gate is effective (look at the pipeline settings and output and confirm it fails when coverage is below the threshold).
 5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment), smoke tests included, and they must pass. Confirm they can fail too: they report a failure when pointed at a broken or missing endpoint.
 6. Confirm the two boundaries of CI on a Story branch (or `setup/sprint-0`): the E2E job runs against the stack it starts itself (its log shows the local address, not a cloud URL), and the plan identity is read-only (an apply or a write with it is refused by the cloud; try one harmless write, such as tagging a resource, and expect `AccessDenied` or its equivalent).

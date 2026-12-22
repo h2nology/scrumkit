@@ -119,7 +119,7 @@ const MARK = { pending: '[ ]', in_progress: '[~]', done: '[x]', skipped: '[-]' }
 const PHASE = { sprint0: 'Sprint 0', refinement: 'Backlog Refinement', sprint: 'Sprint cycle' };
 
 export function formatStatus(s) {
-  if (!s.initialized) return `Not initialized yet.\nNext: /scrum:${s.next.skill}`;
+  if (!s.initialized) return `Not initialized yet.\nNext: /scrumkit:${s.next.skill}`;
   const lines = [];
   lines.push(`Project: ${s.projectName}`);
   lines.push(`Phase: ${PHASE[s.phase]}`);
@@ -142,6 +142,6 @@ export function formatStatus(s) {
     lines.push('', 'Waiting for user approval:');
     for (const a of s.pendingApprovals) lines.push(`  ${a.id} [${a.type}] ${a.title}`);
   }
-  lines.push('', `Next: ${s.next.reason}${s.next.skill ? `  ->  /scrum:${s.next.skill}` : ''}`);
+  lines.push('', `Next: ${s.next.reason}${s.next.skill ? `  ->  /scrumkit:${s.next.skill}` : ''}`);
   return lines.join('\n');
 }

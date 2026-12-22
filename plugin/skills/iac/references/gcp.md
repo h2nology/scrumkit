@@ -4,7 +4,7 @@ Read this when the environments are on Google Cloud (`--provider gcp` in `scrum/
 
 ## Tool: Terraform
 
-Recommend **Terraform** (or OpenTofu) with the `google` provider and record the choice in an ADR (`scrum:tech-selection`). Deployment Manager is deprecated; Infrastructure Manager runs Terraform, so the code is the same if the user later wants Google to run it. Use Pulumi or another tool only when the user or an existing codebase requires it; the rules below about IAM, scripts and names then apply to that tool too.
+Recommend **Terraform** (or OpenTofu) with the `google` provider and record the choice in an ADR (`scrumkit:tech-selection`). Deployment Manager is deprecated; Infrastructure Manager runs Terraform, so the code is the same if the user later wants Google to run it. Use Pulumi or another tool only when the user or an existing codebase requires it; the rules below about IAM, scripts and names then apply to that tool too.
 
 ```bash
 scrum env set-iac terraform

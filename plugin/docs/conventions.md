@@ -1,4 +1,4 @@
-# Shared conventions of the Scrum plugin
+# Shared conventions of the Scrumkit plugin
 
 Every skill reads this document before it starts working.
 
@@ -54,7 +54,7 @@ scrum/
 - Write the other files (Markdown, HTML, YAML, feature) directly with Write/Edit.
 - The only JSON files you write directly are `story-map.json`, `acceptance.json` and `report.json`. Their schemas are in `${CLAUDE_PLUGIN_ROOT}/schemas/`. Run `scrum validate` after writing them.
 - Everything in `scrum/` except `.local/` is committed to git.
-- The sources of the theme previews and mockups are in `design-workbench/` at the project root: a small project with the real UI component library that builds them into `scrum/design/` (see `scrum:ui-design`).
+- The sources of the theme previews and mockups are in `design-workbench/` at the project root: a small project with the real UI component library that builds them into `scrum/design/` (see `scrumkit:ui-design`).
 
 ## 2. The scrum CLI
 

@@ -1,5 +1,5 @@
 {
-  "description": "Hooks of the Scrum plugin: cloud safety gate, secret scan, constitution check, progress reminder, unread approval decisions",
+  "description": "Hooks of the Scrumkit plugin: cloud safety gate, secret scan, constitution check, progress reminder, unread approval decisions",
   "hooks": {
     "SessionStart": [
       {

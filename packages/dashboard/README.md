@@ -1,11 +1,11 @@
-# @scrum/dashboard
+# @scrumkit/dashboard
 
-The dashboard for the Scrum plugin. It shows the progress and artifacts in a project's `scrum/` directory live, and lets the user answer approval requests (approve a mockup, choose a theme, allow a cloud resource change). It listens only on the loopback address (127.0.0.1).
+The dashboard for the Scrumkit plugin. It shows the progress and artifacts in a project's `scrum/` directory live, and lets the user answer approval requests (approve a mockup, choose a theme, allow a cloud resource change). It listens only on the loopback address (127.0.0.1).
 
 ## Usage
 
 ```bash
-npm install --save-dev @scrum/dashboard
+npm install --save-dev @scrumkit/dashboard
 node_modules/.bin/scrum-dashboard start [--project <dir>] [--port <port>] [--no-open]
 node_modules/.bin/scrum-dashboard status
 node_modules/.bin/scrum-dashboard stop

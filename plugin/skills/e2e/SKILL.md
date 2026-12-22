@@ -42,7 +42,7 @@ If the `cucumber-bdd` skill is available, refer to it when setting up and when w
    - `Then` verifies the result the user can observe: what the page shows, what the API returns, and when needed what is in the database. **Every Then must have a real assertion.**
    - Locate elements by what the user can see (role, label, text) or by dedicated test attributes, not by fragile CSS selectors.
    - Wait by "waiting until a condition holds", not with a fixed sleep.
-3. Run it and confirm the scenarios **fail**, and that they fail because the functionality is not implemented yet (not because of undefined steps, not because of an error in the test itself). Then hand over to `scrum:tdd` for the implementation.
+3. Run it and confirm the scenarios **fail**, and that they fail because the functionality is not implemented yet (not because of undefined steps, not because of an error in the test itself). Then hand over to `scrumkit:tdd` for the implementation.
 4. Run again when the implementation is finished, until all of this Story's scenarios pass; then run all scenarios and confirm earlier Stories are not broken.
 
 **Do not modify feature files to accommodate the implementation.** The feature files are acceptance criteria the user has approved. When you find a problem in how a scenario is written (ambiguous, contradictory, impossible to verify), tell the user and modify it only after getting approval. Adjustments that only change the wording so a step can be reused, without changing the meaning, are allowed, but must be stated in the report.
@@ -55,7 +55,7 @@ If the `cucumber-bdd` skill is available, refer to it when setting up and when w
    - **Neither skipped nor undefined counts as passed.**
    - Failed scenarios: record the failed step and the error message, look at the screenshots and traces, and decide whether it is a defect in the functionality, a problem in the test, or a problem in the environment.
    - For flaky scenarios, find the cause; do not rely on re-running until they pass.
-4. Hand the results over to acceptance (`scrum:acceptance`) as they are.
+4. Hand the results over to acceptance (`scrumkit:acceptance`) as they are.
 
 ## What you must not do
 

@@ -4,7 +4,7 @@ Read this when the environments are on Azure (`--provider azure` in `scrum/tech/
 
 ## Tool: Bicep
 
-Recommend **Bicep**, deployed as **deployment stacks**, and record the choice in an ADR (`scrum:tech-selection`). Bicep is Azure's native language, needs no state file (Azure Resource Manager holds the state), and supports new resource types on day one; a deployment stack tracks the resources it manages, so resources removed from the template are deleted or detached on purpose, not left behind. Use Terraform (`azurerm`) instead when the user or an existing codebase requires it, or when the system spans several clouds; the rules below about RBAC, deployment scripts and names then apply to Terraform too.
+Recommend **Bicep**, deployed as **deployment stacks**, and record the choice in an ADR (`scrumkit:tech-selection`). Bicep is Azure's native language, needs no state file (Azure Resource Manager holds the state), and supports new resource types on day one; a deployment stack tracks the resources it manages, so resources removed from the template are deleted or detached on purpose, not left behind. Use Terraform (`azurerm`) instead when the user or an existing codebase requires it, or when the system spans several clouds; the rules below about RBAC, deployment scripts and names then apply to Terraform too.
 
 ```bash
 scrum env set-iac bicep

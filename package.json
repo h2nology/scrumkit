@@ -1,5 +1,5 @@
 {
-  "name": "scrum-plugin-workspace",
+  "name": "scrumkit",
   "private": true,
   "type": "module",
   "scripts": {

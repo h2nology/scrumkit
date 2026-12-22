@@ -1,6 +1,6 @@
 ---
 name: init
-description: Initialize the scrum plugin environment (generate the scrum/ directory). Run it the first time the scrum plugin is used in a project.
+description: Initialize the scrumkit plugin environment (generate the scrum/ directory). Run it the first time the scrumkit plugin is used in a project.
 argument-hint: "[project name]"
 disable-model-invocation: true
 ---
@@ -11,7 +11,7 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 
 ## Steps
 
-1. Confirm the current directory is the project root. If it is not a git repository, tell the user and ask whether to run `git init` (the scrum plugin relies on git to manage the Story branches and the environment branches).
+1. Confirm the current directory is the project root. If it is not a git repository, tell the user and ask whether to run `git init` (the scrumkit plugin relies on git to manage the Story branches and the environment branches).
 2. Run:
    ```bash
    scrum init --name "<project name>"
@@ -21,9 +21,9 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
    ```bash
    scrum config set language=<en|ja|zh-CN|...>
    ```
-4. If this is a project that already has code, tell the user: the scrum plugin is currently designed for projects starting from scratch, and the upcoming Sprint 0 will organize things on the premise of the existing code (technology selection follows the current state, with ADRs written retroactively); let them decide whether to continue.
-5. Commit once following the rules of the git skill (`chore: initialize the scrum plugin`).
+4. If this is a project that already has code, tell the user: the scrumkit plugin is currently designed for projects starting from scratch, and the upcoming Sprint 0 will organize things on the premise of the existing code (technology selection follows the current state, with ADRs written retroactively); let them decide whether to continue.
+5. Commit once following the rules of the git skill (`chore: initialize the scrumkit plugin`).
 6. Tell the user:
    - The `scrum/` directory has been generated; all progress and deliverables will be kept here
-   - They can run `/scrum:dashboard` to open the dashboard, watch progress live, and give approvals
-   - Next, run `/scrum:next` to start Sprint 0
+   - They can run `/scrumkit:dashboard` to open the dashboard, watch progress live, and give approvals
+   - Next, run `/scrumkit:next` to start Sprint 0

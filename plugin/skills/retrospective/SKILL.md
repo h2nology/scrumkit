@@ -48,7 +48,7 @@ Where to put them:
 
 | Put it in | Suitable when | How |
 | --- | --- | --- |
-| **Constitution** | The same kind of problem in the code keeps recurring (rule of thumb: when the same kind of problem has appeared 3 times, add a rule) | Invoke `scrum:constitution` to add the rule (use a script check where a script can check it) |
+| **Constitution** | The same kind of problem in the code keeps recurring (rule of thumb: when the same kind of problem has appeared 3 times, add a rule) | Invoke `scrumkit:constitution` to add the rule (use a script check where a script can check it) |
 | **Definition of Ready** | The problem arose before the Story entered the Sprint (gaps in the acceptance criteria, dependencies not sorted out) | Modify `scrum/governance/definition-of-ready.md` |
 | **Definition of Done** | The problem was "thought it was done but it was not" (some kind of check was missed) | Modify `scrum/governance/definition-of-done.md` |
 | **Scripts and checks** | A step that is easy to get wrong by hand, or a mistake a tool can catch (a wrong directory, a missing flag, a forgotten step) | A script in the repository (e.g. `scripts/deploy-dev.sh`), a package script, a lint rule or a CI job; mention it in the README |
@@ -61,9 +61,9 @@ Before choosing CLAUDE.md, read `useClaudeMd` in `scrum/config.json`:
 - `null` or missing: not decided yet. The first time an action would go there, ask the user whether the project should use CLAUDE.md, with your recommendation, and record the answer with `scrum config set useClaudeMd=true|false`.
 - `true`: allowed, but still the last choice.
 
-When the problem came from the scrum plugin itself (a skill that led the agent the wrong way, a hook or command that got in the way), do not work around it in the project with a note. Tell the user, so the plugin can be fixed.
+When the problem came from the scrumkit plugin itself (a skill that led the agent the wrong way, a hook or command that got in the way), do not work around it in the project with a note. Tell the user, so the plugin can be fixed.
 
-You cannot "solve" a problem by loosening the standards (for example, lowering the threshold because the coverage cannot be reached, or reviewing less because reviews find many problems). The baseline of the Definition of Ready/Done (see `scrum:sprint0`) cannot be removed.
+You cannot "solve" a problem by loosening the standards (for example, lowering the threshold because the coverage cannot be reached, or reviewing less because reviews find many problems). The baseline of the Definition of Ready/Done (see `scrumkit:sprint0`) cannot be removed.
 
 When there is no improvement worth making, say so honestly; do not force one.
 
@@ -112,7 +112,7 @@ When there is no improvement worth making, say so honestly; do not force one.
 1. Prepare the **concrete content of the changes** for the improvement actions (the full text of the rules to add, the before and after of the file changes).
 2. Request approval (type `retro-actions`, the artifact is `retrospective.md`; in the summary, write out the changes to be made one by one). The user may agree to only some of them.
 3. Carry them out only after obtaining agreement:
-   - Add constitution rules with `scrum:constitution` (when this approval already covers the content of the rule, there is no need to get a separate approval again)
+   - Add constitution rules with `scrumkit:constitution` (when this approval already covers the content of the rule, there is no need to get a separate approval again)
    - Modify the DoR / DoD, add the scripts and checks, update the documentation, and modify CLAUDE.md only as allowed above
 4. In `retrospective.md`, update the status of each action (approved, or not adopted and the reason).
 
@@ -126,4 +126,4 @@ This command: records the points of the completed Stories as the Velocity; retur
 
 - Stories returned to the Backlog: confirm with the user whether their priority and acceptance criteria need adjusting.
 - Commit with the git skill (`docs(retro): Sprint 1 Retrospective`) directly on the development branch: it touches only `scrum/`.
-- Tell the user that this Sprint has ended: the Velocity, and which improvement actions were carried out. The next step is Backlog Refinement or Sprint Planning (`/scrum:next`).
+- Tell the user that this Sprint has ended: the Velocity, and which improvement actions were carried out. The next step is Backlog Refinement or Sprint Planning (`/scrumkit:next`).

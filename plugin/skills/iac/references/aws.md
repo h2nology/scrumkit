@@ -4,7 +4,7 @@ Read this when the environments are on AWS (`--provider aws` in `scrum/tech/envi
 
 ## Tool: AWS CDK
 
-Recommend the **AWS CDK in TypeScript** and record the choice in an ADR (`scrum:tech-selection`). Use another tool (Terraform, plain CloudFormation) only when the user or an existing codebase requires it; the rules below about IAM, custom resources and names then apply to that tool too.
+Recommend the **AWS CDK in TypeScript** and record the choice in an ADR (`scrumkit:tech-selection`). Use another tool (Terraform, plain CloudFormation) only when the user or an existing codebase requires it; the rules below about IAM, custom resources and names then apply to that tool too.
 
 ```bash
 scrum env set-iac cdk

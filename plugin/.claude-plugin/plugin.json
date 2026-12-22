@@ -1,5 +1,5 @@
 {
-  "name": "scrum",
+  "name": "scrumkit",
   "version": "0.1.0",
   "description": "Build enterprise-grade applications the Scrum way: Sprint 0, Backlog Refinement and the Sprint cycle, with the whole process visualized in a dashboard",
   "license": "MIT",
@@ -12,6 +12,6 @@
     "dashboard"
   ],
   "author": {
-    "name": "hu.shukang.19"
+    "name": "hu shukang"
   }
 }

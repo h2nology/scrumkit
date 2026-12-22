@@ -21,7 +21,7 @@ export const ja: Messages = {
     themeMode: { system: 'システム設定', light: 'ライト', dark: 'ダーク' },
     loading: 'scrum/ ディレクトリを読み込んでいます',
     notInitializedTitle: 'このプロジェクトはまだ初期化されていません',
-    notInitializedHint: 'Claude Code で /scrum:init を実行してください。この画面は自動で更新されます。',
+    notInitializedHint: 'Claude Code で /scrumkit:init を実行してください。この画面は自動で更新されます。',
     pageErrorTitle: 'このページを表示できません',
     pageErrorHint: 'scrum/ 内のファイルの内容が想定と異なる可能性があります：{message}',
     problemsSummary: p('{count} 件のファイルを読み込めませんでした。一部の内容が表示されない場合があります'),

@@ -82,7 +82,7 @@ export function isInitialized(root) {
 
 export function requireInitialized(root) {
   if (!isInitialized(root)) {
-    throw new ScrumError('This project is not initialized yet. Run /scrum:init first.');
+    throw new ScrumError('This project is not initialized yet. Run /scrumkit:init first.');
   }
 }
 

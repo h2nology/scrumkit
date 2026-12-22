@@ -46,5 +46,5 @@ Design the network on purpose, for this system, instead of taking the defaults. 
 - **Region**: one region unless the NFR asks for more; name it with its code (`asia-northeast1`).
 - **Entry point**: a global external Application Load Balancer with Cloud Armor in front of Cloud Run or GKE when there is a web front end and a protection requirement; otherwise Cloud Run's own URL is acceptable for dev.
 - **Identity**: every workload runs as its **own user-managed service account**, never the default Compute Engine service account. No service account keys: use attached service accounts, and Workload Identity Federation from outside Google Cloud.
-- **Encryption**: Google-managed keys unless a requirement asks for CMEK in Cloud KMS; TLS everywhere, Google-managed certificates.
+- **Encryption**: Google-managed keys unless a requirement asks for CMEK in Cloud KMS; TLS for traffic over a public network, Google-managed certificates; HTTP is allowed inside a private network.
 - **Logging**: Cloud Audit Logs (Admin Activity is always on; turn on Data Access logs for data stores in production), VPC Flow Logs on production subnets.

@@ -50,5 +50,5 @@ Use three tiers, each spread over the same AZs:
 - **Accounts**: one AWS account per environment (dev, it, main) is strongly recommended; with AWS Organizations, a separate tools account for CI/CD. Non-production environments may share an account when the user prefers it, never with production; then follow "Several environments in one account" in [`iac/references/aws.md`](../../iac/references/aws.md) and record the decision in an ADR. Say in `architecture.md` which account each environment uses.
 - **Region**: one region unless the NFR asks for more; name it with its code.
 - **Entry point**: CloudFront in front of S3 and the API when there is a web front end; WAF on CloudFront or the ALB when the NFR asks for protection against common attacks.
-- **Encryption**: data at rest encrypted with KMS (AWS-managed keys unless a requirement asks for customer-managed ones); TLS everywhere, certificates from ACM.
+- **Encryption**: data at rest encrypted with KMS (AWS-managed keys unless a requirement asks for customer-managed ones); TLS for traffic over a public network, certificates from ACM; HTTP is allowed inside a private network.
 - **Logging**: VPC Flow Logs in production at least; CloudTrail on in every account.

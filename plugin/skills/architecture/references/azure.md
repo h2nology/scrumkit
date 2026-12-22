@@ -47,5 +47,5 @@ Design the network on purpose, for this system, instead of taking the defaults. 
 - **Region**: one region unless the NFR asks for more; name it with its code (`japaneast`). When a paired region matters for disaster recovery, say so.
 - **Entry point**: Front Door (with WAF) for a global web front end, or Application Gateway with WAF for a regional one.
 - **Identity**: workloads use **user-assigned managed identities**; no connection strings with keys where Entra ID authentication is supported. Turn off local (key-based) authentication on Storage, Cosmos DB, Service Bus and the like where the clients support it.
-- **Encryption**: platform-managed keys unless a requirement asks for customer-managed keys in Key Vault; TLS 1.2 or later everywhere.
+- **Encryption**: platform-managed keys unless a requirement asks for customer-managed keys in Key Vault; TLS 1.2 or later for traffic over a public network; HTTP is allowed inside a private network.
 - **Logging**: diagnostic settings to one Log Analytics workspace per environment; NSG or VNet flow logs in production at least.

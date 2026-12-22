@@ -1,22 +1,28 @@
-import { CheckCheck, Inbox } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { CheckCheck, ChevronDown, Inbox, Search, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApprovalDetail, ApprovalStatusBadge, RiskBadge } from '@/components/ApprovalDetail';
 import { Empty, PageHeader } from '@/components/bits';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n';
+import { NO_FILTER, approvalHistory, filterHistory, filterSearch, isFiltered, readFilter, sprintKey, visibleHistory, type HistoryFilter } from '@/lib/approvals';
 import { domId } from '@/lib/ids';
 import { useSnapshot } from '@/lib/store';
 import type { Approval } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-function Item({ a, active }: { a: Approval; active: boolean }) {
+/** How many decided approvals are listed at first, and how many "show more" adds. */
+const PAGE_SIZE = 10;
+
+function Item({ a, active, search }: { a: Approval; active: boolean; search: string }) {
   const { tx, ago } = useI18n();
   const high = a.type === 'cloud-change' && a.payload?.risk === 'high';
   return (
     <li id={domId('approvals-item', a.id)}>
       <Link
         id={domId('approvals-link', a.id)}
-        to={`/approvals/${a.id}`}
+        to={{ pathname: `/approvals/${a.id}`, search }}
         aria-current={active ? 'page' : undefined}
         className={cn(
           'block rounded-md border-l-[3px] px-3 py-2 transition-colors duration-150',
@@ -40,12 +46,110 @@ function Item({ a, active }: { a: Approval; active: boolean }) {
   );
 }
 
+function FilterSelect({ id, label, value, onChange, children }: { id: string; label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
+  return (
+    <span className="relative flex min-w-0 items-center">
+      <select
+        id={id}
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          'h-8 w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border bg-card pl-2.5 pr-7 text-xs transition-colors duration-150 hover:bg-accent',
+          value ? 'border-primary font-medium text-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground" aria-hidden />
+    </span>
+  );
+}
+
+/** The decided approvals: the latest ones, with a search and filters to find an older one. */
+function History({ history, openId, filter, onFilter, search }: { history: Approval[]; openId?: string; filter: HistoryFilter; onFilter: (f: HistoryFilter) => void; search: string }) {
+  const { t, tx } = useI18n();
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const filtered = isFiltered(filter);
+  const matches = filterHistory(history, filter, (type) => tx('approvalType', type));
+  const shown = visibleHistory(matches, limit, openId);
+  const rest = matches.length - shown.length;
+  const set = (change: Partial<HistoryFilter>) => {
+    setLimit(PAGE_SIZE);
+    onFilter({ ...filter, ...change });
+  };
+  // Only values that occur; the current one stays in the list even when nothing has it any more.
+  const values = (of: (a: Approval) => string, current: string) => [...new Set([...history.map(of), ...(current ? [current] : [])])];
+  const types = values((a) => a.type, filter.type).sort((a, b) => tx('approvalType', a).localeCompare(tx('approvalType', b)));
+  const sprints = values(sprintKey, filter.sprint).sort((a, b) => (Number(b) || 0) - (Number(a) || 0));
+
+  return (
+    <section id="approvals-history" aria-labelledby="approvals-history-heading" className="mt-4">
+      <h2 id="approvals-history-heading" className="mb-1 px-1 text-xs font-semibold text-muted-foreground">
+        {filtered ? t('approvals.historyMatches', { count: matches.length, total: history.length }) : t('approvals.historyHeading', { count: history.length })}
+      </h2>
+      {(history.length > PAGE_SIZE || filtered) && (
+        <div id="approvals-history-filter" role="search" className="mb-2 space-y-1.5 px-1 pt-1">
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" aria-hidden />
+            <input
+              id="approvals-history-search"
+              type="text"
+              aria-label={t('approvals.search')}
+              placeholder={t('approvals.search')}
+              value={filter.q}
+              onChange={(e) => set({ q: e.target.value })}
+              autoComplete="off"
+              spellCheck={false}
+              className="h-8 w-full rounded-md border border-input bg-card pl-8 pr-2.5 text-xs placeholder:text-muted-foreground"
+            />
+          </div>
+          <FilterSelect id="approvals-history-type" label={t('approvals.filterType')} value={filter.type} onChange={(type) => set({ type })}>
+            <option value="">{t('approvals.allTypes')}</option>
+            {types.map((v) => <option key={v} value={v}>{tx('approvalType', v)}</option>)}
+          </FilterSelect>
+          <div className="grid grid-cols-2 gap-1.5">
+            <FilterSelect id="approvals-history-status" label={t('approvals.filterStatus')} value={filter.status} onChange={(status) => set({ status })}>
+              <option value="">{t('approvals.allStatuses')}</option>
+              <option value="approved">{t('approvalStatus.approved')}</option>
+              <option value="rejected">{t('approvalStatus.rejected')}</option>
+            </FilterSelect>
+            <FilterSelect id="approvals-history-sprint" label={t('approvals.filterSprint')} value={filter.sprint} onChange={(sprint) => set({ sprint })}>
+              <option value="">{t('approvals.allSprints')}</option>
+              {sprints.map((v) => <option key={v} value={v}>{v === 'none' ? t('approvals.noSprint') : t('common.sprintN', { n: v })}</option>)}
+            </FilterSelect>
+          </div>
+          {filtered && (
+            <Button id="approvals-history-clear" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => set(NO_FILTER)}><X /> {t('approvals.clearFilter')}</Button>
+          )}
+        </div>
+      )}
+      {shown.length ? (
+        <ul id="approvals-history-list" className="space-y-0.5">{shown.map((a) => <Item key={a.id} a={a} active={openId === a.id} search={search} />)}</ul>
+      ) : (
+        <p id="approvals-history-empty" className="rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground">{t('approvals.noMatches')}</p>
+      )}
+      {rest > 0 && (
+        <Button id="approvals-history-more" variant="ghost" size="sm" className="mt-1 w-full text-xs" onClick={() => setLimit(limit + PAGE_SIZE)}>{t('approvals.showMore', { count: rest })}</Button>
+      )}
+    </section>
+  );
+}
+
 export function Approvals() {
   const { approvals } = useSnapshot();
   const { t } = useI18n();
   const { id } = useParams();
   const pending = approvals.filter((a) => a.status === 'pending');
-  const history = approvals.filter((a) => a.status !== 'pending').sort((a, b) => (b.decidedAt ?? '').localeCompare(a.decidedAt ?? ''));
+  const history = approvalHistory(approvals);
+  const [params, setParams] = useSearchParams();
+  // The URL is updated in a transition, which would disturb typing (IME input above all), so the inputs use this state and the URL follows it.
+  const [filter, setFilter] = useState(() => readFilter(params));
+  const search = filterSearch(filter);
+  const onFilter = (f: HistoryFilter) => {
+    setFilter(f);
+    setParams(new URLSearchParams(filterSearch(f)), { replace: true });
+  };
   const selected = approvals.find((a) => a.id === id) ?? (id ? null : (pending[0] ?? null));
 
   if (!approvals.length) {
@@ -64,16 +168,11 @@ export function Approvals() {
         <aside id="approvals-sidebar" className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
           <h2 id="approvals-pending-heading" className="mb-1 px-1 text-xs font-semibold text-muted-foreground">{t('approvals.pendingHeading', { count: pending.length })}</h2>
           {pending.length ? (
-            <ul id="approvals-pending-list" className="space-y-0.5">{pending.map((a) => <Item key={a.id} a={a} active={selected?.id === a.id} />)}</ul>
+            <ul id="approvals-pending-list" className="space-y-0.5">{pending.map((a) => <Item key={a.id} a={a} active={selected?.id === a.id} search={search} />)}</ul>
           ) : (
             <p id="approvals-pending-empty" className="flex items-center gap-2 rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground"><CheckCheck className="size-4 shrink-0 text-success" aria-hidden /> {t('approvals.allDone')}</p>
           )}
-          {history.length > 0 && (
-            <>
-              <h2 id="approvals-history-heading" className="mb-1 mt-4 px-1 text-xs font-semibold text-muted-foreground">{t('approvals.historyHeading', { count: history.length })}</h2>
-              <ul id="approvals-history-list" className="space-y-0.5">{history.map((a) => <Item key={a.id} a={a} active={selected?.id === a.id} />)}</ul>
-            </>
-          )}
+          {history.length > 0 && <History history={history} openId={selected?.id} filter={filter} onFilter={onFilter} search={search} />}
         </aside>
         <section id="approvals-detail" className="min-w-0 rounded-lg border bg-card px-4 pt-4 md:px-6 md:pt-5 [&>article]:pb-5">
           {selected ? (

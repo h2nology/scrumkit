@@ -84,6 +84,66 @@ edges:
   - { from: [nat-a, nat-c], to: igw }
   - { from: igw, to: mail, label: SMTP over TLS }
 `;
+// A second one, with what is hard to lay out: AZs that differ in their edges, and services without any edge.
+const AWS_ALTERNATIVE = `provider: aws
+title: Alternative with a relational database
+direction: right
+nodes:
+  - { id: users, type: users, label: Shoppers }
+  - type: cloud
+    children:
+      - { id: cdn, type: cloudfront, label: CloudFront, note: WAF rate limit }
+      - { id: auth, type: cognito, label: Cognito, note: groups for staff }
+      - type: region
+        label: Tokyo (ap-northeast-1)
+        children:
+          - { id: site, type: s3-bucket, label: Static site }
+          - { id: hook, type: lambda, label: Sign-in hook, note: before token }
+          - { id: sync, type: lambda, label: Key refresh, note: hourly }
+          - { id: keys, type: s3-bucket, label: Public keys }
+          - type: vpc
+            label: VPC 10.0.0.0/16
+            children:
+              - { id: s3ep, type: vpc-endpoint, label: S3 endpoint }
+              - type: az
+                label: ap-northeast-1a
+                children:
+                  - type: private-subnet
+                    label: Private 10.0.0.0/24
+                    children:
+                      - { id: api-a, type: lambda, label: API, note: Web Functions (via connector) }
+                  - type: private-subnet
+                    label: Isolated 10.0.10.0/24
+                    children:
+                      - { id: proxy-a, type: rds-proxy, label: RDS Proxy }
+                      - { id: db-a, type: rds-instance, label: PostgreSQL, note: primary }
+              - type: az
+                label: ap-northeast-1c
+                children:
+                  - type: private-subnet
+                    label: Private 10.0.1.0/24
+                    children:
+                      - { id: api-c, type: lambda, label: API, note: Web Functions (via connector) }
+                  - type: private-subnet
+                    label: Isolated 10.0.11.0/24
+                    children:
+                      - { id: proxy-c, type: rds-proxy, label: RDS Proxy }
+                      - { id: db-c, type: rds-instance, label: PostgreSQL, note: standby }
+          - { id: logs, type: cloudwatch, label: Logs and alarms }
+          - { id: secret, type: secrets-manager, label: DB password }
+edges:
+  - { from: users, to: cdn, label: HTTPS }
+  - { from: users, to: auth, label: Sign in }
+  - { from: cdn, to: site, label: Pages }
+  - { from: cdn, to: [api-a, api-c], label: /api }
+  - { from: api-a, to: proxy-a, label: "5432" }
+  - { from: api-c, to: proxy-c, label: "5432" }
+  - { from: [proxy-a, proxy-c], to: db-a }
+  - { from: api-a, to: s3ep }
+  - { from: s3ep, to: keys }
+  - { from: sync, to: keys, style: dashed }
+  - { from: auth, to: hook }
+`;
 const ARCHITECTURE_MD = [
   '# Architecture',
   '',
@@ -106,6 +166,12 @@ const ARCHITECTURE_MD = [
   '',
   '- The frontend is a static site in S3, served through CloudFront behind AWS WAF.',
   '- The API functions run in private subnets of two Availability Zones; DynamoDB and Secrets Manager are reached through VPC endpoints, and only mail goes out through the NAT gateways.',
+  '',
+  '### Alternative considered',
+  '',
+  '```cloud',
+  AWS_ALTERNATIVE.trimEnd(),
+  '```',
   '',
 ].join('\n');
 

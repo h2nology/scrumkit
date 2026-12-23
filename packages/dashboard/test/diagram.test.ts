@@ -90,3 +90,109 @@ describe('cloud layout', () => {
     expect(l.nodes.every((n) => n.box.w === M.nodeWidth)).toBe(true);
   });
 });
+
+describe('cloud layout of parallel zones', () => {
+  const zone = (z: string, n: number, extra = '') => `          - type: az
+            label: zone ${z}
+            children:
+              - type: private-subnet
+                label: Private 10.0.${n}.0/24
+                children:
+                  - { id: api-${z}, type: lambda, label: API, note: ${z === 'a' ? 'a note that needs two lines here' : 'short'} }
+              - type: private-subnet
+                label: Isolated 10.0.1${n}.0/24
+                children:
+                  - { id: proxy-${z}, type: rds-proxy, label: Proxy }
+                  - { id: db-${z}, type: rds-instance, label: Database }
+${extra}`;
+  const source = (direction: string) => `provider: aws
+direction: ${direction}
+nodes:
+  - { id: users, type: users }
+  - { id: cdn, type: cloudfront }
+  - type: region
+    id: region
+    children:
+      - { id: site, type: s3-bucket }
+      - { id: logs, type: cloudwatch }
+      - { id: secret, type: secrets-manager }
+      - type: vpc
+        id: vpc
+        children:
+          - { id: endpoint, type: vpc-endpoint }
+${zone('a', 0)}${zone('c', 1)}
+edges:
+  - { from: users, to: cdn, label: HTTPS }
+  - { from: cdn, to: site, label: Pages }
+  - { from: cdn, to: [api-a, api-c], label: /api }
+  - { from: api-a, to: proxy-a }
+  - { from: api-c, to: proxy-c }
+  - { from: [proxy-a, proxy-c], to: db-a }
+  - { from: api-a, to: endpoint }
+`;
+  const layout = async (src: string) => {
+    const r = parseCloudDiagram(src);
+    if (!r.ok) throw new Error(r.error.code);
+    return layoutDiagram(r.diagram);
+  };
+
+  it.each(['right', 'down'])('gives zones one size and one arrangement, in the order of the source (%s)', async (direction) => {
+    const l = await layout(source(direction));
+    const [a, c] = l.groups.filter((g) => g.group.type === 'az').map((g) => g.box);
+    expect([c.w, c.h]).toEqual([a.w, a.h]);
+    const by = { x: c.x - a.x, y: c.y - a.y };
+    expect(direction === 'right' ? [by.x, by.y >= a.h] : [by.y, by.x >= a.w]).toEqual([0, true]);
+    const at = (id: string) => l.nodes.find((n) => n.node.id === id)!.box;
+    for (const id of ['api', 'proxy', 'db']) expect({ x: at(`${id}-c`).x - at(`${id}-a`).x, y: at(`${id}-c`).y - at(`${id}-a`).y }).toEqual(by);
+  });
+
+  it('puts items without edges side by side below the rest of their group', async () => {
+    const l = await layout(source('right'));
+    const at = (id: string) => l.nodes.find((n) => n.node.id === id)!.box;
+    const vpc = l.groups.find((g) => g.group.id === 'vpc')!.box;
+    expect(at('logs').y).toBe(at('secret').y);
+    expect(at('secret').x).toBeGreaterThan(at('logs').x);
+    expect(at('logs').y).toBeGreaterThanOrEqual(vpc.y + vpc.h);
+  });
+
+  it.each(['right', 'down'])('draws edges around the icons, and one label for edges that share a line (%s)', async (direction) => {
+    const l = await layout(source(direction));
+    expect(l.labels.filter((x) => x.text === '/api').map((x) => x.edges.length)).toEqual([2]);
+    for (const e of l.edges) {
+      expect(e.points.length).toBeGreaterThan(1);
+      e.points.slice(1).forEach((p, i) => {
+        const q = e.points[i];
+        expect(p.x === q.x || p.y === q.y).toBe(true);
+        for (const { node, box: b } of l.nodes) {
+          if (node.id === e.from || node.id === e.to) continue;
+          const hit = Math.max(p.x, q.x) > b.x && Math.min(p.x, q.x) < b.x + b.w && Math.max(p.y, q.y) > b.y && Math.min(p.y, q.y) < b.y + b.h;
+          expect(hit, `${e.from}->${e.to} through ${node.id}`).toBe(false);
+        }
+      });
+    }
+  });
+
+  it('keeps every item inside its group, and groups apart', async () => {
+    for (const direction of ['right', 'down']) {
+      const l = await layout(source(direction));
+      const box = new Map([...l.groups.map((g) => [g.group.id, g.box] as const), ...l.nodes.map((n) => [n.node.id, n.box] as const)]);
+      for (const { group, box: g } of l.groups) {
+        const inner = group.children.map((c) => box.get(c.id)!);
+        inner.forEach((b, i) => {
+          expect(b.x >= g.x && b.y >= g.y && b.x + b.w <= g.x + g.w && b.y + b.h <= g.y + g.h).toBe(true);
+          for (const o of inner.slice(i + 1)) expect(b.x >= o.x + o.w || o.x >= b.x + b.w || b.y >= o.y + o.h || o.y >= b.y + b.h).toBe(true);
+        });
+      }
+    }
+  });
+
+  it('draws unusual diagrams: no edges, empty groups, edges to groups and to itself', async () => {
+    const group = 'provider: aws\nnodes:\n  - { id: u, type: user }\n  - type: vpc\n    id: v\n    children:\n      - { type: az, id: z1, children: [{ id: a, type: lambda }] }\n      - { type: az, id: z2, children: [] }\n';
+    for (const edges of ['', 'edges: [{ from: u, to: v, label: x }]', 'edges: [{ from: u, to: z2 }, { from: z1, to: z2 }]', 'edges: [{ from: a, to: v }, { from: a, to: a, label: self }]']) {
+      const l = await layout(group + edges);
+      expect(l.nodes).toHaveLength(2);
+      expect(l.groups).toHaveLength(3);
+      expect(Number.isFinite(l.width * l.height)).toBe(true);
+    }
+  });
+});

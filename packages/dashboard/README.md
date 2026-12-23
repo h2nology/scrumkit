@@ -55,6 +55,8 @@ Rules for new code:
 
 The dashboard draws four kinds of diagram: Mermaid blocks, `cloud` blocks, ER diagrams and CI/CD pipelines. All of them are shown read-only on `DiagramCanvas` (`src/web/components/diagram/`), which looks and works like draw.io: a grid, dragging to move, zooming with the buttons, the keyboard (`+`, `-`, `0`, arrow keys) or Ctrl/⌘ + wheel, and an enlarged view where the plain wheel zooms. Shapes use the `--diagram-*` colours of `index.css`, edges are orthogonal and jump over the edges they cross (`edges.tsx`). Positions are always computed (ELK, or Mermaid itself); nothing stores coordinates.
 
+`cloud` diagrams use ELK only for the columns (`src/web/components/cloud/`): `place.ts` arranges parallel zones as one and puts items without edges in a strip, `tidy.ts` aligns the items within their columns, and `route.ts` draws the edges. `layout.ts` does this for several ELK settings and keeps the simplest result.
+
 ## Development
 
 ```bash

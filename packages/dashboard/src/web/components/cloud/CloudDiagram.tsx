@@ -141,14 +141,13 @@ function Drawing({ id, diagram, layout, loaded }: { id: string; diagram: Diagram
         );
       })}
 
-      {layout.edges.map((e) => {
-        if (!e.label) return null;
-        const b = e.label.box;
-        const on = !!linked && (e.from === hover || e.to === hover);
+      {layout.labels.map((l) => {
+        const b = l.box;
+        const on = !!linked && layout.edges.some((e) => l.edges.includes(e.id) && (e.from === hover || e.to === hover));
         return (
-          <g key={`${e.id}-l`} className={cn('pointer-events-none transition-opacity', linked && !on && 'opacity-20')}>
+          <g key={`${l.edges[0]}-l`} className={cn('pointer-events-none transition-opacity', linked && !on && 'opacity-20')}>
             <rect x={b.x} y={b.y} width={b.w} height={b.h} className="fill-diagram-canvas" />
-            <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 4} textAnchor="middle" fontSize={M.edgeLabelSize} className={on ? 'fill-primary' : 'fill-foreground'}>{e.label.text}</text>
+            <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 4} textAnchor="middle" fontSize={M.edgeLabelSize} className={on ? 'fill-primary' : 'fill-foreground'}>{l.text}</text>
           </g>
         );
       })}

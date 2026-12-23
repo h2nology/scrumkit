@@ -1,6 +1,7 @@
 ---
 name: iac
 description: Write IaC and carry out cloud resource changes through the "cloud safety gate" (plan first, user approval, then apply). Use when setting up the cloud environment in Sprint 0, when implementing a Story involves an architecture change, and whenever any cloud resource needs to be created, changed, or deleted.
+user-invocable: false
 ---
 
 # IaC and the cloud safety gate

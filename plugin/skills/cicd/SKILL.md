@@ -2,6 +2,7 @@
 name: cicd
 description: Design and set up CI/CD and secret management. Use in Sprint 0 for the design (building the technical foundation) and the setup (dev environment setup), and later whenever the pipeline needs to change.
 argument-hint: "[design|setup]"
+user-invocable: false
 ---
 
 # CI/CD and secret management

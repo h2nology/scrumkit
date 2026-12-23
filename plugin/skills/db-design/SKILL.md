@@ -1,6 +1,7 @@
 ---
 name: db-design
 description: Database design. Covers mainstream RDBs (PostgreSQL, MySQL, SQL Server, Oracle, etc.) and mainstream NoSQL such as DynamoDB, MongoDB, and Redis. Use when implementing a Story requires adding or changing tables, collections, indexes, or cache keys.
+user-invocable: false
 ---
 
 # DB design

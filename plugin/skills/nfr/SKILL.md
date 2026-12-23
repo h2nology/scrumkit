@@ -1,6 +1,7 @@
 ---
 name: nfr
 description: Determine the non-functional requirements (NFR) - availability, performance and scalability, operations, security, regulations and standards. The second step of Sprint 0.
+user-invocable: false
 ---
 
 # Determine the non-functional requirements

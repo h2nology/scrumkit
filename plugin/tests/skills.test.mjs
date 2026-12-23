@@ -36,3 +36,30 @@ test('the READMEs tell users to call skills, not the scrum CLI', () => {
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /(^|`)scrum [a-z]/m, path.relative(repo, file));
   }
 });
+
+// Skills in the / menu: commands, and the parts of the process a user starts on their own.
+const FOR_USERS = ['acceptance', 'commit', 'config', 'constitution', 'dashboard', 'implement', 'init', 'next', 'product-goal', 'refinement', 'retrospective', 'sprint-planning', 'sprint0', 'status'];
+// Steps that other skills, or Claude itself, call; hidden from the / menu.
+const INTERNAL = ['api-design', 'architecture', 'cicd', 'code-review', 'db-design', 'e2e', 'git', 'iac', 'mockup', 'nfr', 'sprint-report', 'tdd', 'tech-selection', 'ui-design', 'ui-review'];
+const frontmatter = (skill) => fs.readFileSync(path.join(plugin, 'skills', skill, 'SKILL.md'), 'utf8').split(/^---$/m)[1];
+
+test('every skill is either for users or internal', () => {
+  assert.deepEqual(fs.readdirSync(path.join(plugin, 'skills')).sort(), [...FOR_USERS, ...INTERNAL].sort());
+});
+
+test('only internal skills are hidden from the / menu, and Claude can still call them', () => {
+  for (const skill of FOR_USERS) assert.doesNotMatch(frontmatter(skill), /^user-invocable:\s*false/m, skill);
+  for (const skill of INTERNAL) {
+    assert.match(frontmatter(skill), /^user-invocable: false$/m, skill);
+    assert.doesNotMatch(frontmatter(skill), /^disable-model-invocation:\s*true/m, skill);
+  }
+});
+
+test('nothing tells users to type the command of an internal skill', () => {
+  const scripts = ['scripts', 'hooks'].flatMap((dir) => fs.readdirSync(path.join(plugin, dir), { recursive: true }).filter((f) => /\.(mjs|json)$/.test(f)).map((f) => path.join(plugin, dir, f)));
+  for (const file of [...documents, ...scripts]) {
+    for (const [, skill] of fs.readFileSync(file, 'utf8').matchAll(new RegExp(`/${name}:([a-z][a-z0-9-]*)`, 'g'))) {
+      assert.ok(!INTERNAL.includes(skill), `${path.relative(repo, file)}: /${name}:${skill} is hidden from users`);
+    }
+  }
+});

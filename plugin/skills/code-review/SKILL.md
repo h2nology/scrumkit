@@ -2,6 +2,7 @@
 name: code-review
 description: "Code review within the scrum process: review one Story's changes for correctness, security, performance, complexity, extensibility, readability, and consistency of style, to find defects, security issues, and design problems. Use after the Story's TDD development is finished."
 argument-hint: "[Story ID]"
+user-invocable: false
 ---
 
 # Code review

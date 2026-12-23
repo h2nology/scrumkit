@@ -1,6 +1,7 @@
 ---
 name: api-design
 description: Design RESTful APIs and write them as OpenAPI. Use when implementing a Story requires adding or changing an API.
+user-invocable: false
 ---
 
 # API design

@@ -1,6 +1,7 @@
 ---
 name: architecture
 description: Decide the project's architecture and draw the architecture diagrams. Use when building the technical foundation in Sprint 0, and later whenever implementing a Story requires changing the architecture.
+user-invocable: false
 ---
 
 # Architecture

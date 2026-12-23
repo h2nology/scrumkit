@@ -2,6 +2,7 @@
 name: ui-review
 description: UI review - check the implemented pages for UI defects (text overflow, broken layout, misalignment, and so on), whether they conform to the UI theme design and the approved mockup, and whether the UI component library is used as far as possible. Use after the code review for Stories that have pages.
 argument-hint: "[Story ID]"
+user-invocable: false
 ---
 
 # UI review

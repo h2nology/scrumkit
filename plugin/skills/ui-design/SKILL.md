@@ -1,6 +1,7 @@
 ---
 name: ui-design
 description: Generate the UI/UX design system and candidate UI themes (including animations) from the real components of the chosen UI component library, and let the user choose using HTML previews. Use for the UI theme design in Sprint 0; also use later when adjusting the design system.
+user-invocable: false
 ---
 
 # UI theme design

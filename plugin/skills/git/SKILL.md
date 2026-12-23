@@ -1,6 +1,7 @@
 ---
 name: git
 description: "The git operations in a scrum project: open one branch per Story from the development branch, fill in the commit message and commit automatically at each stage, merge the Story branch into the development branch before the Story is accepted, and promote a change through the environment branches (for example dev → test → main). Use when the scrum process needs to open a branch, commit, merge, or promote."
+user-invocable: false
 ---
 
 # git operations

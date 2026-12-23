@@ -1,6 +1,7 @@
 ---
 name: sprint-report
 description: Collect the numbers and generate the Sprint report - whether the Sprint Goal was achieved, completed Stories and points (Velocity), code size, number of tests, unit test density, unit test coverage, review results. Invoked by acceptance during acceptance.
+user-invocable: false
 ---
 
 # Sprint report

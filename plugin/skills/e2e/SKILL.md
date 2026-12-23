@@ -2,6 +2,7 @@
 name: e2e
 description: Implement the Gherkin as executable E2E tests and run them. Use when setting up the E2E environment in Sprint 0, when wiring scenarios into tests at the start of a Story's implementation, and when running the scenarios during acceptance.
 argument-hint: "[setup|implement|run] [Story ID]"
+user-invocable: false
 ---
 
 # E2E tests

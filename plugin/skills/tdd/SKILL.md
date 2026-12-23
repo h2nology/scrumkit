@@ -1,6 +1,7 @@
 ---
 name: tdd
 description: Develop in the TDD way (write a failing test first, then the implementation, then refactor). All business code, frontend and backend, is written this way; also use it when fixing defects and problems pointed out in reviews.
+user-invocable: false
 ---
 
 # TDD

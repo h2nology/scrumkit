@@ -1,6 +1,7 @@
 ---
 name: tech-selection
 description: Decide the technology stack (languages, frameworks, libraries, cloud services, databases, authentication platform, static analysis, formatting, test tools, and so on), writing one ADR for each decision. Use when building the technical foundation in Sprint 0; also use later when introducing a new technology or replacing one.
+user-invocable: false
 ---
 
 # Technology selection

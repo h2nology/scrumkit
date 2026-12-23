@@ -2,6 +2,7 @@
 name: mockup
 description: Add a Story's pages to the project's clickable mockup app, and enter development only after the user has approved them. Use before implementing a Story that has page UI.
 argument-hint: "[Story ID]"
+user-invocable: false
 ---
 
 # mockup

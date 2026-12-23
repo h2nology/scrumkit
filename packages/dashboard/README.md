@@ -34,8 +34,9 @@ Some patterns repeat everywhere:
 |---|---|
 | Tabs | `<prefix>-tabs`, `<prefix>-tablist`, `<prefix>-tab-<value>`, `<prefix>-panel-<value>` (for example `tech-tab-adr`, `tech-panel-adr`) |
 | A file from `scrum/` | `<id>-markdown`, `<id>-gherkin` (lines: `<id>-gherkin-line-<n>`), `<id>-openapi`, `<id>-db` (a DB schema under `scrum/tech/db/`), `<id>-cicd` (`scrum/tech/cicd.yaml`), `<id>-code`, `<id>-html` (with `-frame`, `-enlarge`, `-open`, `-dialog`), or `<id>-empty` |
-| Mermaid diagram | `<markdown id>-mermaid-<line of the source it starts on>` |
-| Cloud diagram (```` ```cloud ```` block) | `<markdown id>-cloud-<line>`, with `-title`, `-enlarge`, `-svg`, `-unknown`, `-error`, `-source`, `-dialog`; inside the drawing `<svg id>-node-<node id>` and `<svg id>-group-<group id>` |
+| Diagram canvas (every diagram below) | `<id>`, with `-toolbar`, `-title`, `-hint`, `-zoom-out`, `-zoom` (actual size), `-zoom-in`, `-fit`, `-enlarge`, `-canvas`, `-svg` (not for Mermaid), `-dialog`; the enlarged copy uses `<id>-dialog` as its prefix |
+| Mermaid diagram | `<markdown id>-mermaid-<line of the source it starts on>`, with `-source` when it cannot be drawn |
+| Cloud diagram (```` ```cloud ```` block) | `<markdown id>-cloud-<line>`, with `-unknown`, `-error`, `-source`; inside the drawing `<svg id>-node-<node id>` and `<svg id>-group-<group id>` |
 | OpenAPI document | `<id>-openapi`, rendered by Redoc; its operation, tag and schema pages are URLs under the page's path (for example `/tech/api/exams/paths/~1exams/get`) |
 | DB schema | `<id>-db`, with `-header`, `-stats`, `-error`, `-source`; ER diagram `-er` (cards `-er-card-<table or item type>`); tables `-table-list`, `-table-<name>`, `-detail-<name>` (inside: `-columns`, `-entities`, `-indexes`, `-relations`, `-access`); Redis keys `-keys`; access patterns `-access`. On the Tech page the database, view and table are kept in the URL (`/tech/db?db=<name>&view=tables&table=<table>`) |
 | CI/CD design | `<id>-cicd` (`tech-cicd` on the Tech page), with `-header`, `-stats`, `-error`, `-source`; sections `-pipelines`, `-releases`, `-branches`, `-secrets`, `-notes`; a pipeline `-pipeline-<name>` with `-diagram` (jobs `<diagram id>-job-<job>`) and `-jobs` (rows `-job-<job>`); a release `-release-<environment>` with `-approval`; secrets `-secret-<name>` |
@@ -49,6 +50,10 @@ Rules for new code:
 - Build every id that contains data with `domId(...parts)` from `src/web/lib/ids.ts`. It joins the parts with `-` and replaces every character outside `[A-Za-z0-9_-]` with `-`, so the result is always a valid id.
 - An id must be unique on the page. A component that can be rendered more than once on a page takes its id (or id prefix) from its parent; shared components such as `PageHeader`, `Empty`, `Stat`, `FileView` and `StoryLink` require it.
 - Decorative wrappers and icons do not need an id.
+
+## Diagrams
+
+The dashboard draws four kinds of diagram: Mermaid blocks, `cloud` blocks, ER diagrams and CI/CD pipelines. All of them are shown read-only on `DiagramCanvas` (`src/web/components/diagram/`), which looks and works like draw.io: a grid, dragging to move, zooming with the buttons, the keyboard (`+`, `-`, `0`, arrow keys) or Ctrl/⌘ + wheel, and an enlarged view where the plain wheel zooms. Shapes use the `--diagram-*` colours of `index.css`, edges are orthogonal and jump over the edges they cross (`edges.tsx`). Positions are always computed (ELK, or Mermaid itself); nothing stores coordinates.
 
 ## Development
 

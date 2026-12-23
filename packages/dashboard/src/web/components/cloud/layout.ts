@@ -59,8 +59,17 @@ export async function layoutDiagram(d: Diagram): Promise<Layout> {
       const lines = wrap(it.label, M.labelSize, maxText, 500);
       const noteLines = it.note ? wrap(it.note, M.noteSize, maxText) : [];
       nodeInfo.set(it.id, { lines, noteLines });
-      const h = M.icon + 6 + lines.length * M.labelLine + noteLines.length * M.noteLine;
-      return { id: it.id, width: M.nodeWidth, height: h };
+      const textHeight = 6 + lines.length * M.labelLine + noteLines.length * M.noteLine;
+      // Edges running down leave through the text, so there the text belongs to the node.
+      if (d.direction === 'down') return { id: it.id, width: M.nodeWidth, height: M.icon + textHeight };
+      // Otherwise the node is the icon alone, so that edges end at the icon, and the text is a label below it.
+      return {
+        id: it.id,
+        width: M.icon,
+        height: M.icon,
+        labels: [{ id: `${it.id}-text`, text: it.label, width: M.nodeWidth, height: textHeight }],
+        layoutOptions: { 'elk.nodeLabels.placement': 'OUTSIDE V_BOTTOM H_CENTER', 'elk.spacing.labelNode': '0' },
+      };
     }
     const titleW = M.groupIcon + 8 + textWidth(it.label, 12, 600) + (it.note ? 8 + textWidth(it.note, 11) : 0) + M.groupPad;
     return {

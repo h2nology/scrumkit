@@ -1,10 +1,9 @@
-import { Maximize2 } from 'lucide-react';
-import { useEffect, useId, useMemo, useState, type ComponentType, type SVGProps } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ComponentType, type SVGProps } from 'react';
 import { useI18n } from '@/i18n';
 import { domId } from '@/lib/ids';
 import { cn } from '@/lib/utils';
-import { Button } from '../ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
+import { DiagramCanvas } from '../diagram/DiagramCanvas';
+import { arrow, ArrowDefs, edgePaths } from '../diagram/edges';
 import { FALLBACK_NODE, GROUP_KINDS, NODE_KINDS, type GroupKind, type IconRef, type Provider } from './catalog';
 import { layoutDiagram, M, type Layout } from './layout';
 import { parseCloudDiagram, type Diagram } from './parse';
@@ -56,21 +55,7 @@ function Icon({ icon, loaded, x, y, size }: { icon: IconRef; loaded: Map<IconRef
 const colorOf = (k: GroupKind) => (k.color === 'fg' ? 'currentColor' : k.color);
 const FALLBACK_GROUP: GroupKind = { label: '', color: 'fg', dashed: true };
 
-function roundedPath(points: { x: number; y: number }[], r = 6) {
-  if (points.length < 2) return '';
-  let d = `M${points[0].x},${points[0].y}`;
-  for (let i = 1; i < points.length - 1; i++) {
-    const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
-    const r1 = Math.min(r, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.hypot(c.x - b.x, c.y - b.y) / 2);
-    const p1 = { x: b.x + Math.sign(a.x - b.x) * r1, y: b.y + Math.sign(a.y - b.y) * r1 };
-    const p2 = { x: b.x + Math.sign(c.x - b.x) * r1, y: b.y + Math.sign(c.y - b.y) * r1 };
-    d += ` L${p1.x},${p1.y} Q${b.x},${b.y} ${p2.x},${p2.y}`;
-  }
-  const last = points[points.length - 1];
-  return `${d} L${last.x},${last.y}`;
-}
-
-function Drawing({ id, diagram, layout, loaded, fit }: { id: string; diagram: Diagram; layout: Layout; loaded: Map<IconRef, Loaded | null>; fit?: boolean }) {
+function Drawing({ id, diagram, layout, loaded }: { id: string; diagram: Diagram; layout: Layout; loaded: Map<IconRef, Loaded | null> }) {
   const { t } = useI18n();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [hover, setHover] = useState<string | null>(null);
@@ -82,29 +67,19 @@ function Drawing({ id, diagram, layout, loaded, fit }: { id: string; diagram: Di
     for (const e of layout.edges) if (e.from === hover || e.to === hover) (s.add(e.from), s.add(e.to));
     return s;
   }, [hover, layout.edges]);
-  const pad = 4;
   const { width: w, height: h } = layout;
+  const paths = useMemo(() => edgePaths(layout.edges), [layout.edges]);
   const groups = [...layout.groups].sort((a, b) => a.depth - b.depth);
 
   return (
     <svg
       id={id}
-      viewBox={`${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}`}
-      width={w + 2 * pad}
-      height={h + 2 * pad}
-      style={fit ? { width: '100%', height: '100%' } : { width: w + 2 * pad, maxWidth: '100%', minWidth: Math.min(w, Math.max(640, w * 0.6)), height: 'auto' }}
-      className="text-foreground select-none"
+      viewBox={`0 0 ${w} ${h}`}
+      className="block size-full text-foreground"
       role="img"
       aria-label={t('cloud.aria', { provider: PROVIDER_NAME[diagram.provider] })}
     >
-      <defs>
-        <marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,1 L9,5 L0,9 z" className="fill-muted-foreground" />
-        </marker>
-        <marker id={`${uid}-arrow-on`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,1 L9,5 L0,9 z" className="fill-primary" />
-        </marker>
-      </defs>
+      <ArrowDefs id={uid} />
 
       {groups.map(({ group: g, box: b }) => {
         const k = groupKinds[g.type] ?? FALLBACK_GROUP;
@@ -128,13 +103,13 @@ function Drawing({ id, diagram, layout, loaded, fit }: { id: string; diagram: Di
         return (
           <path
             key={e.id}
-            d={roundedPath(e.points)}
+            d={paths.get(e.id)}
             fill="none"
-            strokeWidth={on ? 2 : 1.4}
+            strokeWidth={on ? 2 : 1}
             strokeDasharray={e.dashed ? '5 4' : undefined}
-            markerEnd={`url(#${uid}-arrow${on ? '-on' : ''})`}
-            markerStart={e.both ? `url(#${uid}-arrow${on ? '-on' : ''})` : undefined}
-            className={cn('transition-opacity', on ? 'stroke-primary' : 'stroke-muted-foreground', linked && !on && 'opacity-20')}
+            markerEnd={arrow(uid, on)}
+            markerStart={e.both ? arrow(uid, on) : undefined}
+            className={cn('transition-opacity', on ? 'stroke-primary' : 'stroke-diagram-stroke', linked && !on && 'opacity-20')}
           />
         );
       })}
@@ -172,8 +147,8 @@ function Drawing({ id, diagram, layout, loaded, fit }: { id: string; diagram: Di
         const on = !!linked && (e.from === hover || e.to === hover);
         return (
           <g key={`${e.id}-l`} className={cn('pointer-events-none transition-opacity', linked && !on && 'opacity-20')}>
-            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3} className="fill-card" fillOpacity={0.92} />
-            <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 4} textAnchor="middle" fontSize={M.edgeLabelSize} className={on ? 'fill-primary' : 'fill-muted-foreground'}>{e.label.text}</text>
+            <rect x={b.x} y={b.y} width={b.w} height={b.h} className="fill-diagram-canvas" />
+            <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 4} textAnchor="middle" fontSize={M.edgeLabelSize} className={on ? 'fill-primary' : 'fill-foreground'}>{e.label.text}</text>
           </g>
         );
       })}
@@ -189,7 +164,6 @@ type State = { status: 'loading' } | { status: 'error'; message: string } | { st
 export function CloudDiagram({ id, code }: { id: string; code: string }) {
   const { t, tx } = useI18n();
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -223,6 +197,11 @@ export function CloudDiagram({ id, code }: { id: string; code: string }) {
     };
   }, [code, tx]);
 
+  const draw = useCallback(
+    (prefix: string) => (state.status === 'ready' ? <Drawing id={`${prefix}-svg`} diagram={state.diagram} layout={state.layout} loaded={state.loaded} /> : null),
+    [state],
+  );
+
   if (state.status === 'error') {
     return (
       <div id={id} className="not-prose rounded-md border border-dashed p-3">
@@ -233,35 +212,24 @@ export function CloudDiagram({ id, code }: { id: string; code: string }) {
   }
   if (state.status === 'loading') return <div id={id} className="not-prose h-48 animate-pulse rounded-md bg-muted" role="status" aria-label={t('cloud.rendering')} />;
 
-  const { diagram, layout, loaded } = state;
-  const title = diagram.title ?? PROVIDER_NAME[diagram.provider];
+  const { diagram, layout } = state;
   return (
-    <div id={id} className="not-prose rounded-md border bg-card">
-      <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5">
-        <span id={`${id}-title`} className="truncate text-xs font-medium text-muted-foreground">{title}</span>
-        <Button id={`${id}-enlarge`} variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setOpen(true)}>
-          <Maximize2 className="size-3" /> {t('artifact.enlarge')}
-        </Button>
-      </div>
-      <div className="overflow-x-auto p-4">
-        <Drawing id={`${id}-svg`} diagram={diagram} layout={layout} loaded={loaded} />
-      </div>
-      {diagram.unknownTypes.length > 0 && (
-        <p id={`${id}-unknown`} className="border-t px-3 py-1.5 text-xs text-warning">
-          {t('cloud.unknownTypes', { types: diagram.unknownTypes.join(', ') })}
-        </p>
-      )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent id={`${id}-dialog`} closeId={`${id}-dialog-close`} className="h-[92vh] max-h-[92vh] w-[96vw] max-w-[96vw] grid-rows-[auto_1fr] sm:max-w-[96vw]">
-          <DialogHeader>
-            <DialogTitle id={`${id}-dialog-title`}>{title}</DialogTitle>
-            <DialogDescription id={`${id}-dialog-description`} className="text-xs">{t('cloud.aria', { provider: PROVIDER_NAME[diagram.provider] })}</DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 overflow-auto">
-            <Drawing id={`${id}-dialog-svg`} diagram={diagram} layout={layout} loaded={loaded} fit />
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+    <DiagramCanvas
+      id={id}
+      title={diagram.title ?? PROVIDER_NAME[diagram.provider]}
+      label={t('cloud.aria', { provider: PROVIDER_NAME[diagram.provider] })}
+      className="my-4"
+      width={layout.width}
+      height={layout.height}
+      footer={
+        diagram.unknownTypes.length > 0 && (
+          <p id={`${id}-unknown`} className="border-t px-3 py-1.5 text-xs text-warning">
+            {t('cloud.unknownTypes', { types: diagram.unknownTypes.join(', ') })}
+          </p>
+        )
+      }
+    >
+      {draw}
+    </DiagramCanvas>
   );
 }

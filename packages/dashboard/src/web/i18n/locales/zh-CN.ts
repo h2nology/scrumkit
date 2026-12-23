@@ -431,6 +431,15 @@ export const zhCN: Messages = {
     },
   },
 
+  diagram: {
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    actualSize: '实际大小',
+    fit: '适应画布',
+    hint: '拖动平移，Ctrl/⌘ + 滚轮缩放',
+    hintEnlarged: '拖动平移，滚轮缩放',
+  },
+
   mermaid: {
     failed: 'Mermaid 图渲染失败，显示原文。',
     rendering: '正在渲染图表',

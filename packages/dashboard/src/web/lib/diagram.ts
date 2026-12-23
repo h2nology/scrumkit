@@ -1,11 +1,14 @@
-// Helpers shared by the diagrams the dashboard lays out itself (cloud deployment diagrams, ER diagrams).
+// Helpers shared by the diagrams the dashboard lays out itself (cloud deployment diagrams, ER diagrams, pipelines).
 import type { ElkNode } from 'elkjs/lib/elk-api';
+
+/** The font of .diagram-canvas in index.css; text is measured with it. */
+export const DIAGRAM_FONT = "Helvetica, Arial, 'Hiragino Sans', 'PingFang SC', 'Noto Sans CJK JP', sans-serif";
 
 let ctx: CanvasRenderingContext2D | null | undefined;
 export function textWidth(text: string, size: number, weight = 400) {
   if (ctx === undefined) ctx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   if (!ctx) return [...text].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2e80 ? size : size * 0.56), 0);
-  ctx.font = `${weight} ${size}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `${weight} ${size}px ${DIAGRAM_FONT}`;
   return ctx.measureText(text).width;
 }
 

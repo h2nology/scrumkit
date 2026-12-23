@@ -1,10 +1,12 @@
 import { Activity, CircleDot, DatabaseZap, FileDiff, FlaskConical, Hammer, Hand, Lock, MonitorPlay, Package, Rocket, ScanSearch, ShieldCheck, Tag, type LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { ElkNode } from 'elkjs/lib/elk-api';
 import { useI18n } from '@/i18n';
 import { loadElk, wrap } from '@/lib/diagram';
 import { domId } from '@/lib/ids';
 import { cn } from '@/lib/utils';
+import { DiagramCanvas } from '../diagram/DiagramCanvas';
+import { arrow, ArrowDefs, edgePaths } from '../diagram/edges';
 import type { Job, JobKind, Pipeline } from './parse';
 
 export const KIND_ICON: Record<JobKind, LucideIcon> = {
@@ -23,21 +25,21 @@ export const KIND_ICON: Record<JobKind, LucideIcon> = {
   other: CircleDot,
 };
 
-/** Text and fill classes of the icon disc of each kind. */
-export const KIND_TONE: Record<JobKind, string> = {
-  install: 'text-muted-foreground fill-muted',
-  lint: 'text-info fill-info-soft',
-  test: 'text-info fill-info-soft',
-  build: 'text-info fill-info-soft',
-  e2e: 'text-info fill-info-soft',
-  security: 'text-info fill-info-soft',
-  plan: 'text-info fill-info-soft',
-  approval: 'text-warning fill-warning-soft',
-  migrate: 'text-success fill-success-soft',
-  deploy: 'text-success fill-success-soft',
-  verify: 'text-success fill-success-soft',
-  release: 'text-success fill-success-soft',
-  other: 'text-muted-foreground fill-muted',
+/** Fill and border of the box of each kind of job. */
+const KIND_BOX: Record<JobKind, string> = {
+  install: 'fill-diagram-gray stroke-diagram-gray-line',
+  lint: 'fill-diagram-blue stroke-diagram-blue-line',
+  test: 'fill-diagram-blue stroke-diagram-blue-line',
+  build: 'fill-diagram-blue stroke-diagram-blue-line',
+  e2e: 'fill-diagram-blue stroke-diagram-blue-line',
+  security: 'fill-diagram-blue stroke-diagram-blue-line',
+  plan: 'fill-diagram-blue stroke-diagram-blue-line',
+  approval: 'fill-diagram-yellow stroke-diagram-yellow-line',
+  migrate: 'fill-diagram-green stroke-diagram-green-line',
+  deploy: 'fill-diagram-green stroke-diagram-green-line',
+  verify: 'fill-diagram-green stroke-diagram-green-line',
+  release: 'fill-diagram-green stroke-diagram-green-line',
+  other: 'fill-diagram-gray stroke-diagram-gray-line',
 };
 
 const W = 200;
@@ -126,12 +128,76 @@ function chain(p: Pipeline, name: string): Set<string> {
   return out;
 }
 
+function Drawing({ id, pipeline, laid, label, selected, onSelect }: { id: string; pipeline: Pipeline; laid: Laid; label: string; selected?: string; onSelect?: (job: string) => void }) {
+  const { t, tx } = useI18n();
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [hover, setHover] = useState<string | null>(null);
+  const paths = useMemo(() => edgePaths(laid.edges), [laid]);
+  const focus = hover ?? selected ?? null;
+  const lit = useMemo(() => (focus ? chain(pipeline, focus) : null), [focus, pipeline]);
+
+  return (
+    <svg id={`${id}-svg`} viewBox={`0 0 ${laid.width} ${laid.height}`} className="block size-full text-muted-foreground" role="img" aria-label={label}>
+      <ArrowDefs id={uid} />
+      {laid.edges.map((e) => {
+        const on = !!lit && lit.has(e.from) && lit.has(e.to);
+        if (e.points.length < 2) return null;
+        return <path key={e.id} d={paths.get(e.id)} fill="none" className={cn('transition-opacity', on ? 'stroke-primary' : 'stroke-diagram-stroke', lit && !on && 'opacity-20')} strokeWidth={on ? 2 : 1} markerEnd={arrow(uid, on)} />;
+      })}
+      {laid.nodes.map((n) => {
+        const j = n.job;
+        const Icon = KIND_ICON[j.kind];
+        const name = j.name.length > 22 ? `${j.name.slice(0, 21)}…` : j.name;
+        const isSel = selected === j.name;
+        return (
+          <g
+            key={n.id}
+            id={domId(id, 'job', j.name)}
+            transform={`translate(${n.x},${n.y})`}
+            className={cn('cursor-pointer transition-opacity', lit && !lit.has(j.name) && 'opacity-30')}
+            onMouseEnter={() => setHover(j.name)}
+            onMouseLeave={() => setHover(null)}
+            onClick={() => onSelect?.(j.name)}
+            role="button"
+            aria-pressed={isSel}
+            aria-label={`${j.name} (${tx('cicd.kind', j.kind)})`}
+          >
+            <title>{[j.name, j.run, j.description].filter(Boolean).join('\n')}</title>
+            <rect
+              width={W}
+              height={n.h}
+              rx={8}
+              className={cn(KIND_BOX[j.kind], (isSel || hover === j.name) && 'stroke-primary')}
+              strokeWidth={isSel || hover === j.name ? 2 : 1}
+              strokeDasharray={j.kind === 'approval' ? '5 3' : undefined}
+            />
+            <Icon x={PAD + 2} y={PAD + 2} width={16} height={16} className="text-foreground" strokeWidth={1.8} />
+            <text x={PAD + 27} y={PAD + 14} fontSize={12.5} fontWeight={700} className="fill-foreground">{name}</text>
+            {j.required && (
+              <g className="text-muted-foreground">
+                <title>{t('cicd.requiredHint')}</title>
+                <Lock x={W - PAD - 12} y={PAD + 4} width={12} height={12} strokeWidth={2} />
+              </g>
+            )}
+            {n.sub && <text x={PAD + 27} y={PAD + 20 + 11} fontSize={11} className="fill-muted-foreground">{n.sub}</text>}
+            {n.gate.map((line, i) => (
+              <text key={i} x={PAD + 16} y={PAD + 20 + (n.sub ? LINE : 0) + 11 + i * LINE} fontSize={11} className="fill-warning">
+                {line}
+              </text>
+            ))}
+            {n.gate.length > 0 && <ShieldCheck x={PAD} y={PAD + 20 + (n.sub ? LINE : 0) + 1} width={12} height={12} className="text-warning" strokeWidth={2} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** The jobs of a pipeline from left to right in the order they run; jobs side by side run in parallel. */
 export function PipelineDiagram({ id, pipeline, selected, onSelect, subtitle }: { id: string; pipeline: Pipeline; selected?: string; onSelect?: (job: string) => void; subtitle: (job: Job) => string | undefined }) {
-  const { t, tx } = useI18n();
+  const { t } = useI18n();
   const [laid, setLaid] = useState<Laid | null>(null);
   const [failed, setFailed] = useState(false);
-  const [hover, setHover] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,85 +211,13 @@ export function PipelineDiagram({ id, pipeline, selected, onSelect, subtitle }: 
     };
   }, [pipeline, subtitle]);
 
-  const focus = hover ?? selected ?? null;
-  const lit = useMemo(() => (focus ? chain(pipeline, focus) : null), [focus, pipeline]);
+  const label = t('cicd.diagramAria', { name: pipeline.name });
+  const draw = useCallback(
+    (prefix: string) => laid && <Drawing id={prefix} pipeline={pipeline} laid={laid} label={label} selected={selected} onSelect={onSelect} />,
+    [laid, pipeline, label, selected, onSelect],
+  );
 
   if (failed) return <p id={`${id}-error`} className="text-sm text-destructive">{t('cicd.diagramFailed')}</p>;
   if (!laid) return <div id={id} className="h-32 animate-pulse rounded-md bg-muted" role="status" aria-label={t('cicd.diagramRendering')} />;
-  const { width: w, height: h } = laid;
-
-  return (
-    <div className="overflow-auto">
-      <svg id={id} viewBox={`0 0 ${w} ${h}`} width={w} height={h} style={{ maxWidth: '100%', minWidth: Math.min(w, Math.max(640, w * 0.85)), height: 'auto' }} className="text-muted-foreground" role="img" aria-label={t('cicd.diagramAria', { name: pipeline.name })}>
-        <defs>
-          <marker id={`${id}-arrow`} viewBox="0 0 10 10" refX={9} refY={5} markerWidth={7} markerHeight={7} orient="auto-start-reverse">
-            <path d="M0,1 L9,5 L0,9 z" className="fill-current" />
-          </marker>
-        </defs>
-        {laid.edges.map((e) => {
-          const on = !!lit && lit.has(e.from) && lit.has(e.to);
-          if (e.points.length < 2) return null;
-          return (
-            <path
-              key={e.id}
-              d={`M${e.points.map((q) => `${q.x},${q.y}`).join(' L')}`}
-              fill="none"
-              className={cn('stroke-current transition-opacity', on && 'text-primary', lit && !on && 'opacity-20')}
-              strokeWidth={on ? 1.8 : 1.3}
-              markerEnd={`url(#${id}-arrow)`}
-            />
-          );
-        })}
-        {laid.nodes.map((n) => {
-          const j = n.job;
-          const Icon = KIND_ICON[j.kind];
-          const approval = j.kind === 'approval';
-          const name = j.name.length > 22 ? `${j.name.slice(0, 21)}…` : j.name;
-          const isSel = selected === j.name;
-          return (
-            <g
-              key={n.id}
-              id={domId(id, 'job', j.name)}
-              transform={`translate(${n.x},${n.y})`}
-              className={cn('cursor-pointer transition-opacity', lit && !lit.has(j.name) && 'opacity-30')}
-              onMouseEnter={() => setHover(j.name)}
-              onMouseLeave={() => setHover(null)}
-              onClick={() => onSelect?.(j.name)}
-              role="button"
-              aria-pressed={isSel}
-              aria-label={`${j.name} (${tx('cicd.kind', j.kind)})`}
-            >
-              <title>{[j.name, j.run, j.description].filter(Boolean).join('\n')}</title>
-              <rect
-                width={W}
-                height={n.h}
-                rx={8}
-                className={cn(approval ? 'fill-warning-soft stroke-warning' : 'fill-card stroke-border', (isSel || hover === j.name) && 'stroke-primary')}
-                strokeWidth={isSel || hover === j.name ? 2 : 1}
-                strokeDasharray={approval ? '5 3' : undefined}
-              />
-              <g className={KIND_TONE[j.kind]}>
-                <circle cx={PAD + 10} cy={PAD + 10} r={10} className="stroke-none" />
-                <Icon x={PAD + 3} y={PAD + 3} width={14} height={14} className="fill-none" strokeWidth={2} />
-              </g>
-              <text x={PAD + 27} y={PAD + 14} fontSize={12.5} fontWeight={600} className="fill-foreground">{name}</text>
-              {j.required && (
-                <g className="text-muted-foreground">
-                  <title>{t('cicd.requiredHint')}</title>
-                  <Lock x={W - PAD - 12} y={PAD + 4} width={12} height={12} strokeWidth={2} />
-                </g>
-              )}
-              {n.sub && <text x={PAD + 27} y={PAD + 20 + 11} fontSize={11} className="fill-muted-foreground">{n.sub}</text>}
-              {n.gate.map((line, i) => (
-                <text key={i} x={PAD + 16} y={PAD + 20 + (n.sub ? LINE : 0) + 11 + i * LINE} fontSize={11} className="fill-warning">
-                  {line}
-                </text>
-              ))}
-              {n.gate.length > 0 && <ShieldCheck x={PAD} y={PAD + 20 + (n.sub ? LINE : 0) + 1} width={12} height={12} className="text-warning" strokeWidth={2} />}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
+  return <DiagramCanvas id={id} label={label} width={laid.width} height={laid.height}>{draw}</DiagramCanvas>;
 }

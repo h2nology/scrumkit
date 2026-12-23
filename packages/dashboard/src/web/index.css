@@ -49,6 +49,19 @@
   --series-8: #ec4647;
   --series-muted: #c3cad5;
   --chart-grid: #e6eaf0;
+  /* Diagrams: the default shape colours of draw.io */
+  --diagram-canvas: #ffffff;
+  --diagram-grid: #f3f3f3;
+  --diagram-grid-major: #e3e3e3;
+  --diagram-stroke: #333333;
+  --diagram-blue: #dae8fc;
+  --diagram-blue-line: #6c8ebf;
+  --diagram-green: #d5e8d4;
+  --diagram-green-line: #82b366;
+  --diagram-yellow: #fff2cc;
+  --diagram-yellow-line: #d6b656;
+  --diagram-gray: #f5f5f5;
+  --diagram-gray-line: #8a8a8a;
 }
 
 .dark {
@@ -89,9 +102,31 @@
   --series-8: #eb6263;
   --series-muted: #45526a;
   --chart-grid: #222c3e;
+  --diagram-canvas: #121823;
+  --diagram-grid: #18202d;
+  --diagram-grid-major: #222c3c;
+  --diagram-stroke: #c3cbd8;
+  --diagram-blue: #1d2f49;
+  --diagram-blue-line: #6f96cf;
+  --diagram-green: #1f3522;
+  --diagram-green-line: #77a85c;
+  --diagram-yellow: #372d10;
+  --diagram-yellow-line: #b89a45;
+  --diagram-gray: #222936;
+  --diagram-gray-line: #8b95a5;
 }
 
 @theme inline {
+  --color-diagram-canvas: var(--diagram-canvas);
+  --color-diagram-stroke: var(--diagram-stroke);
+  --color-diagram-blue: var(--diagram-blue);
+  --color-diagram-blue-line: var(--diagram-blue-line);
+  --color-diagram-green: var(--diagram-green);
+  --color-diagram-green-line: var(--diagram-green-line);
+  --color-diagram-yellow: var(--diagram-yellow);
+  --color-diagram-yellow-line: var(--diagram-yellow-line);
+  --color-diagram-gray: var(--diagram-gray);
+  --color-diagram-gray-line: var(--diagram-gray-line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -211,4 +246,15 @@
 .md :where(li:has(> input[type='checkbox'])) {
   list-style: none;
   margin-left: -1.25em;
+}
+
+/* The canvas behind every diagram: a fine grid with a stronger line at every fifth step. */
+.diagram-canvas {
+  font-family: Helvetica, Arial, 'Hiragino Sans', 'PingFang SC', 'Noto Sans CJK JP', sans-serif;
+  background-color: var(--diagram-canvas);
+  background-image:
+    linear-gradient(to right, var(--diagram-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--diagram-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--diagram-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--diagram-grid) 1px, transparent 1px);
 }

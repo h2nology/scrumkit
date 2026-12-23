@@ -433,6 +433,15 @@ export const ja: Messages = {
     },
   },
 
+  diagram: {
+    zoomIn: '拡大',
+    zoomOut: '縮小',
+    actualSize: '実際のサイズ',
+    fit: '全体を表示',
+    hint: 'ドラッグで移動、Ctrl/⌘ + ホイールで拡大・縮小',
+    hintEnlarged: 'ドラッグで移動、ホイールで拡大・縮小',
+  },
+
   mermaid: {
     failed: 'Mermaid 図を描画できませんでした。ソースを表示します。',
     rendering: '図を描画しています',

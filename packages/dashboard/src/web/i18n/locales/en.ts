@@ -436,6 +436,15 @@ export const en = {
     },
   },
 
+  diagram: {
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    actualSize: 'Actual size',
+    fit: 'Fit to canvas',
+    hint: 'Drag to move, Ctrl/⌘ + wheel to zoom',
+    hintEnlarged: 'Drag to move, wheel to zoom',
+  },
+
   mermaid: {
     failed: 'The Mermaid diagram could not be rendered. Showing the source instead.',
     rendering: 'Rendering the diagram',

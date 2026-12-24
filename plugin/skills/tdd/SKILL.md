@@ -44,6 +44,7 @@ Let the Gherkin scenarios drive. The scenarios state the behavior seen from the 
 
 - **Test behavior, not implementation.** Verify results through the public interface; do not verify private methods or the internal order of calls. That way the tests do not break when you refactor.
 - **The name states the behavior and the condition**: `auto_submits_when_time_is_up_and_there_are_unsubmitted_answers`. When a test fails, the name alone should tell you what is broken.
+- **In the right place**: put test files where "Code structure" in `scrum/tech/architecture/architecture.md` says. When it does not say, keep them out of the business code directories (example: `tests/` mirroring `src/`), unless the language or the framework requires them next to the code.
 - **Clear structure**: Arrange → Act → Assert. One test verifies one behavior.
 - **Fast, independent, repeatable**: no dependence on the execution order, no dependence on state left behind by other tests, no dependence on real time or random numbers (inject the clock and the random number source as dependencies), no network access.
 - **Assertions must be specific**: verify concrete values; do not merely verify "not null" or "no exception was thrown".

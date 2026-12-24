@@ -26,11 +26,21 @@ For a provider without a reference, apply the principles below and tell the user
 2. **Components**: what parts the system is made of (frontend, API, batch processing, database, cache, message queue, authentication, file storage...), what each is responsible for, and how they communicate with each other.
 3. **Deployment** (when using cloud services): which service each part runs on, in which region, how the network is divided (the VPC, its subnets and their tiers, and the security groups between the parts, following the provider's reference), and how redundancy is achieved. It must be able to meet the availability, RTO/RPO, and performance targets in the NFR.
 4. **Environments**: which environments exist (at least a dev environment and a production environment; add a test or staging environment as needed) and how they differ.
-5. **Code structure**: layering and module boundaries, and the direction of dependencies (e.g. layered architecture, clean architecture). Where business rules live. The directory structure of the frontend and of the backend.
+5. **Code structure**: layering and module boundaries, and the direction of dependencies (e.g. layered architecture, clean architecture). Where business rules live. The directory structure of the frontend and of the backend, and where the tests live. Follow "Code structure" below.
 6. **Cross-cutting concerns**: how authentication and authorization are done, how errors are handled, logging and tracing, how settings and secrets are read, internationalization.
 7. **Data flow**: in the two or three most important scenarios, how data flows through the parts.
 
 Write one ADR for each architecturally significant decision (e.g. whether to split services, synchronous or asynchronous, which layering to use); for the format and the approval procedure, see `scrumkit:tech-selection`.
+
+## Code structure
+
+Base the directory structure on what the chosen languages and frameworks recommend, not on memory alone:
+
+- **Check the official documentation first**: before proposing a structure, look up the project structure and best practice pages of each chosen language and framework, for the version the ADRs settled on.
+- **Follow the official convention where there is one** (examples: Next.js, NestJS, Django). When you deviate from it, write the reason in the ADR.
+- **Where there is none, say so**, then name the general architecture you apply instead (e.g. layered architecture, clean architecture) and why it fits this project.
+- **Keep business code and test code apart where possible**: put tests in their own directory tree (example: `src/` and `tests/`, with `tests/` mirroring the layout of `src/`), in each application or package. Put them next to the code only when the language or the framework requires it or its tooling depends on it (example: Go's `_test.go` files that test unexported code), and write the reason in the ADR.
+- **Cite the sources**: put the links to the pages you used in the ADR on the code structure and in `architecture.md`. Mark what you could not check as "unconfirmed".
 
 ## Principles
 
@@ -47,7 +57,7 @@ Write to `scrum/tech/architecture/architecture.md`. Draw the deployment diagram 
 2. **Component diagram**: the components and the communication between them
 3. **Deployment diagram** (when using cloud services): a ```` ```cloud ```` block showing the services, the region, the network (VPC, availability zones, public and private subnets) and how private resources reach other services (VPC endpoints, NAT); read [cloud-diagram.md](cloud-diagram.md) before writing it
 4. **Sequence diagrams of the main scenarios**: one to three
-5. **Code structure**: the directory tree and the dependency rules
+5. **Code structure**: the directory tree including where the tests live, the dependency rules, and the links to the official documentation it is based on
 6. **Mapping to the non-functional requirements**: a table showing how each NFR that affects the architecture is met
 
 ````markdown

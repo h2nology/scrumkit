@@ -1,0 +1,40 @@
+# Changelog
+
+Each version lists what changed and, under "Check your existing documents", which documents in a project's `scrum/` directory were written under older rules and are worth checking after the upgrade. Accepted ADRs are not edited: write a new ADR instead (see "Changing the architecture later" in the `architecture` skill).
+
+Versions before 0.1.7 are not listed here; see the git history.
+
+## Unreleased
+
+### Changed
+
+- Sprint 0 reads where the code and the tests belong before it creates the project skeleton, and has a missing test location added to `architecture.md` first.
+- The architecture skill says how to add something an accepted ADR left out: a new ADR that refers to the old one, whose status stays the same.
+- Added this changelog.
+
+### Check your existing documents
+
+Nothing new to check.
+
+## 0.1.7 - 2026-12-24
+
+### Changed
+
+- The code structure is based on the official documentation of the chosen languages and frameworks, with links to the sources.
+- Tests live in their own directory tree, apart from the business code, unless the language, the framework or its tooling requires otherwise.
+- CI/CD releases only the application. Infrastructure is created and changed by running the IaC outside the pipelines: by Claude through the cloud safety gate for non-production environments, and by the user for production.
+- A promotion first confirms that the infrastructure changes are applied to the target environment.
+- Pending database migrations are applied by the job that releases or checks the new version, not by a separate job.
+- On AWS, one CodeBuild action runs all the CI checks, and CloudFormation release stacks are used where CodeDeploy is not supported.
+- The pipeline diagram shows the EventBridge rule that starts a pipeline.
+
+### Check your existing documents
+
+| Document | What to check |
+| --- | --- |
+| `scrum/tech/architecture/architecture.md` | "Code structure" says where the tests live and links to the official documentation it is based on |
+| The ADR on the code structure in `scrum/tech/adr/` | It covers the test location, the sources, and the reason for any deviation from the official convention. If not, add a new ADR |
+| `scrum/tech/cicd.yaml` | No job plans or applies infrastructure (unless you asked for it and an ADR records it); no `migrate` job without a reason for being separate; no `use: plan` access that nothing uses; on AWS, the checks are one job and an EventBridge trigger is the first job |
+| `scrum/tech/cicd.md` | It says how running the IaC again avoids putting back an older application version or moving traffic, and gives the reason for each separate `migrate` job |
+
+If the pipelines or the code no longer match a document after you change it, plan that work as well: the documents must describe what really runs.

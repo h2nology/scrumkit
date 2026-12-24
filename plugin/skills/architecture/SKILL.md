@@ -115,3 +115,11 @@ When implementing a Story requires changing the architecture (adding a component
 3. Hand cloud resource changes over to `scrumkit:iac`.
 
 The architecture diagrams must stay consistent with reality; this is an item of the Definition of Done.
+
+### Filling a gap in an accepted ADR
+
+Sometimes an accepted ADR is still right but leaves something out, for example where the tests live or the links to the official documentation, because a newer version of the plugin asks for it. Do not edit the accepted ADR:
+
+1. Write a new ADR that decides only what is missing, and name the ADR it adds to in its context section.
+2. Leave the old ADR and its status as they are. Use "Superseded by ADR-xxxx" only when the new ADR changes what the old one decided.
+3. Update `architecture.md` to match, and request approval for both.

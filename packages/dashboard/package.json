@@ -1,6 +1,6 @@
 {
   "name": "@scrumkit/dashboard",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Dashboard for the Scrumkit plugin: shows the progress and artifacts in a project's scrum/ directory live, and lets the user answer approval requests",
   "type": "module",
   "license": "MIT",

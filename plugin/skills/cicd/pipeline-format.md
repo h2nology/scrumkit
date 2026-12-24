@@ -83,7 +83,7 @@ pipelines:
 |---|---|
 | `name` | Required, unique in the pipeline. Use the job's name in the definition file. |
 | `service` | The service that runs the job, when it is not the pipeline's: CodeBuild or CodeDeploy inside CodePipeline. |
-| `kind` | `install`, `lint` (static analysis, format and type checks), `test`, `build`, `e2e`, `security`, `plan` (an IaC change plan; not used by default), `approval` (a manual approval step), `migrate` (database migration), `deploy`, `verify` (smoke tests, health checks), `release` (tags, release notes), `other`. Decides the icon. |
+| `kind` | `install`, `lint` (static analysis, format and type checks), `test`, `build`, `e2e`, `security`, `plan` (an IaC change plan; not used by default), `approval` (a manual approval step), `migrate` (a database migration that needs a job of its own; usually it does not, see "CD" in [SKILL.md](SKILL.md)), `deploy`, `verify` (smoke tests, health checks), `release` (tags, release notes), `other`. Decides the icon. |
 | `run` | The command, as it is in the definition file. |
 | `needs` | The jobs this one waits for. A job that waits for itself through others is an error. |
 | `gate` | When the job fails on purpose: a coverage threshold, a vulnerability level, an error budget. |
@@ -99,24 +99,21 @@ pipelines:
     file: .github/workflows/release.yml
     on: push to dev
     jobs:
-      - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
-      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: pnpm release:api --env dev }
+      - { name: deploy-dev, kind: deploy, environment: dev, run: pnpm db:migrate --env dev && pnpm release:api --env dev, description: Applies the pending migrations first; nothing to do when there are none }
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
       - { name: e2e-dev, kind: e2e, environment: dev, needs: [smoke-dev], run: pnpm e2e --env dev, description: Every Gherkin scenario against the dev environment; each Story's acceptance and the Sprint's final acceptance read it }
   - name: Release test
     file: .github/workflows/release.yml
     on: push to test (promotion from dev)
     jobs:
-      - { name: migrate-test, kind: migrate, environment: test, run: pnpm db:migrate }
-      - { name: deploy-test, kind: deploy, environment: test, needs: [migrate-test], run: pnpm release:api --env test }
+      - { name: deploy-test, kind: deploy, environment: test, run: pnpm db:migrate --env test && pnpm release:api --env test }
       - { name: smoke-test, kind: verify, environment: test, needs: [deploy-test], run: pnpm smoke --env test }
   - name: Release prod
     file: .github/workflows/release.yml
     on: push to main (promotion from test)
     jobs:
       - { name: approve-prod, kind: approval, environment: prod, description: GitHub environment protection; the Product Owner approves }
-      - { name: migrate-prod, kind: migrate, environment: prod, needs: [approve-prod], run: pnpm db:migrate }
-      - { name: deploy-prod, kind: deploy, environment: prod, needs: [migrate-prod], run: pnpm release:api --env prod }
+      - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: pnpm db:migrate --env prod && pnpm release:api --env prod }
       - { name: smoke-prod, kind: verify, environment: prod, needs: [deploy-prod], run: pnpm smoke --env prod }
 ```
 
@@ -133,7 +130,7 @@ releases:
   - environment: dev
     trigger: Every push to dev (a Sprint merged into it)
     method: rolling
-    migrations: Run before the new version starts; only additive changes (expand), removals in a later release (contract)
+    migrations: Only when there are pending ones, before the new version starts; only additive changes (expand), removals in a later release (contract)
     verify: Smoke tests against /health and one sample exam
     rollback: Redeploy the previous image tag; migrations are additive, so the old version still runs
   - environment: test
@@ -154,7 +151,7 @@ releases:
 | `trigger` | Required. What starts the release. |
 | `approval` | Who approves the release and where. Leave it out only when the release is automatic. Production must have one. |
 | `method` | `rolling`, `blue-green`, `canary`, `recreate` (stops the old version first: downtime), `other`. |
-| `migrations`, `verify`, `rollback` | When migrations run and how they stay reversible; how the release is checked; how it is undone. |
+| `migrations`, `verify`, `rollback` | When migrations run and how they stay reversible (leave `migrations` out when the project has none); how the release is checked; how it is undone. |
 
 ## Branches
 

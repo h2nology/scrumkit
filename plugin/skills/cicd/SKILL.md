@@ -17,7 +17,7 @@ Each CI/CD service has its own reference. Once the service is chosen, read its r
 
 | Service | Reference |
 | --- | --- |
-| AWS CodePipeline, CodeBuild, CodeDeploy | [references/aws-codepipeline.md](references/aws-codepipeline.md): CodePipeline runs everything (no CodeBuild started from EventBridge); release with the CodeDeploy action; source on GitHub (CodeConnections, status reporting) or CodeCommit |
+| AWS CodePipeline, CodeBuild, CodeDeploy | [references/aws-codepipeline.md](references/aws-codepipeline.md): CodePipeline runs everything (no CodeBuild started from EventBridge); release with the CodeDeploy action, or CloudFormation on a release stack; source on GitHub (CodeConnections, status reporting) or CodeCommit |
 | Azure Pipelines | [references/azure-pipelines.md](references/azure-pipelines.md): YAML only; deployment jobs to environments; slot swaps and revisions instead of overwrite scripts |
 | Google Cloud Build, Cloud Deploy | [references/google-cloud-build.md](references/google-cloud-build.md): Cloud Build builds, Cloud Deploy releases; a service account per trigger; verification as smoke tests |
 | GitHub Actions | [references/github-actions.md](references/github-actions.md): OIDC; environments with required reviewers; pinned actions |
@@ -55,10 +55,10 @@ After every release to an environment, the release pipeline runs the smoke tests
 
 ### Infrastructure is not part of CI/CD
 
-**No pipeline creates, changes or deletes infrastructure.** It is created and changed by running the IaC outside the pipeline, as the `iac` skill describes: the agent runs it for the non-production environments through the cloud safety gate, and the user runs it for production. So a pipeline has no change-set, plan, `cdk deploy`, `terraform apply` or equivalent job, and no approval job for infrastructure.
+**No pipeline creates, changes or deletes infrastructure.** It is created and changed by running the IaC outside the pipeline, as the `iac` skill describes: the agent runs it for the non-production environments through the cloud safety gate, and the user runs it for production. So a pipeline has no `cdk deploy`, `terraform apply` or equivalent job for infrastructure, and no plan or approval job for it. Releasing the application through a template that holds only the application's version and traffic is not infrastructure (on AWS, the release stacks in the CodePipeline reference).
 
 - **What a release does**: only the application. It publishes a new version of the code to resources that already exist (a new image or function version, a traffic switch, static files), runs the database migrations, and runs the smoke tests.
-- **The boundary**: the IaC owns the resources and their configuration; the release owns the running version and the traffic split. Write the IaC so that running it again does not put back an older application version or move traffic, and say in `cicd.md` how (for example a fixed placeholder as the initial code, or the version passed in as a parameter). Check it during the setup.
+- **The boundary**: the IaC owns the resources and their configuration; the release owns the running version and the traffic split. Write the IaC so that running it again does not put back an older application version or move traffic, and say in `cicd.md` how (for example the version and the traffic in a stack of their own that only the release updates, or a fixed placeholder as the initial code). Check it during the setup.
 - **The order**: infrastructure an application version needs is applied to an environment **before** that version is released there: for the development environment, before the Story branch is merged; for the next ones, before the promotion (see "Promotion" in the git skill). Because the old version is still running at that time, the change must work with both versions; remove what is no longer used after the release.
 - **The pipelines themselves**, and the roles they use, are infrastructure too, and are changed in the same way.
 

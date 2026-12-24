@@ -44,21 +44,25 @@ Ask the user where the code is hosted before designing; it changes the source ac
 - Pull-request checks: an EventBridge rule on CodeCommit pull request events targets a small Lambda function that starts the checks pipeline on the pull request's source commit (`StartPipelineExecution` with a `sourceRevisions` override, a V2 feature). A second function, on the pipeline's execution state changes, posts the result back to the pull request as a comment and an approval. The functions only start and report; the checks still run in the pipeline.
 - Branch protection is done with **IAM** (deny `codecommit:GitPush` and `codecommit:MergeBranchesBy*` to the main branch except through approved pull requests) and **approval rule templates**; both are IAM-stack changes.
 
-## Releasing: CodeDeploy first
+## Releasing: CodeDeploy, then CloudFormation, never a script
 
-Release the application with **the CodeDeploy action** wherever the compute supports it, rather than a CodeBuild action that runs deployment commands (`aws ecs update-service`, `aws lambda update-function-code`, `kubectl apply`, a script over SSH):
+Release the application with **the CodeDeploy action** wherever the compute supports it, and otherwise with **the CloudFormation action** on a release stack (below), rather than a CodeBuild action that runs deployment commands (`aws ecs update-service`, `aws lambda update-function-code`, `kubectl apply`, a script over SSH):
 
 | Compute | Release with |
 | --- | --- |
 | ECS (Fargate or EC2) | The `CodeDeployToECS` action: blue/green with two target groups on the ALB, a test listener, and traffic shifting (`CodeDeployDefault.ECSCanary10Percent5Minutes` or linear) |
 | Lambda | A CodeDeploy deployment group on the function's alias, with traffic shifting (`CodeDeployDefault.LambdaCanary10Percent5Minutes` or linear) |
 | EC2 / Auto Scaling groups | The CodeDeploy action with an `appspec.yml`, in-place rolling or blue/green |
+| Lambda Web Functions, and anything else CodeDeploy does not document support for | The CloudFormation action on release stacks |
 
 Why: CodeDeploy shifts traffic gradually, runs the smoke tests in lifecycle hooks before production traffic arrives, watches CloudWatch alarms, and rolls back by itself. A script in CodeBuild does none of that unless you build it.
 
 - Attach **CloudWatch alarms** (5xx rate, latency, the application's own error metric) to every deployment group, and turn on automatic rollback on alarm and on failure.
-- Use a **CodeBuild action only when CodeDeploy cannot do the job**: building and pushing images, running tests, database migrations, static front ends to S3 (`aws s3 sync` plus a CloudFront invalidation). Write the reason in `cicd.md` for each one.
-- **Infrastructure is not deployed by the pipeline**: no CloudFormation action and no `cdk deploy` in a CodeBuild action (see "Infrastructure is not part of CI/CD" in [SKILL.md](../SKILL.md)). The deploy role has no `cloudformation:*` and no IAM changes; it may only release (CodeDeploy deployments, function versions and aliases, the front end's bucket and invalidations), and `iam:PassRole` only for the roles a release hands over, such as the ECS task roles.
+- Use a **CodeBuild action only for what neither can do**: building and pushing images, running tests, database migrations, static front ends to S3 (`aws s3 sync` plus a CloudFront invalidation). Write the reason in `cicd.md` for each one.
+- **As few CodeBuild actions as possible**: put consecutive CodeBuild steps for the same environment, with the same permissions, in one action. Typically three are left in a release: the checks; the migration with the smoke tests before the traffic moves; the front end with the smoke tests (and on dev the E2E tests) after it. Do not add an action that only prepares another one, such as starting a database.
+- **Release stacks** (CloudFormation action, `CREATE_UPDATE`; `CloudFormationCreateUpdateStackAction` in CDK): stacks that hold **only what changes with every release** and that nobody updates by hand. For a blue/green release use two: `<project>-<env>-release` (the new version, the test endpoint, the migration function's code) and `<project>-<env>-live` (the live endpoint or alias, with the version passed in through `ParameterOverrides` from the first action's output). Keep old versions on replacement (`UpdateReplacePolicy: Retain`) so a rollback has something to go back to, and delete the oldest after the release.
+- Put the traffic switch and the checks after it in one stage with automatic **stage rollback** on failure, and test that it works during the setup.
+- **Infrastructure is not deployed by the pipeline**: no CloudFormation action on any stack but the release stacks, and no `cdk deploy` in a CodeBuild action (see "Infrastructure is not part of CI/CD" in [SKILL.md](../SKILL.md)). The deploy role may update only the release stacks, with no IAM changes; it may only release (CodeDeploy deployments, function versions and aliases, the front end's bucket and invalidations), and `iam:PassRole` only for the roles a release hands over, such as the ECS task roles.
 
 ## Smoke tests in a CodePipeline
 
@@ -70,8 +74,8 @@ Every deploy is followed by smoke tests against that environment (see "Smoke tes
 ## Accounts and roles
 
 - Put the pipelines in a **tools account**; each environment (dev, it, main) is its own account. The pipeline's role assumes a deploy role in each environment account; that deploy role is defined in **that environment's IAM stack**, trusting only the tools account's pipeline role.
-- When non-production environments share an account, prefer **a separate deploy role per environment** in it (`exam-dev-deploy`, `exam-lt-deploy`), each limited to releasing to its own environment's resources (see "Several environments in one account" in [`iac/references/aws.md`](../../iac/references/aws.md)), and set it as the `RoleArn` of that environment's CodeDeploy actions.
-- When the user wants **one deploy role shared by those environments**, every action of those environments uses it, with the controls in "When the environments share roles" of the same reference. Session tags cannot be passed through an action's `RoleArn`, so attribute-based access control is only possible in CodeBuild steps that assume the role themselves; the CodeDeploy actions rely on the names and parameters per environment.
+- When non-production environments share an account, prefer **a separate deploy role per environment** in it (`exam-dev-deploy`, `exam-lt-deploy`), each limited to releasing to its own environment's resources (see "Several environments in one account" in [`iac/references/aws.md`](../../iac/references/aws.md)), and set it as the `RoleArn` of that environment's CodeDeploy and CloudFormation actions.
+- When the user wants **one deploy role shared by those environments**, every action of those environments uses it, with the controls in "When the environments share roles" of the same reference. Session tags cannot be passed through an action's `RoleArn`, so attribute-based access control is only possible in CodeBuild steps that assume the role themselves; the CodeDeploy and CloudFormation actions rely on the names and parameters per environment.
 - The artifact bucket is encrypted with a customer-managed KMS key that the environment accounts' deploy roles can use (a cross-account requirement of CodePipeline).
 - Name the pipelines, CodeBuild projects, CodeDeploy applications and deployment groups with the environment: `exam-main-release`, `exam-dev-smoke`.
 

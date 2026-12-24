@@ -128,7 +128,7 @@ Add a test that every resource with a name prop has one that contains the enviro
 When environments share an account (see "Environments that share an account" in [SKILL.md](../SKILL.md)), the account boundary is gone and IAM has to replace it:
 
 - **Scope every policy to its environment.** Resource ARNs with the environment's prefix (`arn:aws:s3:::exam-lt-*`, `arn:aws:dynamodb:<region>:<account>:table/exam-lt-*`), and for actions that cannot be scoped by ARN, the tag conditions `aws:ResourceTag/Environment` and `aws:RequestTag/Environment` equal to the environment. No `Resource: "*"` for anything that changes resources.
-- **One deploy role per environment** (`exam-dev-deploy`, `exam-lt-deploy`) is recommended, each in that environment's IAM stack and allowed only to release the application to that environment's resources. CI/CD uses these roles; they cannot change stacks, because CI/CD does not deploy infrastructure, and CI/CD never uses the CDK bootstrap roles, which are shared by the whole account and can deploy any stack.
+- **One deploy role per environment** (`exam-dev-deploy`, `exam-lt-deploy`) is recommended, each in that environment's IAM stack and allowed only to release the application to that environment's resources. CI/CD uses these roles; they cannot change infrastructure stacks, only the release stacks (see `cicd/references/aws-codepipeline.md`), and CI/CD never uses the CDK bootstrap roles, which are shared by the whole account and can deploy any stack.
 - **One set of application roles per environment** (`exam-dev-api`, `exam-lt-api`), each reading and writing only its own environment's data, is recommended as well. When the user wants the environments to share roles, see the next section.
 - **Secrets Manager and SSM Parameter Store paths per environment** (`exam/lt/*`, `/exam/lt/*`), and the KMS keys per environment when they are customer-managed.
 - **Networks**: a VPC per environment with CIDRs that do not overlap, so one environment's security groups never admit another's traffic.
@@ -153,7 +153,7 @@ The user may want the environments of the account to use the same IAM roles: one
 
 ## Other AWS rules
 
-- **Bootstrap**: `cdk bootstrap` creates roles and a bucket in each account; it is a change that needs approval (high-risk: it creates IAM). Bootstrap each environment's account once; the user does it for production. Do not trust the CI/CD account (`--trust`): the pipelines do not deploy stacks. Environments that share an account share its bootstrap too.
+- **Bootstrap**: `cdk bootstrap` creates roles and a bucket in each account; it is a change that needs approval (high-risk: it creates IAM). Bootstrap each environment's account once; the user does it for production. Do not trust the CI/CD account (`--trust`): the pipelines deploy no infrastructure, and the release stacks go through the per-environment deploy roles. Environments that share an account share its bootstrap too.
 - **Plan and apply**: `cdk diff <stack>` and `cdk synth` (the plan is `cdk.out`), then `cdk deploy --app cdk.out <stack>`. Deploy one stack per approval, in order: IAM, network, data, app.
 - **Tags**: `Tags.of(app).add('Project', …)`, `Environment`, `ManagedBy=cdk` in `bin/app.ts`.
 - **Data protection**: `removalPolicy: RETAIN` and deletion protection on data stores in every environment except dev; point-in-time recovery for DynamoDB and backups for RDS where the NFR asks for RPO.

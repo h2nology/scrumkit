@@ -684,7 +684,7 @@ export const zhCN: Messages = {
     dbEmptyHint: '实现需要数据的 Story 时，agent 会写出 scrum/tech/db/<name>.yaml 并请你确认。',
     cicdEmptyTitle: '还没有 CI/CD 的设计',
     cicdEmptyHint: '包括流水线和密钥管理，在 Sprint 0 里确定。',
-    envIntro: 'IaC 工具：{tool} · 这里只记录账号和 region，不包含密钥。生产环境只能通过 CI/CD 发布。',
+    envIntro: 'IaC 工具：{tool} · 这里只记录账号和 region，不包含密钥。CI/CD 只发布应用；基础设施通过执行 IaC 创建，生产环境由用户自己执行。',
     iacUndecided: '还没有确定',
     envName: '环境',
     envKind: '类型',

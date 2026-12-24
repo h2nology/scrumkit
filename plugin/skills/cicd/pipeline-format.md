@@ -77,19 +77,18 @@ pipelines:
       - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test], required: true }
       - { name: e2e, kind: e2e, run: pnpm e2e:ci, needs: [build], required: true, description: "Runs the Gherkin in scrum/backlog/features/ against a stack the job starts itself (docker compose); never against a cloud environment" }
       - { name: audit, kind: security, run: pnpm audit --audit-level high && gitleaks detect, needs: [install], required: true }
-      - { name: plan, kind: plan, environment: dev, run: terraform plan, needs: [build], description: "Shows the infrastructure change of the dev environment with the read-only plan role; never applies it" }
 ```
 
 | Field | Meaning |
 |---|---|
 | `name` | Required, unique in the pipeline. Use the job's name in the definition file. |
 | `service` | The service that runs the job, when it is not the pipeline's: CodeBuild or CodeDeploy inside CodePipeline. |
-| `kind` | `install`, `lint` (static analysis, format and type checks), `test`, `build`, `e2e`, `security`, `plan` (IaC plan), `approval` (a manual approval step), `migrate` (database migration), `deploy`, `verify` (smoke tests, health checks), `release` (tags, release notes), `other`. Decides the icon. |
+| `kind` | `install`, `lint` (static analysis, format and type checks), `test`, `build`, `e2e`, `security`, `plan` (an IaC change plan; not used by default), `approval` (a manual approval step), `migrate` (database migration), `deploy`, `verify` (smoke tests, health checks), `release` (tags, release notes), `other`. Decides the icon. |
 | `run` | The command, as it is in the definition file. |
 | `needs` | The jobs this one waits for. A job that waits for itself through others is an error. |
 | `gate` | When the job fails on purpose: a coverage threshold, a vulnerability level, an error budget. |
 | `required` | `true` when a pull request cannot be merged until the job passes (a required status check). |
-| `environment` | For `deploy`, `migrate`, `verify`, `approval`, an `e2e` job that runs against an environment, and `plan`: the environment it acts on (a `plan` job reads it with the `use: plan` access). Leave it out for an `e2e` job that starts its own stack. |
+| `environment` | For `deploy`, `migrate`, `verify`, `approval`, an `e2e` job that runs against an environment, and `plan`: the environment it acts on. Leave it out for an `e2e` job that starts its own stack. |
 | `description` | Anything the command does not say. |
 
 A pipeline that releases looks like this. Each environment branch releases to its own environment (`scrum config branches`); write one pipeline per environment branch, or one pipeline whose jobs say which branch runs them:
@@ -101,7 +100,7 @@ pipelines:
     on: push to dev
     jobs:
       - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
-      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: pnpm cdk deploy --app cdk.out exam-dev-api }
+      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: pnpm release:api --env dev }
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
       - { name: e2e-dev, kind: e2e, environment: dev, needs: [smoke-dev], run: pnpm e2e --env dev, description: Every Gherkin scenario against the dev environment; each Story's acceptance and the Sprint's final acceptance read it }
   - name: Release test
@@ -109,7 +108,7 @@ pipelines:
     on: push to test (promotion from dev)
     jobs:
       - { name: migrate-test, kind: migrate, environment: test, run: pnpm db:migrate }
-      - { name: deploy-test, kind: deploy, environment: test, needs: [migrate-test], run: pnpm cdk deploy --app cdk.out exam-test-api }
+      - { name: deploy-test, kind: deploy, environment: test, needs: [migrate-test], run: pnpm release:api --env test }
       - { name: smoke-test, kind: verify, environment: test, needs: [deploy-test], run: pnpm smoke --env test }
   - name: Release prod
     file: .github/workflows/release.yml
@@ -117,9 +116,11 @@ pipelines:
     jobs:
       - { name: approve-prod, kind: approval, environment: prod, description: GitHub environment protection; the Product Owner approves }
       - { name: migrate-prod, kind: migrate, environment: prod, needs: [approve-prod], run: pnpm db:migrate }
-      - { name: deploy-prod, kind: deploy, environment: prod, needs: [migrate-prod], run: pnpm cdk deploy --app cdk.out exam-prod-api }
+      - { name: deploy-prod, kind: deploy, environment: prod, needs: [migrate-prod], run: pnpm release:api --env prod }
       - { name: smoke-prod, kind: verify, environment: prod, needs: [deploy-prod], run: pnpm smoke --env prod }
 ```
+
+A `deploy` job releases the application only. Infrastructure is created and changed by running the IaC outside the pipelines, so no job here applies it (see "Infrastructure is not part of CI/CD" in [SKILL.md](SKILL.md)).
 
 **Every `deploy` job must be followed by a `verify` job for the same environment** that runs the smoke tests (it `needs` the deploy job, directly or through other jobs). The dashboard flags a pipeline with a deploy job that no smoke test follows.
 
@@ -178,12 +179,12 @@ branches:
 
 How CI/CD signs in to each cloud environment. The dashboard shows a warning for `access-key`.
 
-Each environment can have two entries, told apart by `use`:
+`use` says what the access is for. Normally each environment has one entry, for `deploy`:
 
 | Use | For |
 |---|---|
-| `deploy` (default) | The release jobs of the environment's branch: may change the environment, within `permissions`. |
-| `plan` | The IaC plan CI makes on every push and pull request: **read-only** (the IaC state and describe/list on the resources; no write, no IAM change, no secret value). Trusted only by the plan job. |
+| `deploy` (default) | The release jobs of the environment's branch: may release the application to the environment, within `permissions`. |
+| `plan` | Only when the user asked for an IaC change plan in CI: **read-only** (the IaC state and describe/list on the resources; no write, no secret value). Trusted only by the plan job. |
 
 | Method | When |
 |---|---|
@@ -198,12 +199,7 @@ cloudAccess:
     use: deploy                       # deploy (default) | plan
     method: oidc                      # oidc | service-role | access-key | other
     identity: arn:aws:iam::111111111111:role/exam-ci-deploy
-    permissions: Deploy the application stack only; no IAM changes; trusted only for pushes to dev
-  - environment: dev
-    use: plan
-    method: oidc
-    identity: arn:aws:iam::111111111111:role/exam-ci-plan
-    permissions: "ReadOnlyAccess minus secret values, plus the state bucket and lock table read; trusted for story/*, setup/*, hotfix/* and pull requests"
+    permissions: Release the application only; no infrastructure or IAM changes; trusted only for pushes to dev
 ```
 
 ## Secrets

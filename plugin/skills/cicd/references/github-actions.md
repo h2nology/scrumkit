@@ -5,7 +5,7 @@ Read this when the CI/CD runs on GitHub Actions. It adds service-specific rules 
 ## Workflows
 
 - One workflow for checks on pull requests and pushes (`.github/workflows/ci.yml`), one for releases (`deploy.yml`). Share steps through reusable workflows (`workflow_call`) or composite actions, not by copying.
-- Set `permissions:` at the top of every workflow to the minimum (`contents: read`), and widen it per job only where needed (`id-token: write` for OIDC, `pull-requests: write` to comment a plan).
+- Set `permissions:` at the top of every workflow to the minimum (`contents: read`), and widen it per job only where needed (`id-token: write` for OIDC in the release jobs, `pull-requests: write` to comment on a pull request).
 - Pin third-party actions to a full commit SHA, with the version in a comment (`uses: actions/checkout@<sha> # v4.2.2`). Let Dependabot or Renovate update them.
 - Use `concurrency:` on the release workflow, one group per environment, with `cancel-in-progress: false`, so two releases to the same environment never overlap.
 - Cache dependencies with the setup actions' built-in cache (`actions/setup-node` with `cache: pnpm`), keyed on the lock file.

@@ -686,7 +686,7 @@ export const ja: Messages = {
     dbEmptyHint: 'データが必要な Story では、エージェントが scrum/tech/db/<name>.yaml を作成して承認を依頼します。',
     cicdEmptyTitle: 'CI/CD の設計はまだありません',
     cicdEmptyHint: 'パイプラインとシークレット管理を含み、Sprint 0 で決定します。',
-    envIntro: 'IaC ツール：{tool} · ここにはアカウントとリージョンだけを記録し、シークレットは含みません。本番環境へのデプロイは CI/CD 経由に限られます。',
+    envIntro: 'IaC ツール：{tool} · ここにはアカウントとリージョンだけを記録し、シークレットは含みません。CI/CD がリリースするのはアプリケーションだけです。インフラは IaC を実行して作成し、本番環境ではユーザー自身が実行します。',
     iacUndecided: '未定',
     envName: '環境',
     envKind: '種別',

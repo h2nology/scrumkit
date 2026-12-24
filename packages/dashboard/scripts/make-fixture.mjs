@@ -196,26 +196,25 @@ pipelines:
       - { name: audit, kind: security, run: pnpm audit --audit-level high && gitleaks detect, needs: [install], gate: a high or critical vulnerability, required: true }
       - { name: build, kind: build, run: pnpm build, needs: [lint, unit-test] , required: true }
       - { name: e2e, kind: e2e, run: pnpm e2e, needs: [build], required: true, description: Runs the Gherkin in scrum/backlog/features/ against a stack the job starts itself (docker compose) }
-      - { name: plan, kind: plan, environment: dev, run: terraform plan -out tfplan, needs: [build], description: Plans dev with the read-only plan role and posts it to the pull request; never applies it }
   - name: Release dev
     file: .github/workflows/release.yml
     on: push to dev
     jobs:
       - { name: migrate-dev, kind: migrate, environment: dev, run: pnpm db:migrate }
-      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: terraform apply tfplan }
+      - { name: deploy-dev, kind: deploy, environment: dev, needs: [migrate-dev], run: pnpm release:api --env dev }
       - { name: smoke-dev, kind: verify, environment: dev, needs: [deploy-dev], run: pnpm smoke --env dev }
   - name: Release staging
     file: .github/workflows/release.yml
     on: push to staging (promotion from dev)
     jobs:
-      - { name: deploy-staging, kind: deploy, environment: staging, run: terraform apply tfplan }
+      - { name: deploy-staging, kind: deploy, environment: staging, run: pnpm release:api --env staging }
       - { name: smoke-staging, kind: verify, environment: staging, needs: [deploy-staging], run: pnpm smoke --env staging }
   - name: Release prod
     file: .github/workflows/release.yml
     on: push to main (promotion from staging)
     jobs:
       - { name: approve-prod, kind: approval, environment: prod, description: "GitHub environment protection: the Product Owner approves" }
-      - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: terraform apply tfplan }
+      - { name: deploy-prod, kind: deploy, environment: prod, needs: [approve-prod], run: pnpm release:api --env prod }
       - { name: verify-prod, kind: verify, environment: prod, needs: [deploy-prod], gate: 5xx rate above 1% in 15 minutes rolls back }
 releases:
   - environment: dev
@@ -243,8 +242,7 @@ branches:
   promotion: pull-request
   protection: [No direct pushes, CI jobs marked required must pass, 1 approving review, main accepts pull requests only from staging, No force pushes, No deletion]
 cloudAccess:
-  - { environment: dev, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-deploy", permissions: Deploy the application stack; no IAM changes }
-  - { environment: dev, use: plan, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-plan", permissions: "Read-only: state and describe/list; trusted for story/* and pull requests" }
+  - { environment: dev, method: oidc, identity: "arn:aws:iam::111111111111:role/exam-ci-deploy", permissions: Release the application only; no infrastructure or IAM changes }
   - { environment: staging, method: oidc, identity: "arn:aws:iam::222222222222:role/exam-ci-deploy", permissions: Same as dev }
   - { environment: prod, method: oidc, identity: "arn:aws:iam::333333333333:role/exam-ci-deploy", permissions: Same as dev; usable only from the prod environment }
 secrets:

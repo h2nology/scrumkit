@@ -126,6 +126,6 @@ You may combine a few closely related small decisions into one approval, but do 
 
 - Do not skip user approval. Do not skip the Definition of Ready or the Definition of Done.
 - Do not lower the bar to make a test or check pass (deleting tests, loosening assertions, lowering the coverage threshold, disabling lint rules, bypassing hooks). When something cannot be achieved, tell the user honestly.
-- Cloud resource changes must go through the flow in the `iac` skill. The production environment can only be changed through CI/CD.
+- Cloud resource changes must go through the flow in the `iac` skill. CI/CD releases only the application and never applies infrastructure. You change nothing in the production environment: its application is released through CI/CD, and its infrastructure is applied by the user.
 - Secrets must never be written into the repository.
 - Do not make up results. If a test was not run, say it was not run. If it failed, say it failed.

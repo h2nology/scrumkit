@@ -397,7 +397,7 @@ async function main() {
       const envs = readJson(files.environments(root)).environments;
       const env = envs.find((e) => e.name === flags.env);
       if (!env) throw new ScrumError(`Environment not registered: ${flags.env}. Register it with scrum env add first`);
-      if (env.kind === 'prod') throw new ScrumError('The production environment can only be changed through CI/CD, never locally');
+      if (env.kind === 'prod') throw new ScrumError('The agent never changes the production environment: its application is released through CI/CD, and its infrastructure is applied by the user in their own terminal (see "Production" in the iac skill)');
       if (typeof flags.summary !== 'string') throw new ScrumError('cloud request requires --summary (summary of the change plan: which resources are created / modified / deleted)');
       let planFile = typeof flags['plan-file'] === 'string' ? flags['plan-file'] : c.planFile;
       if (c.requiresPlanFile && !planFile) throw new ScrumError('Save the change plan before applying. E.g. terraform plan -out=tfplan, then terraform apply tfplan');

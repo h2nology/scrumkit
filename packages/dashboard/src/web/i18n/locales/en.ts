@@ -689,7 +689,7 @@ export const en = {
     dbEmptyHint: 'When a Story needs data, the agent writes scrum/tech/db/<name>.yaml and asks for your approval.',
     cicdEmptyTitle: 'No CI/CD design yet',
     cicdEmptyHint: 'It covers the pipeline and secret management, and is decided in Sprint 0.',
-    envIntro: 'IaC tool: {tool} · Only accounts and regions are recorded here, never secrets. Production can only be deployed through CI/CD.',
+    envIntro: 'IaC tool: {tool} · Only accounts and regions are recorded here, never secrets. CI/CD releases only the application; infrastructure is created by running the IaC, for production by the user.',
     iacUndecided: 'not decided yet',
     envName: 'Environment',
     envKind: 'Type',

@@ -117,7 +117,7 @@ test('terraform apply requires a saved change plan', () => {
 
 test('production can neither be requested nor applied', () => {
   const dir = setup();
-  assert.match(request(dir, ['--command', 'terraform apply tfplan', '--env', 'prod', '--summary', 's']).stderr, /CI\/CD/);
+  assert.match(request(dir, ['--command', 'terraform apply tfplan', '--env', 'prod', '--summary', 's']).stderr, /applied by the user/);
   assert.match(request(dir, ['--command', 'terraform apply tfplan', '--env', 'nope', '--summary', 's']).stderr, /not registered/);
   // requested for dev, but the actual credentials are the production account
   const a = request(dir, ['--command', 'terraform apply tfplan', '--env', 'dev', '--summary', 's']).json();

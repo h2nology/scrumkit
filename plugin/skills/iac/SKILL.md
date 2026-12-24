@@ -32,7 +32,23 @@ IaC incurs real costs and really changes environments. So every change to cloud 
 | Change | Creating or changing resources in the dev environment | First show the change plan and the estimated monthly cost; run only after user approval |
 | High-risk | Deleting or recreating resources; changes involving data stores; changing permissions (IAM) or publicly exposed network settings; any operation on anything other than the dev environment | Must be approved individually every time, with what will be lost listed explicitly; "approve all from now on" is not accepted |
 
-**Production environment: make no changes locally.** The production environment can only be released to through CI/CD (which has a manual approval step).
+## Who runs the IaC
+
+Infrastructure is created and changed by running the IaC, **not by CI/CD**: the pipelines only release the application (see "Infrastructure is not part of CI/CD" in the `cicd` skill).
+
+| Environment | Who applies it |
+| --- | --- |
+| Non-production | You, through the change flow below |
+| Production | **The user, in their own terminal.** You never apply it; the hook refuses it |
+
+Apply a change to an environment before the application version that needs it is released there, and only from committed code. The old version is still running at that point, so the change must work with it too; remove resources that are no longer used after the release.
+
+### Production
+
+1. Generate the plan when the user has configured a read-only profile for production; otherwise ask the user to run the plan command and share the output. Check that it contains no secret values.
+2. Explain it as in "Understand the plan": what is created, changed, deleted and recreated, what will be lost, permission and network changes, and the cost.
+3. Give the user the commit to check out and the exact commands, in order: one stack or layer per command, each with its plan first. Ask them to run these in their own terminal and not to continue when a plan differs from what you explained.
+4. Ask for the result, and confirm it with read-only commands where you have access. Until the user confirms it, do not say that it is applied. Then record it: `scrum event --type cloud --message "<what change was made>"`.
 
 ## Registering environments
 
@@ -131,6 +147,7 @@ After approval, **run the command from the request exactly as written**, in the 
 2. Commit the IaC code together with the state in `scrum/` (do not commit plan files, state, or `cdk.out`).
 3. Update `scrum/tech/architecture/architecture.md` when the architecture has changed.
 4. `scrum event --type cloud --message "<what change was made>"`.
+5. The change still has to reach the following environments: list it in the next promotion (see "Promotion" in the git skill).
 
 ## Additional things to do on the first setup in Sprint 0
 

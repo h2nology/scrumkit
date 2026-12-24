@@ -48,8 +48,8 @@ Release the application with **the CodeDeploy action** wherever the compute supp
 Why: CodeDeploy shifts traffic gradually, runs the smoke tests in lifecycle hooks before production traffic arrives, watches CloudWatch alarms, and rolls back by itself. A script in CodeBuild does none of that unless you build it.
 
 - Attach **CloudWatch alarms** (5xx rate, latency, the application's own error metric) to every deployment group, and turn on automatic rollback on alarm and on failure.
-- Use a **CodeBuild action only when CodeDeploy cannot do the job**: building and pushing images, running tests, database migrations, deploying the infrastructure, static front ends to S3 (`aws s3 sync` plus a CloudFront invalidation). Write the reason in `cicd.md` for each one.
-- **Infrastructure**: deploy the synthesized CloudFormation templates with the CloudFormation actions (create a change set, then execute it), one stack per action, in the order of the IaC reference (IAM, network, data, app). Put a manual approval action between the change set and its execution for any environment other than dev, and always for the IAM stack.
+- Use a **CodeBuild action only when CodeDeploy cannot do the job**: building and pushing images, running tests, database migrations, static front ends to S3 (`aws s3 sync` plus a CloudFront invalidation). Write the reason in `cicd.md` for each one.
+- **Infrastructure is not deployed by the pipeline**: no CloudFormation action and no `cdk deploy` in a CodeBuild action (see "Infrastructure is not part of CI/CD" in [SKILL.md](../SKILL.md)). The deploy role has no `cloudformation:*` and no IAM changes; it may only release (CodeDeploy deployments, function versions and aliases, the front end's bucket and invalidations), and `iam:PassRole` only for the roles a release hands over, such as the ECS task roles.
 
 ## Smoke tests in a CodePipeline
 
@@ -61,8 +61,8 @@ Every deploy is followed by smoke tests against that environment (see "Smoke tes
 ## Accounts and roles
 
 - Put the pipelines in a **tools account**; each environment (dev, it, main) is its own account. The pipeline's role assumes a deploy role in each environment account; that deploy role is defined in **that environment's IAM stack**, trusting only the tools account's pipeline role.
-- When non-production environments share an account, prefer **a separate deploy role per environment** in it (`exam-dev-deploy`, `exam-lt-deploy`), each limited to its own environment's stacks and resources (see "Several environments in one account" in [`iac/references/aws.md`](../../iac/references/aws.md)), and set it as the `RoleArn` of that environment's CloudFormation and CodeDeploy actions.
-- When the user wants **one deploy role shared by those environments**, every action of those environments uses it, with the controls in "When the environments share roles" of the same reference. Session tags cannot be passed through an action's `RoleArn`, so attribute-based access control is only possible in CodeBuild steps that assume the role themselves; the CloudFormation actions rely on the stack names, the parameters per environment and the stack policies.
+- When non-production environments share an account, prefer **a separate deploy role per environment** in it (`exam-dev-deploy`, `exam-lt-deploy`), each limited to releasing to its own environment's resources (see "Several environments in one account" in [`iac/references/aws.md`](../../iac/references/aws.md)), and set it as the `RoleArn` of that environment's CodeDeploy actions.
+- When the user wants **one deploy role shared by those environments**, every action of those environments uses it, with the controls in "When the environments share roles" of the same reference. Session tags cannot be passed through an action's `RoleArn`, so attribute-based access control is only possible in CodeBuild steps that assume the role themselves; the CodeDeploy actions rely on the names and parameters per environment.
 - The artifact bucket is encrypted with a customer-managed KMS key that the environment accounts' deploy roles can use (a cross-account requirement of CodePipeline).
 - Name the pipelines, CodeBuild projects, CodeDeploy applications and deployment groups with the environment: `exam-main-release`, `exam-dev-smoke`.
 

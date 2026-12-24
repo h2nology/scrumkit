@@ -121,9 +121,10 @@ When the acceptance finds a defect after the merge, fix it on the same Story bra
 Promotion moves what is on one environment branch to **the next one** in `scrum config branches` (dev → test, test → main), so that CI/CD releases it to the next environment. It is not part of the Sprint cycle: do it when the user asks for it, typically after a Sprint Review, after the testers sign the test environment off, or before a release. Never skip a branch (dev → main), and never promote from a Story branch.
 
 1. **Check what would move**: `git fetch`, then `git log --oneline origin/<to>..origin/<from>` (the commits and the Stories they come from) and `git diff --stat origin/<to>...origin/<from>`. Confirm CI passed on the latest commit of `<from>`, and that its environment's release and smoke tests passed. When `<to>` has commits that `<from>` does not have (a hotfix), stop and tell the user: the hotfix has to be merged back into `<from>` first.
-2. **Request approval** (type `promote`, title `Promote <from> → <to>`). In the summary: the Sprints and Stories that move, anything not yet accepted or known to be broken on `<from>`, the environment that will be released, and, when `<to>` is the production branch, that CI/CD will still ask for its manual approval before production changes. Each promotion needs its own approval; "approve all promotions from now on" is not accepted.
-3. **Carry it out** according to `promotion` in `scrum config branches`:
-   - **`pull-request`** (default): push nothing new; create a pull request from `<from>` into `<to>`, titled `Promote <from> → <to>`, with the summary of step 2 as the body. Tell the user the link. The merge is done by the user or by the CI rules, not by you.
+2. **Infrastructure first** (when the project uses the cloud): check whether the IaC changed between `<to>` and `<from>` (`git diff --stat origin/<to>...origin/<from> -- <IaC directory>`). CI/CD does not apply it, so it has to be applied to the environment of `<to>`, from the commit being promoted, **before** the promotion: by you through the `iac` skill, or by the user when it is production (see "Who runs the IaC" there). Do not promote until it is confirmed.
+3. **Request approval** (type `promote`, title `Promote <from> → <to>`). In the summary: the Sprints and Stories that move, anything not yet accepted or known to be broken on `<from>`, the environment that will be released, the infrastructure changes already applied to it, and, when `<to>` is the production branch, that CI/CD will still ask for its manual approval before production changes. Each promotion needs its own approval; "approve all promotions from now on" is not accepted.
+4. **Carry it out** according to `promotion` in `scrum config branches`:
+   - **`pull-request`** (default): push nothing new; create a pull request from `<from>` into `<to>`, titled `Promote <from> → <to>`, with the summary of step 3 as the body. Tell the user the link. The merge is done by the user or by the CI rules, not by you.
    - **`merge`**: merge locally and push:
      ```bash
      git switch <to>
@@ -132,7 +133,7 @@ Promotion moves what is on one environment branch to **the next one** in `scrum 
      git push origin <to>
      ```
      When the merge is not clean, stop and tell the user; do not resolve conflicts on an environment branch.
-4. **Follow the release**: tell the user that CI/CD is now releasing `<to>` to its environment, and where to see it. When it is the production branch, remind them that the release waits for its manual approval in the CI service. Record the promotion: `scrum event --type promotion --message "<from> → <to>: <Sprints>"`.
+5. **Follow the release**: tell the user that CI/CD is now releasing `<to>` to its environment, and where to see it. When it is the production branch, remind them that the release waits for its manual approval in the CI service. Record the promotion: `scrum event --type promotion --message "<from> → <to>: <Sprints>"`.
 
 ### Hotfixes
 

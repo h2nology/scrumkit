@@ -154,7 +154,7 @@ You can also work without the dashboard: every approval can be given in the conv
 
 The plugin comes with hooks that check automatically whenever Claude runs a command or writes a file:
 
-- **Cloud safety gate**: every IaC apply and every delete command is blocked until there is a change plan that says what would be lost, how permissions and the network change, and roughly what it costs per month. The command runs only after you approve, and only the exact command you approved. The gate also checks that the current credentials belong to the cloud account registered for the environment.
+- **Cloud safety gate**: every IaC apply and every delete command is blocked until there is a change plan that says what would be lost, how permissions and the network change, and roughly what it costs per month. The command runs only after you approve, and only the exact command you approved. The gate also checks that the current credentials belong to the cloud account registered for the environment. CI/CD releases only the application and never applies infrastructure; for production, Claude prepares the plan and the commands, and you run them yourself.
 - **Secret scan**: the changes are scanned before every `git commit`, and the commit is blocked when a key, token, private key or similar is found.
 - **Approval reminder**: whenever you send a message or reopen a session, Claude is reminded to handle decisions made on the dashboard that it has not read yet.
 - **Protected approval records**: the records in `scrum/approvals/` cannot be edited directly; only decisions you actually made can be recorded, through the CLI.

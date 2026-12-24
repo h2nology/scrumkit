@@ -88,7 +88,7 @@ export function evaluate(input, deps = { getAccountId }) {
   const envs = readJson(files.environments(root), { environments: [] }).environments;
   const env = envs.find((e) => e.name === p.env);
   if (!env) return deny(`[Cloud safety gate] Environment ${p.env} is not registered in scrum/tech/environments.json.`);
-  if (env.kind === 'prod') return deny('[Cloud safety gate] The production environment can only be changed through CI/CD, never locally.');
+  if (env.kind === 'prod') return deny('[Cloud safety gate] The agent never changes the production environment: its application is released through CI/CD, and its infrastructure is applied by the user in their own terminal (see "Production" in the iac skill).');
   if (env.provider !== 'other') {
     if (!env.accountId) return deny(`[Cloud safety gate] Environment ${env.name} has no cloud account ID registered, so it cannot be verified. Add --account-id with scrum env add first.`);
     const actual = deps.getAccountId(env.provider, { profile: c.profile ?? c.env.AWS_PROFILE ?? env.profile, env: c.env });

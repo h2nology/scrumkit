@@ -20,7 +20,7 @@ Read this when the CI/CD runs on Azure Pipelines (Azure DevOps). It adds service
 | AKS | The deployment job's `canary` strategy, or a progressive-delivery tool, with the smoke tests before full traffic |
 | Functions | Deployment slots, as for App Service |
 
-- **Infrastructure**: a stage that runs `what-if` and publishes it, an approval, then the deployment of the same template and parameters, one layer per job, in the order of the IaC reference.
+- **Infrastructure is not deployed by the pipeline**: no stage runs a Bicep, ARM or Terraform deployment (see "Infrastructure is not part of CI/CD" in [SKILL.md](../SKILL.md)). The service connection's identity may only release the application.
 
 ## Approvals and checks
 

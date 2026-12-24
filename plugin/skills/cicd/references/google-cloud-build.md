@@ -10,6 +10,8 @@ Read this when the CI/CD runs on Google Cloud Build, with or without Cloud Deplo
 - Do not start Cloud Build from Pub/Sub, Cloud Scheduler or a function to release something; when a release must start on an event, the event creates a Cloud Deploy release or starts a Cloud Build trigger whose job is only to create one.
 - Only when the target is not supported by Cloud Deploy (a static site in Cloud Storage, a Compute Engine image) is a Cloud Build step the release, and `cicd.md` says why.
 
+- **Infrastructure is not deployed by the pipeline**: no build step runs `terraform apply` (see "Infrastructure is not part of CI/CD" in [SKILL.md](../SKILL.md)). Cloud Deploy changes only the Cloud Run services' revisions or the Kubernetes workloads.
+
 ## Service accounts
 
 - **Every trigger runs as its own user-managed service account** (`serviceAccount` on the trigger), never the default Cloud Build or Compute Engine service account: one for checks (read-only), one for builds (push to Artifact Registry, create Cloud Deploy releases).

@@ -45,6 +45,8 @@ Triggers: every push to a Story branch (`story/*`), the Sprint 0 branch (`setup/
 6. Security checks: dependency vulnerability scanning and secret scanning; where needed, also static security analysis, container image scanning, and IaC checks
 7. IaC checks (when there is IaC): synthesize or validate the templates and run their unit tests (`cdk synth`, `terraform validate`, `bicep build`). This needs no access to a cloud environment. CI makes no change plan against an environment and never applies one; see "Infrastructure is not part of CI/CD".
 
+These are steps, not necessarily separate jobs. Split them into jobs only when that gains something (parallel runs that save real time, a different machine or different permissions): every job starts a new machine, checks the code out and installs the dependencies again. Follow the service's reference where it says how (on AWS, one CodeBuild action runs them all).
+
 Decide: which CI service to use (depending on where the code is hosted), which checks are required for merging, and how to use caching to make it fast (the dependency store by lock-file hash, the build cache, and the container images of the E2E stack).
 
 #### Acceptance on the environment

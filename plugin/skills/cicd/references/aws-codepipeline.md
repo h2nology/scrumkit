@@ -13,6 +13,15 @@ Why: with one orchestrator, every run has one history, one place to see which re
 - Checks on pull requests also run as a pipeline (a V2 pipeline with a pull-request trigger), not as a standalone CodeBuild webhook.
 - A CodeBuild project exists only as an action in a pipeline. Give it no webhook and no source of its own (source type `CODEPIPELINE`).
 
+## One CodeBuild action for the checks
+
+Run static analysis, the security checks, the unit tests, the build and the E2E tests in **one CodeBuild action with one buildspec**, not in one CodeBuild project per check. Each action provisions its own machine, installs the dependencies again and has to pass files on through artifacts, which costs more time and money than running the checks side by side usually saves.
+
+- Put the commands in the buildspec's `build` phase, in the order of "CI" in [SKILL.md](../SKILL.md). A failing command there stops the rest. Do not put a check in `post_build`: that phase also runs after a failed `build` phase.
+- Publish the unit and E2E results and the coverage with `reports`, so it is easy to see which check failed.
+- The project needs privileged mode when the E2E stack runs in containers. It has no access to the environments.
+- Use separate actions only for work that differs in kind: a manual approval, a migration, a deploy, the smoke tests. Split the checks only when the single build is measured to be too slow; write the reason in `cicd.md`.
+
 ## Source repository
 
 Ask the user where the code is hosted before designing; it changes the source action, the pull-request flow and where branch protection lives. Record it in an ADR.
@@ -31,7 +40,7 @@ Ask the user where the code is hosted before designing; it changes the source ac
 
 ### CodeCommit
 
-- Use the `CodeCommit` source action with EventBridge change detection: define, with IaC, an EventBridge rule on the repository's reference changes for the branch, whose target is the pipeline. Do not use polling. (The V2 push and pull-request trigger filters work only with CodeConnections sources.)
+- Use the `CodeCommit` source action with EventBridge change detection: define, with IaC, an EventBridge rule on the repository's reference changes for the branch, whose target is the pipeline. Do not use polling. (The V2 push and pull-request trigger filters work only with CodeConnections sources.) When a push must be filtered by changed files (a push that changes only `scrum/`), the rule targets a small Lambda function that decides and starts the pipeline.
 - Pull-request checks: an EventBridge rule on CodeCommit pull request events targets a small Lambda function that starts the checks pipeline on the pull request's source commit (`StartPipelineExecution` with a `sourceRevisions` override, a V2 feature). A second function, on the pipeline's execution state changes, posts the result back to the pull request as a comment and an approval. The functions only start and report; the checks still run in the pipeline.
 - Branch protection is done with **IAM** (deny `codecommit:GitPush` and `codecommit:MergeBranchesBy*` to the main branch except through approved pull requests) and **approval rule templates**; both are IAM-stack changes.
 
@@ -73,4 +82,8 @@ Every deploy is followed by smoke tests against that environment (see "Smoke tes
 
 ## In `cicd.yaml`
 
-`service: aws-codepipeline` for the pipeline; `service: aws-codebuild` or `service: aws-codedeploy` on each job by what runs it. See the AWS CodeFamily example in [pipeline-format.md](../pipeline-format.md).
+`service: aws-codepipeline` for the pipeline; `service: aws-codebuild` or `service: aws-codedeploy` on each job by what runs it. The checks are one job (`kind: build`) whose `run` lists the commands in order and whose `gate` lists what fails it.
+
+When an EventBridge rule starts the pipeline (always with CodeCommit), **draw it as the first job**, and let the first real job wait for it: `{ name: eventbridge, kind: other, service: Amazon EventBridge, description: ... }`. The description says which event it reacts to and what it starts, including a Lambda function in between. Leave it out for a pipeline started by its own V2 trigger or by hand.
+
+See the AWS CodeFamily example in [pipeline-format.md](../pipeline-format.md).

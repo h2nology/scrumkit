@@ -2,7 +2,7 @@ import { Activity, CircleDot, DatabaseZap, FileDiff, FlaskConical, Hammer, Hand,
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { ElkNode } from 'elkjs/lib/elk-api';
 import { useI18n } from '@/i18n';
-import { loadElk, wrap } from '@/lib/diagram';
+import { loadElk } from '@/lib/diagram';
 import { domId } from '@/lib/ids';
 import { cn } from '@/lib/utils';
 import { DiagramCanvas } from '../diagram/DiagramCanvas';
@@ -49,8 +49,6 @@ const LINE = 15;
 interface Node {
   id: string;
   job: Job;
-  /** The gate, wrapped to the card's width. */
-  gate: string[];
   sub?: string;
   h: number;
 }
@@ -63,9 +61,8 @@ interface Laid {
 
 function nodesOf(p: Pipeline, subtitle: (job: Job) => string | undefined): Node[] {
   return p.jobs.map((job, i) => {
-    const gate = job.gate ? wrap(job.gate, 11, W - 2 * PAD - 16) : [];
     const sub = subtitle(job);
-    return { id: `j${i}`, job, gate, sub, h: PAD + 20 + (sub ? LINE : 0) + gate.length * LINE + PAD };
+    return { id: `j${i}`, job, sub, h: PAD + 20 + (sub ? LINE : 0) + PAD };
   });
 }
 
@@ -180,12 +177,6 @@ function Drawing({ id, pipeline, laid, label, selected, onSelect }: { id: string
               </g>
             )}
             {n.sub && <text x={PAD + 27} y={PAD + 20 + 11} fontSize={11} className="fill-muted-foreground">{n.sub}</text>}
-            {n.gate.map((line, i) => (
-              <text key={i} x={PAD + 16} y={PAD + 20 + (n.sub ? LINE : 0) + 11 + i * LINE} fontSize={11} className="fill-warning">
-                {line}
-              </text>
-            ))}
-            {n.gate.length > 0 && <ShieldCheck x={PAD} y={PAD + 20 + (n.sub ? LINE : 0) + 1} width={12} height={12} className="text-warning" strokeWidth={2} />}
           </g>
         );
       })}
@@ -193,7 +184,7 @@ function Drawing({ id, pipeline, laid, label, selected, onSelect }: { id: string
   );
 }
 
-/** The jobs of a pipeline from left to right in the order they run; jobs side by side run in parallel. */
+/** The jobs of a pipeline from left to right in the order they run; jobs side by side run in parallel. What fails a job (its gate) is only in the table below the diagram. */
 export function PipelineDiagram({ id, pipeline, selected, onSelect, subtitle }: { id: string; pipeline: Pipeline; selected?: string; onSelect?: (job: string) => void; subtitle: (job: Job) => string | undefined }) {
   const { t } = useI18n();
   const [laid, setLaid] = useState<Laid | null>(null);

@@ -231,7 +231,7 @@ secrets:
 
 ### AWS CodeFamily
 
-CodePipeline in a tools account, with the code on GitHub through a CodeConnections connection; CodeBuild builds and tests, CodeDeploy releases to the accounts of each environment through cross-account roles. A pull-request pipeline runs the checks, and a status reporter posts its result to GitHub so branch protection can require it.
+CodePipeline in a tools account, with the code on GitHub through a CodeConnections connection; one CodeBuild action runs all the checks and the build, CodeDeploy releases to the accounts of each environment through cross-account roles. A pull-request pipeline runs the checks, and a status reporter posts its result to GitHub so branch protection can require it.
 
 ```yaml
 name: Online exam system
@@ -242,27 +242,26 @@ pipelines:
     on: pull request to dev or main (CodeConnections to GitHub)
     description: The result is posted to the pull request as the commit status "aws/checks" by the status reporter (EventBridge on the execution state, a Lambda function, a GitHub App)
     jobs:
-      - { name: lint, kind: lint, service: aws-codebuild, run: buildspec-lint.yml, required: true }
-      - { name: unit-test, kind: test, service: aws-codebuild, run: buildspec-test.yml, required: true, gate: "any coverage < 80% (scrum/config.json)" }
+      - name: check
+        kind: build
+        service: aws-codebuild
+        run: pnpm lint && pnpm typecheck && pnpm audit --audit-level high && gitleaks detect && pnpm test --coverage && pnpm build && pnpm e2e:ci
+        gate: "a high or critical vulnerability, a secret found, any coverage < 80% (scrum/config.json)"
+        required: true
+        description: One CodeBuild project runs every check in this order and stops at the first failure
   - name: Release dev
     file: infra/lib/pipeline-stack.ts
     on: push to dev (CodeConnections to GitHub)
     jobs:
-      - { name: build, kind: build, service: aws-codebuild, run: buildspec.yml, required: true }
-      - name: unit-test
-        kind: test
-        service: aws-codebuild
-        run: buildspec-test.yml
-        needs: [build]
-        gate: "any coverage < 80% (scrum/config.json)"
-      - { name: deploy-dev, kind: deploy, service: aws-codedeploy, environment: dev, needs: [unit-test] }
+      - { name: check, kind: build, service: aws-codebuild, run: buildspec-check.yml, description: The same checks as in the Checks pipeline }
+      - { name: deploy-dev, kind: deploy, service: aws-codedeploy, environment: dev, needs: [check] }
       - { name: smoke-dev, kind: verify, service: aws-codebuild, environment: dev, needs: [deploy-dev], run: buildspec-smoke.yml }
   - name: Release prod
     file: infra/lib/pipeline-stack.ts
     on: push to main, a promotion from dev (CodeConnections to GitHub)
     jobs:
-      - { name: build, kind: build, service: aws-codebuild, run: buildspec.yml, required: true }
-      - { name: approve-prod, kind: approval, environment: prod, needs: [build], description: CodePipeline manual approval action; the Product Owner approves in the console }
+      - { name: check, kind: build, service: aws-codebuild, run: buildspec-check.yml, description: The same checks as in the Checks pipeline }
+      - { name: approve-prod, kind: approval, environment: prod, needs: [check], description: CodePipeline manual approval action; the Product Owner approves in the console }
       - { name: deploy-prod, kind: deploy, service: aws-codedeploy, environment: prod, needs: [approve-prod], description: "Canary; the AfterAllowTraffic hook runs the smoke tests before the rest of the traffic moves" }
       - { name: smoke-prod, kind: verify, service: aws-codebuild, environment: prod, needs: [deploy-prod], run: buildspec-smoke.yml }
 releases:
@@ -284,6 +283,18 @@ branches:
   protection: [GitHub ruleset on dev and main, 'Status "aws/checks" required', 1 approving review, No force pushes]
 secrets:
   - { name: GITHUB_APP_PRIVATE_KEY, purpose: The status reporter's GitHub App, store: AWS Secrets Manager (exam/tools/github-app), access: The status reporter's Lambda role }
+```
+
+With the code on **CodeCommit**, an EventBridge rule starts each pipeline; draw it as the first job:
+
+```yaml
+pipelines:
+  - name: Release dev
+    file: infra/lib/pipeline-stack.ts
+    on: push to dev
+    jobs:
+      - { name: eventbridge, kind: other, service: Amazon EventBridge, description: "Receives the CodeCommit push event and starts the pipeline" }
+      - { name: check, kind: build, service: aws-codebuild, needs: [eventbridge], run: buildspec-check.yml }
 ```
 
 ### CI on one service, CD on another

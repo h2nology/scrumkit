@@ -153,6 +153,11 @@ Use the first of these that has the image:
 
 ### Dockerfiles
 
-- Keep a Dockerfile simple: the base image, security updates, the build output, a non-root user and the start command.
+- **An application that is compiled or bundled uses a multi-stage build.** The first stage installs the dependencies and builds; the final stage copies in only what is needed to run. An application with nothing to build needs only one stage.
+  - `docker build` alone produces the image from a clean checkout. Do not copy in a `dist` that was built outside: it may be stale, and the Dockerfile no longer shows how the application is built. In CI, this is the build of that application; do not build it a second time outside the image just for the image.
+  - Install from the lock file (`pnpm install --frozen-lockfile`, `npm ci`). Copy the dependency manifests and the lock file first, install, and only then copy the source, so the install layer is cached.
+  - The final image holds no development dependencies, no source code that is not needed to run, and no build tools.
+  - Write `.dockerignore` as an allowlist: exclude everything (`*`), then let in what the build needs (`!apps/api/`, `!pnpm-lock.yaml`), then exclude again what must never get in from those directories (`**/node_modules`, `**/dist`, `**/.env*`). This matters most in a monorepo, where the build context is the repository root.
+- Keep the final stage simple: the base image, security updates, the files copied from the build stage, a non-root user and the start command.
 - **Do not download or verify certificates in a Dockerfile** (no `ADD`, `curl` or checksum of a CA bundle).
 - This does not mean turning off TLS verification. When a connection needs a CA that the runtime does not trust by default (for example a database on Amazon RDS), the application passes the public CA certificate in its connection settings (for example `ssl.ca` in `pg`). Never use `rejectUnauthorized: false` or its equivalent. A CA certificate is public, so it may live in the code; a private key never may.

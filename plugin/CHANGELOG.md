@@ -10,6 +10,7 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 - Container images come from a cloud provider's public registry (`public.ecr.aws`, `mirror.gcr.io`, `mcr.microsoft.com`) before Docker Hub, in Dockerfiles, `docker compose` files, CI and tests. Docker Hub is the last resort, with the reason written next to the image. See "Container images" in `docs/conventions.md`.
 - An application that is compiled or bundled uses a multi-stage Dockerfile: the first stage installs and builds, the final stage holds only what is needed to run. `.dockerignore` is an allowlist.
+- CDK code uses L2 constructs by default. An L1 construct (`Cfn*`) is only for a resource whose L2 is missing or creates IAM or a custom resource that no prop prevents, with the reason in a comment.
 - Dockerfiles stay simple and do not download or verify certificates. A CA certificate that a connection needs is passed in the application's connection settings, and TLS verification stays on.
 
 ### Fixed
@@ -25,6 +26,8 @@ Look for images without a registry in the Dockerfiles, `docker compose` files an
 Look for Dockerfiles that download a CA certificate, and move it to the application's connection settings.
 
 Look for Dockerfiles that copy in a build output made outside the image, and turn them into multi-stage builds.
+
+CDK code written with `Cfn*` constructs can stay. Do not rewrite deployed resources only for this rule: a changed logical ID can replace them.
 
 ## 0.1.8 - 2026-12-24
 

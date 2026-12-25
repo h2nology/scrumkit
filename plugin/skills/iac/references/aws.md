@@ -26,6 +26,22 @@ infra/
 
 Differences between environments live in `lib/config.ts`, keyed by environment name; the stack code is the same for every environment.
 
+## L2 constructs by default
+
+**Write each resource with its L2 construct (`ecs.FargateService`, `rds.DatabaseInstance`).** An L1 construct (`Cfn*`) is the exception. L2 is shorter, checks its props, has safer defaults, and connects resources by object instead of by hand-written strings.
+
+The rules below about IAM and custom resources are no reason to use L1. Most L2 constructs create no IAM when they get the imported roles: `ecs.FargateTaskDefinition`, `ecs.FargateService`, `codebuild.PipelineProject`, `codepipeline.Pipeline` (with a role on every action, and `eventRole` on a CodeCommit source), `scheduler.Schedule` (with `role` on the target).
+
+For each resource, use the first of these that works:
+
+1. The L2 construct with its props, the imported roles included. Look in the installed version of `aws-cdk-lib` for the prop; do not assume from memory that it is missing.
+2. The L2 construct with an escape hatch, when only a property is missing: `(construct.node.defaultChild as CfnX).addPropertyOverride('Path.To.Property', value)`, with a comment that says why.
+3. The L1 construct for that one resource, when no L2 exists, or when synthesizing the L2 shows that it creates IAM or a custom resource that no prop prevents. Say which in a comment next to it. The resources around it stay L2.
+
+`CfnOutput` and `CfnParameter` have no L2 version and need no reason.
+
+**Do not rewrite a deployed resource from L1 to L2 in passing.** The logical ID changes, so CloudFormation creates a new resource and deletes the old one, or fails because the custom name is taken. Change it only when the user asks. Keep the logical ID with `overrideLogicalId()`, and confirm that `cdk diff` shows no replacement or deletion.
+
 ## Names: always set them, always with the environment
 
 Give every resource that accepts a name a custom name, and put the environment name in it. Environment names are the ones registered with `scrum env add`, for example `dev`, `it`, `main`.
@@ -94,10 +110,10 @@ Many L2 constructs create a role, a policy or a Lambda-backed custom resource wh
 | `stepfunctions.StateMachine`, `events.Rule` targets, `apigateway` integrations without a role | Roles | Pass imported roles |
 | `lambda.Function` with `logRetention` | A custom resource and its role | Create a `logs.LogGroup` and pass it as `logGroup` |
 | `s3.Bucket` with `autoDeleteObjects: true` | A custom resource and its role | Leave it off; empty buckets by hand when a dev environment is torn down |
-| `s3.Bucket.addEventNotification` | A custom resource | Turn on EventBridge for the bucket (`eventBridgeEnabled`) and route with a rule, or configure the notification in CloudFormation directly (`CfnBucket.notificationConfiguration`) |
+| `s3.Bucket.addEventNotification` | A custom resource | Turn on EventBridge for the bucket (`eventBridgeEnabled`) and route with a rule, or set `NotificationConfiguration` on the L2 bucket with an escape hatch |
 | `s3deploy.BucketDeployment` | A custom resource with a Lambda and a role | Upload the files in the CI/CD pipeline (`aws s3 sync`) |
 | `AwsCustomResource`, `custom_resources.Provider` | A custom resource with a Lambda and a role | A step in the pipeline, or a native CloudFormation resource |
-| `addRotationSingleUser()` / `addRotationMultiUser()` on a database secret | A rotation Lambda and its role | Use the RDS-managed master password (`manageMasterUserPassword`, set on the L1 resource), which Secrets Manager rotates without a Lambda |
+| `addRotationSingleUser()` / `addRotationMultiUser()` on a database secret | A rotation Lambda and its role | Use the RDS-managed master password (`manageMasterUserPassword: true` on `rds.DatabaseInstance` or `rds.DatabaseCluster`; on an older CDK version without the prop, an escape hatch), which Secrets Manager rotates without a Lambda |
 
 When there is truly no way around a construct (some services only offer it through a custom resource), write it down in an ADR with the reason, keep its role in the IAM stack where the construct allows it, and tell the user it is an exception.
 

@@ -4,7 +4,7 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
-## Unreleased
+## 0.2.0 - 2026-12-25
 
 ### Changed
 
@@ -23,6 +23,8 @@ Versions before 0.1.7 are not listed here; see the git history.
 - A cloud change no longer needs a second approval because the tool stopped at its own confirmation prompt. The commands Claude runs now turn that prompt off (`cdk deploy --require-approval never`, `az stack ... --yes`), and `scrum cloud request` refuses a CDK, Pulumi, Terraform or Azure deployment stack command that would still ask, before the user is asked to approve it. Commands the user runs for production keep the prompt.
 
 ### Check your existing documents
+
+Update `@scrumkit/dashboard` in the project to 0.2.0 as well: an older dashboard does not show the tasks inside the Sprint 0 steps.
 
 An approval of type `architecture` or `cicd` that is still pending can be decided as before; no new ones are requested. Past ones stay valid.
 

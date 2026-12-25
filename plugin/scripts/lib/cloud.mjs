@@ -111,6 +111,44 @@ function classifyOne({ tool, args }) {
   }
 }
 
+const hasFlag = (args, ...names) => args.some((a) => names.some((n) => a === n || a === `${n}=true`));
+
+/** The flag a simple command lacks to run without a confirmation prompt, or null. */
+function missingConfirmFlag({ tool, args }) {
+  const words = positional(args);
+  const yes = hasFlag(args, '--yes', '-y');
+  if (tool === 'cdk') {
+    if (words[0] === 'deploy') {
+      const i = args.indexOf('--require-approval');
+      const never = args.includes('--require-approval=never') || (i !== -1 && args[i + 1] === 'never');
+      return never || yes ? null : '--require-approval never';
+    }
+    if (words[0] === 'destroy') return hasFlag(args, '--force', '-f') || yes ? null : '--force';
+  }
+  if (tool === 'pulumi' && ['up', 'update', 'destroy', 'down', 'refresh'].includes(words[0])) return yes ? null : '--yes';
+  if (tool === 'terraform' || tool === 'tofu') {
+    // A plain apply is not checked here: it must use a saved plan file, and applying one never asks
+    const destroys = words[0] === 'destroy' || (words[0] === 'apply' && hasFlag(args, '-destroy', '--destroy'));
+    if (destroys) return hasFlag(args, '-auto-approve', '--auto-approve') ? null : '-auto-approve';
+  }
+  if (tool === 'az' && words[0] === 'stack' && ['create', 'delete'].includes(words[2])) return yes ? null : '--yes';
+  return null;
+}
+
+/**
+ * The gated parts of a command that would stop at a confirmation prompt. The agent has no terminal to answer it,
+ * so the command would fail after its one-time approval was used. Returns [{ command, flag }].
+ */
+export function confirmationPrompts(command) {
+  const result = [];
+  for (const sc of simpleCommands(command)) {
+    if (!classifyOne(sc)) continue;
+    const flag = missingConfirmFlag(sc);
+    if (flag) result.push({ command: `${sc.tool} ${positional(sc.args)[0]}`, flag });
+  }
+  return result;
+}
+
 const PROVIDER_BY_TOOL = { aws: 'aws', sam: 'aws', cdk: 'aws', az: 'azure', gcloud: 'gcp', gsutil: 'gcp' };
 
 /**

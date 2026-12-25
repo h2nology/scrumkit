@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkTarget, classifyCommand, mentions, targetWords } from '../scripts/lib/cloud.mjs';
+import { checkTarget, classifyCommand, confirmationPrompts, mentions, targetWords } from '../scripts/lib/cloud.mjs';
 import { evaluate, splitCd } from '../scripts/hooks/cloud-gate.mjs';
 import { decideApproval } from '../scripts/lib/approvals.mjs';
 import { scrum, tmpProject } from './helpers.mjs';
@@ -168,7 +168,7 @@ test('the approval records the directory; another directory is denied without us
   const dir = setup();
   fs.mkdirSync(path.join(dir, 'infra/cdk.out'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'infra/cdk.out/manifest.json'), '{}');
-  const cmd = 'cdk deploy --app cdk.out';
+  const cmd = 'cdk deploy --app cdk.out --require-approval never';
   const infra = path.join(dir, 'infra');
 
   // --cwd is checked and stored relative to the project root
@@ -196,7 +196,7 @@ test('the directory defaults to where the request was made, and the shell alread
   const dir = setup();
   const infra = path.join(dir, 'infra');
   fs.mkdirSync(infra);
-  const cmd = 'cdk deploy --all';
+  const cmd = 'cdk deploy --all --require-approval never';
   const a = request(infra, ['--command', cmd, '--env', 'dev', '--summary', 's']).json();
   assert.equal(a.payload.cwd, 'infra');
   scrum(dir, ['approval', 'decide', a.id, 'approved']);
@@ -256,7 +256,7 @@ test('env add warns when an account is shared', () => {
 
 test('shared account: a command for dev that names dev is a normal change', () => {
   const dir = sharedSetup();
-  const cmd = 'cdk deploy --app cdk.out exam-dev-api';
+  const cmd = 'cdk deploy --app cdk.out exam-dev-api --require-approval never';
   const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's']).json();
   assert.equal(a.payload.risk, 'change');
   scrum(dir, ['approval', 'decide', a.id, 'approved']);
@@ -265,10 +265,10 @@ test('shared account: a command for dev that names dev is a normal change', () =
 
 test('shared account: a command that names another environment of the account is refused', () => {
   const dir = sharedSetup();
-  const cmd = 'cdk deploy --app cdk.out exam-lt-api';
+  const cmd = 'cdk deploy --app cdk.out exam-lt-api --require-approval never';
   assert.match(request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's']).stderr, /names lt, not dev/);
   // an approval recorded for dev (e.g. before the environments were registered) is not used either
-  const a = request(dir, ['--command', 'cdk deploy --app cdk.out exam-dev-api', '--cwd', 'infra', '--env', 'dev', '--summary', 's']).json();
+  const a = request(dir, ['--command', 'cdk deploy --app cdk.out exam-dev-api --require-approval never', '--cwd', 'infra', '--env', 'dev', '--summary', 's']).json();
   scrum(dir, ['approval', 'decide', a.id, 'approved']);
   const approvals = path.join(dir, 'scrum/approvals', `${a.id}.json`);
   const rec = JSON.parse(fs.readFileSync(approvals, 'utf8'));
@@ -282,7 +282,7 @@ test('shared account: a command that names another environment of the account is
 
 test('shared account: a command that names no environment is high-risk and asks again', () => {
   const dir = sharedSetup();
-  const cmd = 'cdk deploy --app cdk.out --all';
+  const cmd = 'cdk deploy --app cdk.out --all --require-approval never';
   assert.match(request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's']).stderr, /does not name environment dev/);
   const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'dev', '--summary', 's', '--loss', 'nothing, only creates']).json();
   assert.equal(a.payload.risk, 'high');
@@ -295,10 +295,39 @@ test('shared account: a command that names no environment is high-risk and asks 
 
 test('shared account: lt named in the command is still high-risk, as every non-dev environment', () => {
   const dir = sharedSetup();
-  const cmd = 'cdk deploy --app cdk.out exam-lt-api';
+  const cmd = 'cdk deploy --app cdk.out exam-lt-api --require-approval never';
   const a = request(dir, ['--command', cmd, '--cwd', 'infra', '--env', 'lt', '--summary', 's', '--loss', 'nothing']).json();
   assert.equal(a.payload.risk, 'high');
   assert.ok(!a.payload.reasons.some((r) => /not verified/.test(r)));
   scrum(dir, ['approval', 'decide', a.id, 'approved']);
   assert.equal(decision(evaluate(bash(path.join(dir, 'infra'), cmd), shared)), 'ask');
+});
+
+test('commands that would stop at a confirmation prompt are recognized', () => {
+  const flags = (c) => confirmationPrompts(c).map((p) => p.flag);
+  for (const [cmd, flag] of Object.entries({
+    'cdk deploy --app cdk.out exam-dev-iam': '--require-approval never',
+    'npx cdk deploy x --require-approval broadening': '--require-approval never',
+    'cdk deploy x --require-approval=any-change': '--require-approval never',
+    'cdk destroy x': '--force',
+    'pulumi up --plan=plan.json': '--yes',
+    'pulumi destroy': '--yes',
+    'terraform destroy': '-auto-approve',
+    'terraform apply -destroy': '-auto-approve',
+    'az stack group create --name x': '--yes',
+  })) assert.deepEqual(flags(cmd), [flag], cmd);
+  for (const cmd of [
+    'cdk deploy x --require-approval never', 'cdk deploy x --require-approval=never', 'cdk deploy x --yes', 'cdk destroy x --force', 'cdk destroy x -f',
+    'pulumi up --yes', 'pulumi up -y', 'terraform destroy -auto-approve', 'terraform apply tfplan', 'terraform apply -destroy -auto-approve',
+    'az stack group create --name x --yes', 'aws s3 rm s3://x/y', 'cdk diff', 'echo "cdk deploy x"',
+  ]) assert.deepEqual(flags(cmd), [], cmd);
+});
+
+test('a request for a command that would ask is refused before the user sees it', () => {
+  const dir = setup();
+  const r = request(dir, ['--command', 'cdk deploy --app cdk.out exam-dev-iam', '--env', 'dev', '--summary', 's']);
+  assert.notEqual(r.code, 0);
+  assert.match(r.stderr, /Add --require-approval never to cdk deploy/);
+  assert.match(scrum(dir, ['approval', 'list']).stdout, /\(none\)/);
+  assert.equal(request(dir, ['--command', 'cdk deploy --app cdk.out exam-dev-iam --require-approval never', '--env', 'dev', '--summary', 's']).code, 0);
 });

@@ -13,7 +13,7 @@ import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, n
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
 import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
-import { checkTarget, classifyCommand, hashPlan } from './lib/cloud.mjs';
+import { checkTarget, classifyCommand, confirmationPrompts, hashPlan } from './lib/cloud.mjs';
 import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
 
 const HELP = `scrum - state management CLI of the Scrumkit plugin
@@ -399,6 +399,11 @@ async function main() {
       if (!env) throw new ScrumError(`Environment not registered: ${flags.env}. Register it with scrum env add first`);
       if (env.kind === 'prod') throw new ScrumError('The agent never changes the production environment: its application is released through CI/CD, and its infrastructure is applied by the user in their own terminal (see "Production" in the iac skill)');
       if (typeof flags.summary !== 'string') throw new ScrumError('cloud request requires --summary (summary of the change plan: which resources are created / modified / deleted)');
+      // Refuse before the user is asked: the command would fail at its prompt and use up the approval
+      const prompts = confirmationPrompts(command);
+      if (prompts.length) {
+        throw new ScrumError(`The command would stop at a confirmation prompt that cannot be answered here, and the approval would be used up. Add ${prompts.map((x) => `${x.flag} to ${x.command}`).join(', ')} and request again; the user's approval takes the place of that prompt, so --summary must say which permissions and network rules change`);
+      }
       let planFile = typeof flags['plan-file'] === 'string' ? flags['plan-file'] : c.planFile;
       if (c.requiresPlanFile && !planFile) throw new ScrumError('Save the change plan before applying. E.g. terraform plan -out=tfplan, then terraform apply tfplan');
       let planHash = null;

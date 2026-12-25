@@ -76,7 +76,7 @@ Several non-production environments may share one account (for example dev, lt a
    - **Costs are told apart only by the `Environment` tag**: activate it as a cost allocation tag.
    - **If they also share IAM roles** (one deploy role, or the same application roles, for several environments), even IAM no longer separates them: a wrong value in a release or in the application's configuration reaches another environment, and with shared application roles, the dev application can read and write lt's and st's data. Recommend separate roles; when the user still wants shared ones, follow the provider reference's rules for it (for AWS: "When the environments share roles").
 2. **Record the decision in an ADR**: which environments share which account, and why; and which roles they share, if any.
-3. **Write every command so that it names its environment**: deploy one stack at a time by its name (`cdk deploy --app cdk.out exam-lt-api`, not `--all`), pass the environment explicitly (`-c env=lt`), keep Terraform plans per environment (`infra/envs/lt/`, or `tfplan-lt`). Then the gate can check it, and a dev change stays a normal change.
+3. **Write every command so that it names its environment**: deploy one stack at a time by its name (`cdk deploy --app cdk.out exam-lt-api --require-approval never`, not `--all`), pass the environment explicitly (`-c env=lt`), keep Terraform plans per environment (`infra/envs/lt/`, or `tfplan-lt`). Then the gate can check it, and a dev change stays a normal change.
 
 ## The change flow
 
@@ -96,12 +96,16 @@ Several non-production environments may share one account (for example dev, lt a
 | Tool | Generate the plan | Apply |
 | --- | --- | --- |
 | Terraform / OpenTofu | `terraform plan -out=tfplan` | `terraform apply tfplan` |
-| AWS CDK | `cdk diff` and `cdk synth` (the plan is the `cdk.out` directory) | `cdk deploy --app cdk.out <stack>` |
+| AWS CDK | `cdk diff` and `cdk synth` (the plan is the `cdk.out` directory) | `cdk deploy --app cdk.out <stack> --require-approval never` |
 | Pulumi | `pulumi preview --save-plan=plan.json` | `pulumi up --plan=plan.json --yes` |
 | CloudFormation / SAM | Create a change set and review it | Execute that change set |
-| Bicep (deployment stacks) | `az deployment group what-if` with the same template and parameters, output saved | `az stack group create ...` with that template and parameters |
+| Bicep (deployment stacks) | `az deployment group what-if` with the same template and parameters, output saved | `az stack group create ... --yes` with that template and parameters |
 
 A Terraform `apply` without a plan file is rejected by the hook.
+
+**The command must run without asking anything.** You have no terminal to answer a prompt: the command fails, and its approval is already used. For example, `cdk deploy` asks by default whenever a change broadens IAM permissions or security group rules. So turn the tool's own confirmation off in the command (`--require-approval never` for `cdk deploy`, `--force` for `cdk destroy`, `--yes` for Pulumi and Azure deployment stacks, `-auto-approve` for `terraform destroy`); `scrum cloud request` refuses the ones it knows without it. The user's approval in step 4 takes the place of that confirmation, so the summary must name every permission and network change.
+
+This is only for commands you run. In the commands you give the user for production, leave these flags out, so the tool asks them once more.
 
 ### 3. Understand the plan
 
@@ -125,8 +129,8 @@ scrum cloud request \
 ```
 
 - `--command` is the one command that will later be run **exactly as written**. The hook compares the full text of the command; a single character of difference gets it rejected. Do not plan to add anything to it later: no `| grep`, `| tail`, `2>&1` or `; echo`. Read the full output instead.
-- `--cwd` is the directory the command must run in (default: the directory `scrum cloud request` is run from). Give it whenever the command depends on its directory, such as `--cwd infra` for `cdk deploy --app cdk.out`. The hook checks it before the approval is used: run from the wrong directory, the command is rejected and the approval stays valid.
-- In `--summary`, state clearly, in words the user understands, what is created, changed, and deleted.
+- `--cwd` is the directory the command must run in (default: the directory `scrum cloud request` is run from). Give it whenever the command depends on its directory, such as `--cwd infra` for `cdk deploy --app cdk.out <stack> --require-approval never`. The hook checks it before the approval is used: run from the wrong directory, the command is rejected and the approval stays valid.
+- In `--summary`, state clearly, in words the user understands, what is created, changed, and deleted, and every change to permissions and network rules.
 - For high-risk operations, add `--loss` to state what will be lost (e.g. `--loss "The RDS instance will be recreated and all data in it will be lost; there is no backup to restore from"`). When nothing at all will be lost, state the reason for that too. When the command itself is a delete-type command, the environment is not the dev environment, or the environment shares its account and the command does not name it, it is automatically treated as high-risk; when the plan contains deletes, recreates, data store changes, or changes to permissions or public networking, add `--high-risk` yourself.
 - When you do not know what level a command is: `scrum cloud classify --command "<command>"`.
 

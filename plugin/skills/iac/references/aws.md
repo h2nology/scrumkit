@@ -133,7 +133,7 @@ When environments share an account (see "Environments that share an account" in 
 - **Secrets Manager and SSM Parameter Store paths per environment** (`exam/lt/*`, `/exam/lt/*`), and the KMS keys per environment when they are customer-managed.
 - **Networks**: a VPC per environment with CIDRs that do not overlap, so one environment's security groups never admit another's traffic.
 - **Quotas**: list the shared quotas the NFR cares about (Lambda concurrent executions, API Gateway throttling, RDS connections) in `architecture.md`; reserve concurrency per environment, or keep a load-test environment in its own account.
-- **Deploy one named stack per command**: `cdk deploy --app cdk.out exam-lt-api`, never `--all`, so the safety gate can tell which environment changes.
+- **Deploy one named stack per command**: `cdk deploy --app cdk.out exam-lt-api --require-approval never`, never `--all`, so the safety gate can tell which environment changes.
 
 ### When the environments share roles
 
@@ -154,7 +154,7 @@ The user may want the environments of the account to use the same IAM roles: one
 ## Other AWS rules
 
 - **Bootstrap**: `cdk bootstrap` creates roles and a bucket in each account; it is a change that needs approval (high-risk: it creates IAM). Bootstrap each environment's account once; the user does it for production. Do not trust the CI/CD account (`--trust`): the pipelines deploy no infrastructure, and the release stacks go through the per-environment deploy roles. Environments that share an account share its bootstrap too.
-- **Plan and apply**: `cdk diff <stack>` and `cdk synth` (the plan is `cdk.out`), then `cdk deploy --app cdk.out <stack>`. Deploy one stack per approval, in order: IAM, network, data, app.
+- **Plan and apply**: `cdk diff <stack>` and `cdk synth` (the plan is `cdk.out`), then `cdk deploy --app cdk.out <stack> --require-approval never`. Without that flag, CDK asks before it broadens IAM permissions or security group rules, and fails when there is no terminal; the approval in the safety gate takes its place. Leave the flag out of the commands the user runs for production, and do not set `requireApproval` in `cdk.json`, which would turn it off there too. Deploy one stack per approval, in order: IAM, network, data, app.
 - **Tags**: `Tags.of(app).add('Project', …)`, `Environment`, `ManagedBy=cdk` in `bin/app.ts`.
 - **Data protection**: `removalPolicy: RETAIN` and deletion protection on data stores in every environment except dev; point-in-time recovery for DynamoDB and backups for RDS where the NFR asks for RPO.
 - **Context and feature flags**: commit `cdk.json` and `cdk.context.json` so lookups give the same result everywhere.

@@ -99,7 +99,7 @@ Enforce the rules with checks that run in CI on the compiled templates (`az bice
 
 ## Other Azure rules
 
-- **Plan and apply**: preview with `az deployment group what-if` on the same template and parameters and save the output, then apply with `az stack group create --name <stack> --resource-group <rg> --template-file main.<layer>.bicep --parameters params/<env>.bicepparam --action-on-unmanage detachAll --deny-settings-mode denyWriteAndDelete`. One layer per approval, in order. Moving `--action-on-unmanage` to `deleteAll` or `deleteResources` is high-risk: it deletes what the template no longer lists.
+- **Plan and apply**: preview with `az deployment group what-if` on the same template and parameters and save the output, then apply with `az stack group create --name <stack> --resource-group <rg> --template-file main.<layer>.bicep --parameters params/<env>.bicepparam --action-on-unmanage detachAll --deny-settings-mode denyWriteAndDelete --yes` (leave `--yes` out of the commands the user runs for production). One layer per approval, in order. Moving `--action-on-unmanage` to `deleteAll` or `deleteResources` is high-risk: it deletes what the template no longer lists.
 - **Deny settings**: use the stack's deny settings so resources can only be changed through the stack, and exclude the CI/CD identity.
 - **Tags**: `Project`, `Environment`, `ManagedBy=bicep` on every resource group and resource (a shared `tags` object, plus Azure Policy to require them).
 - **Data protection**: resource locks (`CanNotDelete`) on data stores, soft delete and purge protection on Key Vault, soft delete on Storage, backups and point-in-time restore on databases, in every environment except dev.

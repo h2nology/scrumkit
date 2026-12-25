@@ -129,3 +129,24 @@ You may combine a few closely related small decisions into one approval, but do 
 - Cloud resource changes must go through the flow in the `iac` skill. CI/CD releases only the application and never applies infrastructure. You change nothing in the production environment: its application is released through CI/CD, and its infrastructure is applied by the user.
 - Secrets must never be written into the repository.
 - Do not make up results. If a test was not run, say it was not run. If it failed, say it failed.
+
+## 6. Container images
+
+**Take container images from a cloud provider's public registry, not from Docker Hub.** Docker Hub limits anonymous pulls per IP address, and CI machines share theirs, so builds fail for reasons that have nothing to do with the code. This applies to every image the project names: `FROM` lines, `docker compose` files, CI job and service containers, Kubernetes manifests, the IaC, and Testcontainers.
+
+Use the first of these that has the image:
+
+1. The public registry of the cloud the project runs on:
+   - AWS: Amazon ECR Public. Docker's official images are under `public.ecr.aws/docker/library/` (`public.ecr.aws/docker/library/node:22-slim`), the Lambda base images under `public.ecr.aws/lambda/`. Search on `https://gallery.ecr.aws`; that is the website, and images are pulled from `public.ecr.aws`.
+   - Google Cloud: `mirror.gcr.io/library/` (a cache of frequently pulled Docker Hub images, so not every tag is there), `gcr.io/distroless/`.
+   - Azure: Microsoft Artifact Registry, `mcr.microsoft.com` (Microsoft's own images; it is not a mirror of Docker's official images).
+2. `public.ecr.aws`, whichever cloud the project uses, or none.
+3. The publisher's own registry (for example `ghcr.io` or `quay.io`).
+4. Docker Hub, only when none of the above has the image. Write the reason in a comment next to the image, and have CI log in to Docker Hub or pull through a cache in the project's own registry.
+
+- A name without a registry means Docker Hub: `FROM node:22` and `image: postgres:17` break this rule. Always write the registry.
+- Confirm that the exact image and tag exist before writing them down (`docker manifest inspect <image>`); do not guess a path. In someone else's namespace, check that the publisher is the real one.
+- Pin the version, never `latest`, and use the same image locally, in CI and in the environments.
+- ECR Public limits anonymous pulls too, less strictly. When CI has AWS credentials, log in first: `aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws`.
+- Images that the CI service itself provides for its jobs (for example CircleCI's `cimg/*`) may stay as that service documents them.
+- This is about the images the project builds on. The images it builds itself go to its own private registry (ECR, Artifact Registry, ACR).

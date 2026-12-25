@@ -6,6 +6,10 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ## Unreleased
 
+### Changed
+
+- Container images come from a cloud provider's public registry (`public.ecr.aws`, `mirror.gcr.io`, `mcr.microsoft.com`) before Docker Hub, in Dockerfiles, `docker compose` files, CI and tests. Docker Hub is the last resort, with the reason written next to the image. See "Container images" in `docs/conventions.md`.
+
 ### Fixed
 
 - A cloud change no longer needs a second approval because the tool stopped at its own confirmation prompt. The commands Claude runs now turn that prompt off (`cdk deploy --require-approval never`, `az stack ... --yes`), and `scrum cloud request` refuses a CDK, Pulumi, Terraform or Azure deployment stack command that would still ask, before the user is asked to approve it. Commands the user runs for production keep the prompt.
@@ -13,6 +17,8 @@ Versions before 0.1.7 are not listed here; see the git history.
 ### Check your existing documents
 
 If `scrum/` or the README of the project records `cdk deploy` or `az stack` commands for Claude to run in non-production environments, add the flag there too.
+
+Look for images without a registry in the Dockerfiles, `docker compose` files and CI configuration (`FROM node:22`, `image: postgres:17`): they are pulled from Docker Hub. Also check `cicd.md` and `cicd.yaml` where they name images.
 
 ## 0.1.8 - 2026-12-24
 

@@ -49,6 +49,8 @@ These are steps, not necessarily separate jobs. Split them into jobs only when t
 
 Decide: which CI service to use (depending on where the code is hosted), which checks are required for merging, and how to use caching to make it fast (the dependency store by lock-file hash, the build cache, and the container images of the E2E stack).
 
+Every image the pipeline uses or builds on (base images, job images, service containers) comes from a cloud provider's public registry before Docker Hub: follow "Container images" in `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
+
 #### Acceptance on the environment
 
 After every release to an environment, the release pipeline runs the smoke tests (see "Smoke tests"). For the development branch, also give the release pipeline an `e2e` job after the smoke tests that runs every Gherkin scenario against the dev environment through its public entry point; each Story's acceptance and the Sprint's final acceptance read its result. It uses data set up for the tests and cleans it up, and it never runs against production.

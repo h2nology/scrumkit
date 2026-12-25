@@ -70,6 +70,7 @@ Goal: an empty project that runs end to end and in which writing business code c
    - Before creating any directory or writing the first unit test, read "Code structure" in `scrum/tech/architecture/architecture.md` and "In the right place" in `scrumkit:tdd`, and put the code and the tests where they say. When `architecture.md` does not say where the tests live, stop and add it first (see "Filling a gap in an accepted ADR" in `scrumkit:architecture`)
    - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with line, branch, function and statement coverage measured where the tool supports them, each with the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrumkit:e2e`)
    - A minimal health check (for example, a `/health` endpoint and a home page), together with one corresponding unit test and one E2E scenario, to prove that the whole chain works
+   - When there is a Dockerfile or a `docker compose` file: choose the images as described in "Container images" in `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md` (a cloud provider's public registry such as `public.ecr.aws` before Docker Hub)
    - Write how to start it locally into the README
    - `.gitignore` must contain `.env`, build output, and the IaC state
 2. **Confirm that it works locally**: actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.

@@ -49,7 +49,7 @@ Let the Gherkin scenarios drive. The scenarios state the behavior seen from the 
 - **Fast, independent, repeatable**: no dependence on the execution order, no dependence on state left behind by other tests, no dependence on real time or random numbers (inject the clock and the random number source as dependencies), no network access.
 - **Assertions must be specific**: verify concrete values; do not merely verify "not null" or "no exception was thrown".
 - **Test both boundaries and errors**: empty, zero, maximum, exactly on the boundary, wrong format, no permission, failure of a service that is depended on.
-- **Use test doubles with restraint**: replace only what is truly external (the network, time, external services). Test database access against a real database as far as possible (in-memory or in a container); do not mock away the SQL as well. The more you mock, the less the tests prove.
+- **Use test doubles with restraint**: replace only what is truly external (the network, time, external services). Test database access against a real database as far as possible (in-memory or in a container, with its image chosen as described in "Container images" in `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`); do not mock away the SQL as well. The more you mock, the less the tests prove.
 
 ## Frontend
 

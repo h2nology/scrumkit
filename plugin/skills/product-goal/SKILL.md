@@ -11,6 +11,8 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 
 Ask the user to describe in their own words what system they want to build, who it is for, and what problem it solves. If the user has existing material (requirements documents, screenshots of the existing system, competing products), ask them to provide it. Then proceed in the order below. At every step, present your draft first and then let the user modify it; do not make them think it up from scratch.
 
+In Sprint 0, record these tasks as you start and finish each (`scrum sprint0 product-goal <task> in_progress|done`): `personas` (1-1), `scenarios` (1-2), `story-map` (1-3), `backlog` (1-4), `platforms` (2), `languages` (3). Outside Sprint 0, record none.
+
 ## 1. Business goals → initial Product Backlog
 
 ### 1-1. Personas

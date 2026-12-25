@@ -19,6 +19,8 @@ The non-functional requirements determine the architecture and the cost. Set the
 
 ## Items to determine
 
+In Sprint 0, record these tasks as you start and finish each (`scrum sprint0 nfr <task> in_progress|done`): `availability`, `performance`, `operations`, `security`, `regulations`, one per category below. A category is done when its values are settled with the user.
+
 ### Availability
 - Availability rate (SLA): for example, 99.9% (at most about 43 minutes of downtime per month) or 99.99% (about 4 minutes)
 - Service hours: 24 hours, or business hours only; whether planned maintenance downtime is allowed

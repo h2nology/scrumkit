@@ -78,6 +78,11 @@ const EVENTS: Record<string, Describer> = {
   'sprint0.step': (e, tr) =>
     e.step && e.status ? tr.t('events.sprint0Step', { step: tr.tx('sprint0Step', e.step), status: tr.tx('stepStatus', e.status) }) : null,
 
+  'sprint0.task': (e, tr) =>
+    e.step && e.task && e.status
+      ? tr.t('events.sprint0Task', { step: tr.tx('sprint0Step', e.step), task: tr.tx('sprint0Task', e.task), status: tr.tx('stepStatus', e.status) })
+      : null,
+
   'constitution.added': (e, tr) => {
     // "Constitution: added rule C-001: No console.log"
     const m = /added rule (\S+?)(?:: (.+))?$/.exec(e.message ?? '');
@@ -110,6 +115,9 @@ export function describeNext(status: Status | null | undefined, tr: Translator):
 
   const b = status?.backlog;
   if (status?.phase === 'sprint0') {
+    if (next.skill === 'sprint0' && next.step && next.task) {
+      return tr.t('next.sprint0Task', { step: tr.tx('sprint0Step', next.step), task: tr.tx('sprint0Task', next.task) });
+    }
     if (next.skill === 'sprint0' && next.step) return tr.t('next.sprint0Step', { step: tr.tx('sprint0Step', next.step) });
     if (next.skill === 'refinement') return tr.t('next.sprint0Done');
     return fallback;

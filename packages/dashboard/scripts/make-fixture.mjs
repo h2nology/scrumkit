@@ -810,7 +810,7 @@ components:
   fs.writeFileSync(plan, 'fake terraform plan: + aws_dynamodb_table.exam\n');
   pending.cloud = json('cloud', 'request', '--command', 'terraform apply infra/tfplan', '--env', 'dev',
     '--summary', 'Creates 1 DynamoDB table (exam) and 1 Lambda function (submit-exam), and changes 1 API Gateway route. Nothing is deleted.', '--plan-file', 'infra/tfplan', '--cost', 'About $3 per month');
-  pending.cloudHigh = json('cloud', 'request', '--command', 'terraform destroy -target=aws_dynamodb_table.exam_old', '--env', 'staging',
+  pending.cloudHigh = json('cloud', 'request', '--command', 'terraform destroy -auto-approve -target=aws_dynamodb_table.exam_old', '--env', 'staging',
     '--summary', 'Deletes the old DynamoDB table exam_old.', '--loss', 'All data in the exam_old table (about 1,200 test answer sheets). There is no backup.', '--cost', 'About $1 less per month');
 
   return { root, pending: Object.fromEntries(Object.entries(pending).map(([k, v]) => [k, v.id])) };

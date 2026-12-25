@@ -130,9 +130,11 @@ export interface ScrumEvent {
   sprint?: number | null;
   story?: string | null;
   approval?: string;
-  /** Present on step events (story.step, sprint.step, sprint0.step). */
+  /** Present on step events (story.step, sprint.step, sprint0.step, sprint0.task). */
   step?: string;
-  /** Present on sprint0.step. */
+  /** Present on sprint0.task: a task inside the step. */
+  task?: string;
+  /** Present on sprint0.step and sprint0.task. */
   status?: string;
 }
 
@@ -140,7 +142,8 @@ export interface Status {
   initialized: boolean;
   projectName?: string;
   phase?: 'sprint0' | 'refinement' | 'sprint';
-  sprint0?: { step: string; label: string; status: StepStatus }[];
+  /** `tasks` is empty for a step without tasks. */
+  sprint0?: { step: string; label: string; status: StepStatus; tasks?: { task: string; label: string; status: StepStatus }[] }[];
   backlog?: { total: number; draft: number; ready: number; planned: number; inProgress: number; done: number };
   sprint?: {
     number: number;
@@ -153,7 +156,7 @@ export interface Status {
     stories: { id: string; title: string; status: string; points?: number | null; step?: string | null }[];
   } | null;
   velocity?: { sprint: number; velocity: number | null }[];
-  next?: { skill?: string | null; reason?: string; waiting?: string[]; step?: string; delegate?: string; alternative?: string | null };
+  next?: { skill?: string | null; reason?: string; waiting?: string[]; step?: string; task?: string; delegate?: string; alternative?: string | null };
 }
 
 export interface StoryMap {

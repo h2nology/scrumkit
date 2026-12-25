@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Decide the project's architecture, have it written as IaC, and draw the architecture diagrams from the IaC. Use when building the technical foundation in Sprint 0, and later whenever implementing a Story requires changing the architecture.
+description: Decide the project's architecture, have it written as IaC, and draw the architecture diagrams from the IaC. Use when building the technical foundation in Sprint 0 (its last step), and later whenever implementing a Story requires changing the architecture.
 user-invocable: false
 ---
 
@@ -18,6 +18,8 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/produc
 4. **Check** that the diagram and the IaC match, commit both together, and tell the user in a few sentences the overall shape, the approximate monthly cost, that nothing has been applied yet, and that the diagrams are on the dashboard.
 
 Without cloud services there is no IaC and no deployment diagram: go from step 1 to step 3.
+
+In Sprint 0, record steps 1, 2 and 3 as the tasks `architecture`, `iac` and `diagram` when you start and finish each (`scrum sprint0 environment <task> in_progress|done`).
 
 ## Cloud-specific rules
 

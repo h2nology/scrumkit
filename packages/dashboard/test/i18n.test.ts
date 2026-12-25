@@ -4,6 +4,7 @@ import { matchLocale, resolveLocale } from '../src/web/i18n/resolve';
 import { MESSAGES, createTranslator, messageKeys } from '../src/web/i18n/translate';
 import { LOCALES, type Locale } from '../src/web/i18n/types';
 import type { Status } from '../src/web/lib/types';
+import { SPRINT0_TASKS } from '../../../plugin/scripts/lib/store.mjs';
 
 const tr = Object.fromEntries(LOCALES.map((l) => [l, createTranslator(l)])) as Record<Locale, ReturnType<typeof createTranslator>>;
 const CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
@@ -159,10 +160,18 @@ describe('activity feed', () => {
     expect(describeEvent(s0, tr['zh-CN'], ctx)).toBe('Sprint 0 / UI \u4e3b\u9898\u8bbe\u8ba1\uff1a\u5b8c\u6210');
     expect(describeEvent(s0, tr.ja, ctx)).toBe('Sprint 0 / UI \u30c6\u30fc\u30de\u306e\u30c7\u30b6\u30a4\u30f3\uff1a\u5b8c\u4e86');
 
+    const task = { type: 'sprint0.task', step: 'environment', task: 'iac', status: 'done', message: 'Sprint 0 / environment / iac: done' };
+    expect(describeEvent(task, tr.en, ctx)).toBe('Sprint 0 / Build the technical foundation and the development environment / Write and validate the IaC: Done');
+    expect(new Set(all(task)).size).toBe(LOCALES.length);
+
     const sp = { type: 'sprint.step', sprint: 2, step: 'acceptance', message: 'Sprint 2: acceptance' };
     expect(describeEvent(sp, tr.en, ctx)).toBe('Sprint 2: Sprint Review');
     expect(describeEvent(sp, tr['zh-CN'], ctx)).toBe('Sprint 2\uff1aSprint Review');
     expect(describeEvent(sp, tr.ja, ctx)).toBe('Sprint 2\uff1aSprint Review');
+  });
+
+  it('has a name for every Sprint 0 task in every language', () => {
+    for (const task of Object.values(SPRINT0_TASKS).flat()) for (const l of LOCALES) expect(tr[l].tx('sprint0Task', task, ''), `${l} ${task}`).not.toBe('');
   });
 
   it('renders approval events with the title of the approval', () => {
@@ -239,6 +248,8 @@ describe('next step', () => {
     expect(describeNext(waiting, tr['zh-CN'])).toBe('\u6709 2 \u4e2a\u4e8b\u9879\u5728\u7b49\u5f85\u4f60\u786e\u8ba4\u3002');
     expect(describeNext(waiting, tr.ja)).toBe('2 \u4ef6\u304c\u627f\u8a8d\u5f85\u3061\u3067\u3059\u3002');
 
+    const task: Status = { ...base, next: { skill: 'sprint0', step: 'environment', task: 'ci', reason: 'x' } };
+    expect(describeNext(task, tr.en)).toBe('Next step of Sprint 0: Build the technical foundation and the development environment / CI checks run');
     const step: Status = { ...base, next: { skill: 'sprint0', step: 'nfr', delegate: 'nfr', reason: 'Next step of Sprint 0: Define the non-functional requirements' } };
     expect(describeNext(step, tr.en)).toBe('Next step of Sprint 0: Define the non-functional requirements');
     expect(describeNext(step, tr['zh-CN'])).toBe('Sprint 0 \u7684\u4e0b\u4e00\u6b65\uff1a\u786e\u5b9a\u975e\u529f\u80fd\u6027\u9700\u6c42');

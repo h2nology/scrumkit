@@ -1,6 +1,6 @@
 ---
 name: cicd
-description: Design and set up CI/CD and secret management. Use in Sprint 0 for the design (building the technical foundation) and the setup (dev environment setup), and later whenever the pipeline needs to change.
+description: Design and set up CI/CD and secret management. Use in Sprint 0 for the design and then the setup (both in its last step), and later whenever the pipeline needs to change.
 argument-hint: "[design|setup]"
 user-invocable: false
 ---
@@ -9,7 +9,7 @@ user-invocable: false
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/adr/`, `scrum/tech/architecture/architecture.md`, and `scrum/product/nfr.md` (release method, security).
 
-There are two phases: **design** (tech-foundation in Sprint 0) and **setup** (environment in Sprint 0).
+There are two phases: **design** and **setup**, both in the last step of Sprint 0 (`environment`).
 
 ## Service-specific rules
 

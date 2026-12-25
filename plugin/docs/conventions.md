@@ -64,6 +64,7 @@ While the plugin is enabled, the `scrum` command is available in Bash. Run `scru
 scrum status                    # current progress (for humans); add --json for structured data
 scrum next --json               # what to do next
 scrum sprint0 <step> in_progress|done|skipped
+scrum sprint0 <step> <task> in_progress|done|skipped   # a task inside a step; see scrum help
 scrum backlog list|add|show|update|reorder
 scrum story start|step|done|reopen <id>
 scrum sprint create|show|step|add|close|abort|velocity

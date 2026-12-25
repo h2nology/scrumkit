@@ -164,7 +164,7 @@ After approval, **run the command from the request exactly as written**, in the 
 
 ## Additional things to do on the first setup in Sprint 0
 
-The code was written and validated in the technical foundation step. Now generate the plan from it and apply it; do not write it again.
+The code was written and validated in the design part of the same step. Now generate the plan from it and apply it; do not write it again.
 
 - **Budget alerts**: set a budget for this project and a notification when it is exceeded (ask the user who the notification goes to).
 - **Remote state**: with locking, encrypted, with versioning turned on.

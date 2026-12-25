@@ -10,6 +10,8 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/produc
 
 If the `ui-ux-pro-max:ui-ux-pro-max` skill is available, invoke it first to obtain a basis for the design (style, color palette, font pairing, UX guidelines), then follow the process below.
 
+In Sprint 0, record these tasks as you start and finish each (`scrum sprint0 ui-theme <task> in_progress|done`): `ui-requirements` (1), `ui-library` (2), `workbench` (3), `themes` (4A or 4B, done when the user has chosen or approved), `design-system` (5). Section 6 belongs to the environment step.
+
 ## 1. Ask first
 
 - Is there an existing UI design that can be imported? (design files, Figma, an existing system, the company's brand guidelines or design system)

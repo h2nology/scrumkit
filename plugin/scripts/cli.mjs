@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  PROMOTION_WAYS, SPRINT0_STEPS, ScrumError, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
+  PROMOTION_WAYS, SPRINT0_STEPS, SPRINT0_TASKS, ScrumError, sprint0Tasks, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
   requireInitialized, scrumDir, writeJson, writeState,
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
@@ -28,6 +28,12 @@ const HELP = `scrum - state management CLI of the Scrumkit plugin
                          promotion=pull-request|merge             how a change moves to the next environment branch
   scrum state get | set <key>=<value>...          key: phase / sprint / sprintStep / story / storyStep
   scrum sprint0 <step> <pending|in_progress|done|skipped>
+  scrum sprint0 <step> <task> <pending|in_progress|done|skipped>
+                         product-goal: personas, scenarios, story-map, backlog, platforms, languages
+                         nfr: availability, performance, operations, security, regulations
+                         tech-foundation: repository, technology
+                         ui-theme: ui-requirements, ui-library, workbench, themes, design-system
+                         environment: architecture, iac, diagram, cicd, skeleton, local-checks, remote, ci, cloud, release
   scrum event --type <type> --message <text>
 
   scrum backlog list [--status <s>] [--json]
@@ -203,9 +209,26 @@ async function main() {
       return out(state);
     }
     case 'sprint0': {
-      const [status] = rest;
+      const status = rest.at(-1);
+      const task = rest.length > 1 ? rest[0] : null;
       if (!SPRINT0_STEPS.includes(sub)) throw new ScrumError(`step must be one of: ${SPRINT0_STEPS.join(' / ')}`);
       const state = readState(root);
+      if (task) {
+        const tasks = SPRINT0_TASKS[sub];
+        if (!tasks) throw new ScrumError(`${sub} has no tasks`);
+        if (!tasks.includes(task)) throw new ScrumError(`task of ${sub} must be one of: ${tasks.join(' / ')}`);
+        state.sprint0Tasks = { ...state.sprint0Tasks, [sub]: { ...state.sprint0Tasks?.[sub], [task]: status } };
+        // Working on a task means that its step is being worked on.
+        if (status === 'in_progress') state.sprint0[sub] = 'in_progress';
+        writeState(root, state);
+        appendEvent(root, { type: 'sprint0.task', step: sub, task, status, message: `Sprint 0 / ${sub} / ${task}: ${status}` });
+        return out(sprint0Tasks(state, readConfig(root), sub));
+      }
+      // Only when its tasks are tracked at all: a step from before tasks existed can still be completed.
+      if (status === 'done' && state.sprint0Tasks?.[sub]) {
+        const open = sprint0Tasks(state, readConfig(root), sub).filter((x) => !['done', 'skipped'].includes(x.status));
+        if (open.length) throw new ScrumError(`${sub} still has unfinished tasks: ${open.map((x) => x.task).join(', ')}. Finish them, or record what really happened with scrum sprint0 ${sub} <task> done|skipped`);
+      }
       state.sprint0[sub] = status;
       writeState(root, state);
       appendEvent(root, { type: 'sprint0.step', step: sub, status, message: `Sprint 0 / ${sub}: ${status}` });

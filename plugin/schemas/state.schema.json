@@ -99,6 +99,295 @@
       },
       "additionalProperties": false
     },
+    "sprint0Tasks": {
+      "type": "object",
+      "description": "Progress of the tasks inside the Sprint 0 steps; a task without a record has not been tracked",
+      "properties": {
+        "product-goal": {
+          "type": "object",
+          "properties": {
+            "personas": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "scenarios": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "story-map": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "backlog": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "platforms": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "languages": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "nfr": {
+          "type": "object",
+          "properties": {
+            "availability": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "performance": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "operations": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "security": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "regulations": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "tech-foundation": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "technology": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "ui-theme": {
+          "type": "object",
+          "properties": {
+            "ui-requirements": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "ui-library": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "workbench": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "themes": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "design-system": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "environment": {
+          "type": "object",
+          "properties": {
+            "architecture": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "iac": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "diagram": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "cicd": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "skeleton": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "local-checks": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "remote": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "ci": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "cloud": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            },
+            "release": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "done",
+                "skipped"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "sprint": {
       "type": [
         "integer",

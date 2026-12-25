@@ -8,8 +8,10 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ### Changed
 
-- The IaC is written before the architecture diagram, and the deployment diagram is drawn from it. In Sprint 0 the IaC is written and validated in the technical foundation step, and only applied in the environment step. Later changes follow the same order: the IaC first, then the diagram, in one commit.
+- The IaC is written before the architecture diagram, and the deployment diagram is drawn from it. In Sprint 0 the IaC is written and validated first, and applied later in the same step. Later changes follow the same order: the IaC first, then the diagram, in one commit.
+- Step 3 of Sprint 0 now only chooses the technology (repository organization and technology stack). The architecture, the IaC, the diagram and the CI/CD design moved to step 7, right before they are built, with a pause for the user between design and setup. The internal step names (`tech-foundation`, `environment`) are unchanged.
 - The architecture and the CI/CD design no longer need an approval request. Claude confirms the choices behind them in the conversation with the AskUserQuestion tool, and their ADRs are accepted with the answer. Technology selection ADRs and cloud changes are approved as before.
+- The steps of Sprint 0, except the Constitution and the DoR / DoD, record the progress of the tasks inside them (`scrum sprint0 <step> <task> <status>`), and the dashboard and `/scrumkit:status` show them. A step whose tasks are recorded can be completed only when all of them are done or skipped.
 - In Sprint 0 the dev environment is created before the first release to it is run.
 - Container images come from a cloud provider's public registry (`public.ecr.aws`, `mirror.gcr.io`, `mcr.microsoft.com`) before Docker Hub, in Dockerfiles, `docker compose` files, CI and tests. Docker Hub is the last resort, with the reason written next to the image. See "Container images" in `docs/conventions.md`.
 - An application that is compiled or bundled uses a multi-stage Dockerfile: the first stage installs and builds, the final stage holds only what is needed to run. `.dockerignore` is an allowlist.
@@ -23,6 +25,8 @@ Versions before 0.1.7 are not listed here; see the git history.
 ### Check your existing documents
 
 An approval of type `architecture` or `cicd` that is still pending can be decided as before; no new ones are requested. Past ones stay valid.
+
+A project that is in the middle of one of these Sprint 0 steps shows the tasks it has already finished as not started. Ask Claude to check what exists and record it. This includes a project that finished step 3 under the old order: its architecture and CI/CD design are now tasks of step 7.
 
 Compare the deployment diagram in `architecture.md` with the IaC. Where they differ, find out which one is right, correct the IaC first if needed, and draw the diagram from it.
 

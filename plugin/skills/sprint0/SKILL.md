@@ -1,6 +1,6 @@
 ---
 name: sprint0
-description: Guide the user through Sprint 0 in order (Product Goal, non-functional requirements, technical foundation, UI theme, constitution, Definition of Ready/Done, dev environment setup). Use when the project has just been initialized and is still in Sprint 0; supports resuming after an interruption.
+description: Guide the user through Sprint 0 in order (Product Goal, non-functional requirements, technology selection, UI theme, constitution, Definition of Ready/Done, technical foundation and dev environment). Use when the project has just been initialized and is still in Sprint 0; supports resuming after an interruption.
 argument-hint: "[step]"
 ---
 
@@ -17,20 +17,21 @@ The purpose of Sprint 0 is to settle "what to build, to what level, with what, a
 3. For each step:
    - At the start, `scrum sprint0 <step> in_progress`
    - Invoke the corresponding skill according to the table below, or follow the instructions in this document
+   - `product-goal`, `nfr`, `tech-foundation`, `ui-theme` and `environment` consist of tasks. Record each one as you go, so that the dashboard shows it: `scrum sprint0 <step> <task> in_progress` when you start it, and `done` when it is finished (or `skipped`, telling the user why). The step can be set to `done` only when all of its recorded tasks are `done` or `skipped`. When you resume a step whose earlier tasks have no record, check what really exists and record it first
    - Write the output into `scrum/`, and get user approval for the items that need approval (for the architecture and CI/CD, confirm the choices in the conversation; see the conventions)
    - On completion, `scrum sprint0 <step> done`, then commit with the git skill
-4. Pause after completing each step, and tell the user what was done and what the next step is. Do not do the whole of Sprint 0 in one go.
+4. Pause after completing each step (and in the middle of step 7, where it says so), and tell the user what was done and what the next step is. Do not do the whole of Sprint 0 in one go.
 5. When everything is complete, see "Finishing".
 
 | Order | step | What to do | How |
 | --- | --- | --- | --- |
 | 1 | `product-goal` | Determine the Product Goal and build the initial Product Backlog | Invoke `scrumkit:product-goal` |
 | 2 | `nfr` | Determine the non-functional requirements | Invoke `scrumkit:nfr` |
-| 3 | `tech-foundation` | Build the technical foundation | See below |
+| 3 | `tech-foundation` | Repository organization and technology selection | See below |
 | 4 | `ui-theme` | UI theme design (when page development is involved) | Invoke `scrumkit:ui-design` |
 | 5 | `constitution` | Constitution (optional) | Invoke `scrumkit:constitution` |
 | 6 | `definitions` | Determine the Definition of Ready / Done | See below |
-| 7 | `environment` | Dev environment setup | See below |
+| 7 | `environment` | Architecture, IaC, CI/CD, and dev environment setup | See below |
 
 Steps that can be skipped:
 
@@ -39,16 +40,18 @@ Steps that can be skipped:
 
 The other steps cannot be skipped.
 
-## 3. Build the technical foundation (tech-foundation)
+## 3. Choose the technology (tech-foundation)
 
-Do these in order; the conclusion of each is the premise of the next:
+Do these in order; the conclusion of each is the premise of the next.
 
-1. **Repository organization**: a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. This is the first ADR, so first write the selection criteria as described in `scrumkit:tech-selection` (ask about the team and the constraints, then get `scrum/tech/adr/selection-criteria.md` approved), then score the options and write the ADR in its format.
-2. **Technology selection**: invoke `scrumkit:tech-selection`. Write one ADR for each decision.
-3. **Architecture, IaC first**: determine whether cloud services are used (`scrum config set usesCloud=true|false`); when they are, set the IaC tool the ADRs chose and register each environment (see "Registering environments" in `scrumkit:iac`). Then invoke `scrumkit:architecture`: it confirms the choices with the user in the conversation, has the IaC written and validated, and draws the architecture diagram from it.
-4. **CI/CD and secrets management**: invoke `scrumkit:cicd` for the design. When it needs a change in the infrastructure, change the IaC first, then the diagram.
+Record the tasks (their names are in parentheses) as in "How to proceed".
 
-This step makes the decisions and the designs, and the IaC code is one of them. It **applies nothing** and sets up no environment (that is step 7). At its end, the IaC, the architecture diagram and the CI/CD design must agree with each other.
+1. **Repository organization** (`repository`): a monorepo or multiple repositories; when using multiple repositories, whether to use git submodules. This is the first ADR, so first write the selection criteria as described in `scrumkit:tech-selection` (ask about the team and the constraints, then get `scrum/tech/adr/selection-criteria.md` approved), then score the options and write the ADR in its format.
+2. **Technology selection** (`technology`): invoke `scrumkit:tech-selection`. Write one ADR for each decision.
+
+When the cloud decision is made, record it: `scrum config set usesCloud=true|false`, and the chosen IaC tool with `scrum env set-iac <tool>`.
+
+This step only chooses the technology. The architecture, the IaC and the CI/CD are designed in step 7, right before they are built, so that nothing is settled long before it is tried. The UI theme and the constitution come in between because they need only the choices made here.
 
 ## 6. Determine the Definition of Ready / Done (definitions)
 
@@ -61,11 +64,21 @@ This step makes the decisions and the designs, and the IaC code is one of them. 
 3. The coverage threshold can be raised (`scrum config set coverageThreshold=<80 to 100>`); it cannot be set below 80. Explain to the user how coverage is calculated: line coverage is the lines of code executed when the unit tests run ÷ all executable lines; branch coverage the branches taken ÷ all branches (both sides of each `if`); function coverage the functions called ÷ all functions; statement coverage the statements executed ÷ all statements. They are measured automatically by the test tool, counting business code only, and measured in CI. **One threshold applies to every kind the tool measures**: each of them must reach it, because a high line coverage can still leave conditions untested. Turn branch measurement on where the tool needs it (`coverage run --branch`, for example).
 4. If there are changes, update the files, then request approval (type `definitions`, the artifacts are the two files).
 
-## 7. Dev environment setup (environment)
+## 7. Build the technical foundation and the development environment (environment)
 
-Goal: an empty project that runs end to end and in which writing business code can begin.
+Goal: a settled architecture, and an empty project that runs end to end and in which writing business code can begin.
 
-1. **Local dev environment**: set up the project skeleton according to the technology selection in the ADRs, around the IaC directory that already exists.
+Record the tasks (their names are in parentheses) as in "How to proceed". `iac`, `cloud` and `release` are skipped by themselves when `usesCloud` is false. This is the longest step: commit after each task, not only at the end.
+
+### Design
+
+1. **Architecture, IaC first** (`architecture` for the choices, then `iac`, then `diagram`): when cloud services are used, register each environment first (see "Registering environments" in `scrumkit:iac`). Then invoke `scrumkit:architecture`: it confirms the choices with the user in the conversation, has the IaC written and validated, and draws the architecture diagram from it. When the constitution has rules about directories or layers, check that they still fit the code structure decided here.
+2. **CI/CD and secrets management** (`cicd`): invoke `scrumkit:cicd` for the design. When it needs a change in the infrastructure, change the IaC first, then the diagram.
+3. **Pause here**: the IaC, the architecture diagram and the CI/CD design must now agree with each other, and nothing has been applied. Tell the user in a few sentences what was designed, the approximate monthly cost, and where to see it on the dashboard, and start building when they say to go on.
+
+### Setup
+
+4. **Local dev environment** (`skeleton`): set up the project skeleton according to the technology selection in the ADRs, around the IaC directory that already exists.
    - When there are pages: the UI component library and the chosen theme, taken from the design workbench (see "Apply it to the code" in `scrumkit:ui-design`)
    - Before creating any directory or writing the first unit test, read "Code structure" in `scrum/tech/architecture/architecture.md` and "In the right place" in `scrumkit:tdd`, and put the code and the tests where they say. When `architecture.md` does not say where the tests live, stop and add it first (see "Filling a gap in an accepted ADR" in `scrumkit:architecture`)
    - Directory structure, package management, static analysis, formatting, type checking, the unit test tool (with line, branch, function and statement coverage measured where the tool supports them, each with the threshold matching `coverageThreshold`), the E2E test tool (reading the feature files in `scrum/backlog/features/`; see "Setup" in `scrumkit:e2e`)
@@ -73,12 +86,12 @@ Goal: an empty project that runs end to end and in which writing business code c
    - When there is a Dockerfile or a `docker compose` file: choose the images as described in "Container images" in `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md` (a cloud provider's public registry such as `public.ecr.aws` before Docker Hub)
    - Write how to start it locally into the README
    - `.gitignore` must contain `.env`, build output, and the IaC state
-2. **Confirm that it works locally**: actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.
-3. **Publish the code to the repository**: ask the user for the remote repository's address. If there is none, ask them to create one. Confirm the environment branches with the user (`scrum config branches`, default `dev` → `test` → `main`, each with the environment it releases to); when the remote already has its own names, record them with `scrum config set branches=...`, and ask how promotions should be done (`scrum config set promotion=pull-request|merge`; a pull request the user merges is the default). Create the missing environment branches ("Creating the environment branches" in the git skill); after the user agrees, push them together with `setup/sprint-0`.
-4. **CI checks**: write the pipeline according to `scrum/tech/cicd.yaml`, and actually get the checks to run through once (invoke "Setup" in `scrumkit:cicd`). When the CI service itself is created by the IaC (for example CodePipeline), do item 5 first.
-5. **Cloud environment** (when `usesCloud` is true): invoke `scrumkit:iac` to apply the IaC written in step 3 to the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. When something has to change on the way, change the IaC first and then the diagram.
-6. **Release to dev** (when `usesCloud` is true): get the release of the health check to the dev environment to run through once, smoke tests included, as in "Setup" in `scrumkit:cicd`, and confirm that it works in the cloud.
-7. Put what has been set up into a checklist and tell the user: which things were actually verified, and which have not been done yet and why.
+5. **Confirm that it works locally** (`local-checks`): actually run static analysis, the unit tests, the E2E tests, and the build, and have them all pass.
+6. **Publish the code to the repository** (`remote`): ask the user for the remote repository's address. If there is none, ask them to create one. Confirm the environment branches with the user (`scrum config branches`, default `dev` → `test` → `main`, each with the environment it releases to); when the remote already has its own names, record them with `scrum config set branches=...`, and ask how promotions should be done (`scrum config set promotion=pull-request|merge`; a pull request the user merges is the default). Create the missing environment branches ("Creating the environment branches" in the git skill); after the user agrees, push them together with `setup/sprint-0`.
+7. **CI checks** (`ci`): write the pipeline according to `scrum/tech/cicd.yaml`, and actually get the checks to run through once (invoke "Setup" in `scrumkit:cicd`). When the CI service itself is created by the IaC (for example CodePipeline), do item 8 first.
+8. **Cloud environment** (`cloud`; when `usesCloud` is true): invoke `scrumkit:iac` to apply the IaC written in item 1 to the dev environment, including remote state with locking, budget alerts, and resource tags. All changes must go through the cloud safety gate. When something has to change on the way, change the IaC first and then the diagram.
+9. **Release to dev** (`release`; when `usesCloud` is true): get the release of the health check to the dev environment to run through once, smoke tests included, as in "Setup" in `scrumkit:cicd`, and confirm that it works in the cloud.
+10. Put what has been set up into a checklist and tell the user: which things were actually verified, and which have not been done yet and why.
 
 ## Finishing
 

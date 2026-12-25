@@ -1,5 +1,5 @@
 // Summarizes the current progress and decides what to do next.
-import { SPRINT0_STEPS, isInitialized, readConfig, readEvents, readState } from './store.mjs';
+import { SPRINT0_STEPS, isInitialized, readConfig, readEvents, readState, sprint0Tasks } from './store.mjs';
 import { listApprovals } from './approvals.mjs';
 import { readBacklog } from './backlog.mjs';
 import { listSprints } from './sprints.mjs';
@@ -7,11 +7,42 @@ import { listSprints } from './sprints.mjs';
 const SPRINT0_LABELS = {
   'product-goal': 'Define the Product Goal',
   nfr: 'Define the non-functional requirements',
-  'tech-foundation': 'Lay the technical foundation',
+  'tech-foundation': 'Choose the technology',
   'ui-theme': 'UI theme design',
   constitution: 'Constitution',
   definitions: 'Define the Definition of Ready / Done',
-  environment: 'Set up the development environment',
+  environment: 'Build the technical foundation and the development environment',
+};
+
+const SPRINT0_TASK_LABELS = {
+  personas: 'Personas',
+  scenarios: 'Core scenarios',
+  'story-map': 'Story Mapping',
+  backlog: 'Initial Product Backlog',
+  platforms: 'Platform goals',
+  languages: 'Multi-language support',
+  availability: 'Availability',
+  performance: 'Performance and scalability',
+  operations: 'Operations and maintenance',
+  security: 'Security',
+  regulations: 'Regulations and standards',
+  'ui-requirements': 'Requirements for the UI',
+  'ui-library': 'UI component library',
+  workbench: 'Design workbench',
+  themes: 'Design and choose the theme',
+  'design-system': 'Write the design system',
+  repository: 'Repository organization',
+  technology: 'Technology stack',
+  architecture: 'Architecture choices',
+  iac: 'Write and validate the IaC',
+  diagram: 'Architecture diagram',
+  cicd: 'CI/CD and secrets design',
+  skeleton: 'Project skeleton',
+  'local-checks': 'Local checks pass',
+  remote: 'Remote repository and branches',
+  ci: 'CI checks run',
+  cloud: 'Apply the IaC to dev',
+  release: 'Release to dev',
 };
 
 const SPRINT0_SKILLS = {
@@ -48,7 +79,15 @@ export function computeNext(root) {
   if (state.phase === 'sprint0') {
     const step = SPRINT0_STEPS.find((s) => !['done', 'skipped'].includes(state.sprint0[s]));
     if (step) {
-      return { skill: 'sprint0', step, delegate: SPRINT0_SKILLS[step], reason: `Next step of Sprint 0: ${SPRINT0_LABELS[step]}` };
+      const tasks = sprint0Tasks(state, readConfig(root), step);
+      const task = (tasks.find((x) => x.status === 'in_progress') ?? tasks.find((x) => x.status === 'pending'))?.task;
+      return {
+        skill: 'sprint0',
+        step,
+        ...(task && { task }),
+        delegate: SPRINT0_SKILLS[step],
+        reason: `Next step of Sprint 0: ${SPRINT0_LABELS[step]}${task ? ` / ${SPRINT0_TASK_LABELS[task]}` : ''}`,
+      };
     }
     return { skill: 'refinement', reason: 'Sprint 0 is complete; start Backlog Refinement' };
   }
@@ -86,7 +125,12 @@ export function buildStatus(root) {
     initialized: true,
     projectName: config.projectName,
     phase: state.phase,
-    sprint0: SPRINT0_STEPS.map((s) => ({ step: s, label: SPRINT0_LABELS[s], status: state.sprint0[s] })),
+    sprint0: SPRINT0_STEPS.map((s) => ({
+      step: s,
+      label: SPRINT0_LABELS[s],
+      status: state.sprint0[s],
+      tasks: sprint0Tasks(state, config, s).map((x) => ({ ...x, label: SPRINT0_TASK_LABELS[x.task] })),
+    })),
     backlog: {
       total: items.length,
       draft: count('draft'),
@@ -125,7 +169,10 @@ export function formatStatus(s) {
   lines.push(`Phase: ${PHASE[s.phase]}`);
   if (s.phase === 'sprint0') {
     lines.push('', 'Sprint 0:');
-    for (const st of s.sprint0) lines.push(`  ${MARK[st.status]} ${st.label}`);
+    for (const st of s.sprint0) {
+      lines.push(`  ${MARK[st.status]} ${st.label}`);
+      for (const x of st.tasks) lines.push(`      ${MARK[x.status]} ${x.label}`);
+    }
   }
   const b = s.backlog;
   lines.push('', `Product Backlog: ${b.total} total (draft ${b.draft} / ready ${b.ready} / planned ${b.planned} / in progress ${b.inProgress} / done ${b.done})`);

@@ -73,11 +73,11 @@ The 7 steps below are done in order on the branch `setup/sprint-0`, which is mer
 |---|---|---|---|
 | 1 | Product Goal | Define the product goal, personas and core scenarios, build the initial Product Backlog with Story Mapping, and decide the supported platforms and languages | The initial Backlog |
 | 2 | Non-functional requirements | Availability, performance and scalability, operations, security, regulations and standards | The non-functional requirements |
-| 3 | Technical foundation | Repository structure, technology selection (one ADR per decision), architecture, CI/CD and secret management. When the project uses the cloud, the IaC is written and validated first (nothing is applied yet), and the architecture diagram is drawn from it | The selection criteria and each technology ADR. The architecture and CI/CD choices are confirmed by answering questions in the conversation |
+| 3 | Technology selection | Repository structure and the technology stack (one ADR per decision) | The selection criteria and each ADR |
 | 4 | UI theme | Generate several candidate themes with the chosen UI component library; you preview them on the dashboard and pick one (skipped for projects without pages) | Which theme to use |
 | 5 | Constitution | The rules the project must follow, and whether each one is checked by a script or by an LLM (optional) | The Constitution |
 | 6 | DoR / DoD | Definition of Ready / Done | The DoR and DoD |
-| 7 | Development environment | Set up the project skeleton; get static checks, unit tests, E2E tests and the build passing locally; push to the remote repository and get one CI run through; when the project uses the cloud, apply the IaC to the dev environment and release a health check to it | Cloud resource changes |
+| 7 | Technical foundation and development environment | **Design**: the architecture, CI/CD and secret management. When the project uses the cloud, the IaC is written and validated first, and the architecture diagram is drawn from it. **Setup**: the project skeleton, with static checks, unit tests, E2E tests and the build passing locally; push to the remote repository and get one CI run through; when the project uses the cloud, apply the IaC to the dev environment and release a health check to it | Cloud resource changes. The architecture and CI/CD choices are confirmed by answering questions in the conversation |
 
 Some items of the DoD are the plugin's minimum and cannot be removed: all E2E tests of the Gherkin scenarios pass; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:
 

@@ -1,4 +1,5 @@
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot, GitBranch, KanbanSquare, Target } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Empty, PageHeader, STEP_ICON, Stat } from '@/components/bits';
 import { SprintBoard, sprintProgress } from '@/components/SprintBoard';
@@ -8,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useI18n } from '@/i18n';
 import { domId } from '@/lib/ids';
 import { useSnapshot } from '@/lib/store';
+import type { Status } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const SPRINT_STEPS = ['planning', 'implement', 'acceptance', 'retrospective'];
@@ -135,23 +137,70 @@ export function Overview() {
               <CardDescription id="overview-sprint0-progress">{t('overview.sprint0Progress', { done: st.sprint0?.filter((x) => ['done', 'skipped'].includes(x.status)).length ?? 0, total: st.sprint0?.length ?? 0 })}</CardDescription>
             </CardHeader>
             <CardContent>
-              <ol id="overview-sprint0-steps" className="grid gap-1.5 sm:grid-cols-2">
-                {(st.sprint0 ?? []).map((x, i) => {
-                  const m = STEP_ICON[x.status] ?? STEP_ICON.pending;
-                  return (
-                    <li key={x.step} id={domId('overview-sprint0-step', x.step)} className={cn('flex items-center gap-2.5 rounded-md border px-3 py-2', x.status === 'in_progress' && 'border-warning/50 bg-warning-soft/40')}>
-                      <m.icon className={cn('size-4 shrink-0', m.cls)} aria-hidden />
-                      {/* The step name is localized by its key; the server's English label is the fallback for unknown steps. */}
-                      <span className={cn('min-w-0 flex-1 text-sm', x.status === 'skipped' && 'text-muted-foreground line-through')}>{i + 1}. {tx('sprint0Step', x.step, x.label)}</span>
-                      <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{tx('stepStatus', x.status)}</span>
-                    </li>
-                  );
-                })}
-              </ol>
+              <Sprint0Steps steps={st.sprint0 ?? []} />
             </CardContent>
           </Card>
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** The steps of Sprint 0 with the tasks inside them. The tasks of a finished step are folded away until the user opens them. */
+function Sprint0Steps({ steps }: { steps: NonNullable<Status['sprint0']> }) {
+  const { t, tx } = useI18n();
+  // Only what the user has toggled; every other step follows its status.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  return (
+    <ol id="overview-sprint0-steps" className="grid gap-1.5">
+      {steps.map((x, i) => {
+        const m = STEP_ICON[x.status] ?? STEP_ICON.pending;
+        const tasks = x.tasks ?? [];
+        const finished = ['done', 'skipped'].includes(x.status);
+        const open = toggled[x.step] ?? !finished;
+        const listId = domId('overview-sprint0-tasks', x.step);
+        const row = (
+          <>
+            <m.icon className={cn('size-4 shrink-0', m.cls)} aria-hidden />
+            {/* The step name is localized by its key; the server's English label is the fallback for unknown steps. */}
+            <span className={cn('min-w-0 flex-1 text-sm', x.status === 'skipped' && 'text-muted-foreground line-through')}>{i + 1}. {tx('sprint0Step', x.step, x.label)}</span>
+            {tasks.length > 0 && (
+              <span id={domId('overview-sprint0-step-progress', x.step)} className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                {t('overview.sprint0Progress', { done: tasks.filter((k) => ['done', 'skipped'].includes(k.status)).length, total: tasks.length })}
+              </span>
+            )}
+            <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{tx('stepStatus', x.status)}</span>
+            {/* An empty space of the same width keeps the statuses of all steps in one column. */}
+            {tasks.length > 0 ? <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150', !open && '-rotate-90')} aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
+          </>
+        );
+        return (
+          <li key={x.step} id={domId('overview-sprint0-step', x.step)} className={cn('rounded-md border', x.status === 'in_progress' && 'border-warning/50 bg-warning-soft/40')}>
+            {tasks.length > 0 ? (
+              <button type="button" id={domId('overview-sprint0-step-toggle', x.step)} aria-expanded={open} aria-controls={listId} onClick={() => setToggled((v) => ({ ...v, [x.step]: !open }))}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left transition-colors duration-150 hover:bg-accent/50">
+                {row}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2.5 px-3 py-2">{row}</div>
+            )}
+            {tasks.length > 0 && (
+              <ol id={listId} hidden={!open} className={cn('mb-2 ml-5 mr-9 gap-1.5 border-l pl-4', open && 'grid')}>
+                {tasks.map((k) => {
+                  const km = STEP_ICON[k.status] ?? STEP_ICON.pending;
+                  return (
+                    <li key={k.task} id={domId('overview-sprint0-task', x.step, k.task)} aria-current={k.status === 'in_progress' ? 'step' : undefined} className="flex items-center gap-2 text-xs">
+                      <km.icon className={cn('size-3.5 shrink-0', km.cls)} aria-hidden />
+                      <span className={cn('min-w-0 flex-1', k.status === 'in_progress' && 'font-semibold', k.status === 'skipped' && 'text-muted-foreground line-through')}>{tx('sprint0Task', k.task, k.label)}</span>
+                      <span className="shrink-0 whitespace-nowrap text-muted-foreground">{tx('stepStatus', k.status)}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

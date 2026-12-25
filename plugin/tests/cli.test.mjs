@@ -84,6 +84,42 @@ test('Sprint 0 advances in order and moves on to refinement when complete', () =
   assert.equal(next.skill, 'refinement');
 });
 
+test('the tasks inside a Sprint 0 step are recorded and shown', () => {
+  const dir = tmpProject();
+  const tasks = (step) => Object.fromEntries(scrum(dir, ['status', '--json']).json().sprint0.find((x) => x.step === step).tasks.map((x) => [x.task, x.status]));
+  for (const s of ['product-goal', 'nfr']) scrum(dir, ['sprint0', s, 'done']);
+  assert.equal(scrum(dir, ['sprint0', 'tech-foundation', 'repository', 'in_progress']).code, 0);
+  assert.equal(scrum(dir, ['state', 'get']).json().sprint0['tech-foundation'], 'in_progress');
+  scrum(dir, ['sprint0', 'tech-foundation', 'repository', 'done']);
+  assert.equal(scrum(dir, ['next', '--json']).json().task, 'technology');
+  assert.match(scrum(dir, ['status']).stdout, /\[x\] Repository organization/);
+
+  // a step whose tasks are tracked is not complete before they are
+  const r = scrum(dir, ['sprint0', 'tech-foundation', 'done']);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /unfinished tasks: technology\./);
+  scrum(dir, ['sprint0', 'tech-foundation', 'technology', 'done']);
+  assert.equal(scrum(dir, ['sprint0', 'tech-foundation', 'done']).code, 0);
+
+  // without cloud services, the tasks that need them are skipped
+  scrum(dir, ['config', 'set', 'usesCloud=false']);
+  assert.deepEqual([tasks('environment').iac, tasks('environment').architecture], ['skipped', 'pending']);
+
+  // a step completed without task records shows its tasks as done
+  assert.equal(scrum(dir, ['sprint0', 'environment', 'done']).code, 0);
+  assert.deepEqual([tasks('environment').ci, tasks('environment').cloud], ['done', 'skipped']);
+
+  assert.notEqual(scrum(dir, ['sprint0', 'tech-foundation', 'nope', 'done']).code, 0);
+  assert.notEqual(scrum(dir, ['sprint0', 'environment', 'iac', 'finished']).code, 0);
+  assert.notEqual(scrum(dir, ['sprint0', 'nfr', 'iac', 'done']).code, 0);
+  assert.notEqual(scrum(dir, ['sprint0', 'constitution', 'iac', 'done']).code, 0);
+  // every task has a label, and its name belongs to one step only
+  const all = scrum(dir, ['status', '--json']).json().sprint0.flatMap((x) => x.tasks);
+  assert.ok(all.every((x) => x.label));
+  assert.equal(new Set(all.map((x) => x.task)).size, all.length);
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
 test('a Story that does not meet the Definition of Ready cannot be set to ready', () => {
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'Auto-submit']).json().id;

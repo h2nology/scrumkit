@@ -80,7 +80,7 @@ Each of the following needs the user's approval before you move on:
 
 | When | type | What is approved |
 | --- | --- | --- |
-| Sprint 0 | `backlog` `nfr` `adr` `architecture` `cicd` `theme` `constitution` `definitions` | initial Product Backlog, non-functional requirements, every ADR, architecture diagram, CI/CD, choice of UI theme, constitution, DoR/DoD |
+| Sprint 0 | `backlog` `nfr` `adr` `theme` `constitution` `definitions` | initial Product Backlog, non-functional requirements, the selection criteria and every technology selection ADR, choice of UI theme, constitution, DoR/DoD |
 | Backlog Refinement | `story` | the refined Story and its Gherkin |
 | Sprint Planning | `sprint-plan` | Sprint Goal and the Stories pulled in |
 | Implementation | `mockup` `db-design` `api-design` | mockups, changes to the DB design and the API definition |
@@ -90,6 +90,8 @@ Each of the following needs the user's approval before you move on:
 | Sprint Review | `sprint-report` | Sprint report |
 | Promotion (whenever the user asks) | `promote` | moving an environment branch to the next one (for example dev → test); one approval per promotion |
 | Retrospective | `retro-actions` | improvement actions |
+
+The architecture and the CI/CD design are not in this table: their choices are confirmed in the conversation instead (see "Choices confirmed in the conversation" below).
 
 The flow:
 
@@ -115,6 +117,19 @@ The flow:
 6. When rejected: revise according to the reason, then request approval again (a new APR). Never carry rejected content into the next step.
 
 You may combine a few closely related small decisions into one approval, but do not bundle unrelated items.
+
+### Choices confirmed in the conversation
+
+The architecture (`scrumkit:architecture`) and the CI/CD design (`scrumkit:cicd`) change several times while the IaC is being written, so they have no approval request. Confirm the **choices** behind them with the AskUserQuestion tool, before building on them:
+
+- Ask only about choices that are the user's to make: ones that change cost, availability, security, how the system is operated, or that are hard to reverse. Do not ask again about what the NFR, an accepted ADR or an earlier answer already settles; decide the small things yourself and mention them.
+- At most 4 questions per call, each with 2 to 4 options. Put the recommended option first, and say in each option what it gives and what is given up, with the rough monthly cost where it differs. The tool shows text only, so each question must make sense without a diagram.
+- The answer is the confirmation. Write the ADRs for these choices with the status "Accepted" right away, naming the user's choice; do not request an approval of type `adr`, `architecture` or `cicd` for them. Record it: `scrum event --type note --message "<what was decided>"`.
+- **Record only what the user actually chose.** A dismissed or unanswered question decides nothing: ask again or wait.
+- When a choice changes later, ask only about that choice.
+- Afterwards tell the user where to see the result on the dashboard (the Technology page). Looking at it is optional and nothing waits for it. When they want something changed, change it.
+
+This never replaces the approval of a cloud change (`cloud-change`).
 
 ## 4. Talking with the user
 

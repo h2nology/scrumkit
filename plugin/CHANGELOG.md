@@ -8,6 +8,9 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ### Changed
 
+- The IaC is written before the architecture diagram, and the deployment diagram is drawn from it. In Sprint 0 the IaC is written and validated in the technical foundation step, and only applied in the environment step. Later changes follow the same order: the IaC first, then the diagram, in one commit.
+- The architecture and the CI/CD design no longer need an approval request. Claude confirms the choices behind them in the conversation with the AskUserQuestion tool, and their ADRs are accepted with the answer. Technology selection ADRs and cloud changes are approved as before.
+- In Sprint 0 the dev environment is created before the first release to it is run.
 - Container images come from a cloud provider's public registry (`public.ecr.aws`, `mirror.gcr.io`, `mcr.microsoft.com`) before Docker Hub, in Dockerfiles, `docker compose` files, CI and tests. Docker Hub is the last resort, with the reason written next to the image. See "Container images" in `docs/conventions.md`.
 - An application that is compiled or bundled uses a multi-stage Dockerfile: the first stage installs and builds, the final stage holds only what is needed to run. `.dockerignore` is an allowlist.
 - CDK code uses L2 constructs by default. An L1 construct (`Cfn*`) is only for a resource whose L2 is missing or creates IAM or a custom resource that no prop prevents, with the reason in a comment.
@@ -18,6 +21,10 @@ Versions before 0.1.7 are not listed here; see the git history.
 - A cloud change no longer needs a second approval because the tool stopped at its own confirmation prompt. The commands Claude runs now turn that prompt off (`cdk deploy --require-approval never`, `az stack ... --yes`), and `scrum cloud request` refuses a CDK, Pulumi, Terraform or Azure deployment stack command that would still ask, before the user is asked to approve it. Commands the user runs for production keep the prompt.
 
 ### Check your existing documents
+
+An approval of type `architecture` or `cicd` that is still pending can be decided as before; no new ones are requested. Past ones stay valid.
+
+Compare the deployment diagram in `architecture.md` with the IaC. Where they differ, find out which one is right, correct the IaC first if needed, and draw the diagram from it.
 
 If `scrum/` or the README of the project records `cdk deploy` or `az stack` commands for Claude to run in non-production environments, add the flag there too.
 

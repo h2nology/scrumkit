@@ -63,3 +63,9 @@ test('nothing tells users to type the command of an internal skill', () => {
     }
   }
 });
+
+test('no skill requests an approval for the architecture or the CI/CD design', () => {
+  for (const file of documents) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /(\(type|--type) `?(architecture|cicd)\b/, path.relative(repo, file));
+  }
+});

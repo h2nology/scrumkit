@@ -1,12 +1,14 @@
 ---
 name: iac
-description: Write IaC and carry out cloud resource changes through the "cloud safety gate" (plan first, user approval, then apply). Use when setting up the cloud environment in Sprint 0, when implementing a Story involves an architecture change, and whenever any cloud resource needs to be created, changed, or deleted.
+description: Write IaC and carry out cloud resource changes through the "cloud safety gate" (plan first, user approval, then apply). Use when the architecture is designed in Sprint 0 (writing and validating the code only), when setting up the cloud environment in Sprint 0, when implementing a Story involves an architecture change, and whenever any cloud resource needs to be created, changed, or deleted.
 user-invocable: false
 ---
 
 # IaC and the cloud safety gate
 
-First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/architecture/architecture.md` and the IaC-related ADRs.
+First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as the architecture and IaC-related ADRs and, when it exists already, `scrum/tech/architecture/architecture.md`.
+
+The IaC is written **before** the architecture diagram, which is drawn from it (see "Order of work" in `scrumkit:architecture`). When `scrumkit:architecture` asks for the code only, do "Write the IaC" below, stop there and return to it.
 
 ## Cloud-specific rules
 
@@ -88,6 +90,13 @@ Several non-production environments may share one account (for example dev, lt a
 - Keep state in remote storage with locking, not locally, and do not commit it to git. (On the first setup, the storage that holds the state has to be created first, and that too is a change that needs approval.)
 - Follow the architecture and the NFR: data stores do not go in a public network; encrypt both at rest and in transit; grant the minimum permissions that are sufficient; turn on deletion protection and backups for resources that need protecting.
 - Do not write secrets into IaC code or variable files; use the secret management service.
+- When the change alters the architecture, its choices are confirmed first (see "Changing the architecture later" in `scrumkit:architecture`).
+
+**Check the code before going on**, for every environment it defines: synthesize or validate it and run its template tests (`cdk synth`, `terraform init -backend=false` and `terraform validate`, `bicep build`). This changes nothing in the cloud and needs no approval. In Sprint 0 it happens before any environment exists, so write the code so that it needs no cloud access here (for example no CDK context lookups). Tell the user what could not be checked yet; do not guess a missing account ID.
+
+Before the first commit of the code, make sure `.gitignore` excludes what the tool generates (`cdk.out`, `.terraform/`, plan and state files, `node_modules`): in Sprint 0 the project skeleton does not exist yet.
+
+Then update the diagram in `architecture.md` from the code when the architecture has changed, and commit both together.
 
 ### 2. Generate the change plan (read-only, can be run directly)
 
@@ -149,11 +158,13 @@ After approval, **run the command from the request exactly as written**, in the 
 
 1. Confirm the result: the resources really were created, and the application works on them.
 2. Commit the IaC code together with the state in `scrum/` (do not commit plan files, state, or `cdk.out`).
-3. Update `scrum/tech/architecture/architecture.md` when the architecture has changed.
+3. Confirm that `scrum/tech/architecture/architecture.md` still matches what was applied. When something had to change on the way, change the IaC first and then the diagram.
 4. `scrum event --type cloud --message "<what change was made>"`.
 5. The change still has to reach the following environments: list it in the next promotion (see "Promotion" in the git skill).
 
 ## Additional things to do on the first setup in Sprint 0
+
+The code was written and validated in the technical foundation step. Now generate the plan from it and apply it; do not write it again.
 
 - **Budget alerts**: set a budget for this project and a notification when it is exceeded (ask the user who the notification goes to).
 - **Remote state**: with locking, encrypted, with versioning turned on.

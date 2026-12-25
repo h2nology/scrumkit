@@ -130,8 +130,10 @@ What is lost by choosing it, what limitations have to be accepted, and what risk
 
 ## Approval
 
-Request approval for every ADR (type `adr`, the artifact is that ADR). After the user approves, change the status to "Accepted".
+Request approval for every technology selection ADR (type `adr`, the artifact is that ADR). After the user approves, change the status to "Accepted".
 
 You can show the user several related ADRs at once, but they must be able to give their decision on each one separately. For rejected ones, redo the comparison according to the reason.
+
+ADRs written by `scrumkit:architecture` and `scrumkit:cicd` need no approval request: their choices are confirmed with the AskUserQuestion tool (see "Choices confirmed in the conversation" in the conventions) and they are "Accepted" from the start. A new technology that comes up there is still a technology selection.
 
 After all are approved, list all the ADRs (number, title, status) in `scrum/tech/adr/README.md`.

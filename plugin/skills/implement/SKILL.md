@@ -36,7 +36,7 @@ Each Story has its own list of steps, decided during Refinement: the `steps` fie
 | --- | --- | --- |
 | 1 | `mockup` | Invoke `scrumkit:mockup`. **Proceed only after the user approves.** |
 | 2 | `design` | Invoke `scrumkit:db-design` and `scrumkit:api-design`, update the design, and get approval |
-| 3 | `iac` | First update the architecture with `scrumkit:architecture`, then invoke `scrumkit:iac` (subject to the cloud safety gate) |
+| 3 | `iac` | The IaC first, then the diagram: when the architecture changes, follow "Changing the architecture later" in `scrumkit:architecture`; otherwise invoke `scrumkit:iac` directly. Applying is subject to the cloud safety gate |
 | 4 | `tdd` | Invoke `scrumkit:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrumkit:tdd` to implement |
 | 5 | `code-review` | Invoke `scrumkit:code-review` |
 | 6 | `ui-review` | Invoke `scrumkit:ui-review` |

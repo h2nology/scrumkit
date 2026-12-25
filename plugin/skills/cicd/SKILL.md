@@ -106,24 +106,30 @@ Environment branches, in the order of `scrum config branches` (default `dev` →
 
 List all the secrets this project needs (name, purpose, where it is stored, who can access it). **Write names only, never values.**
 
-### Deliverable and approval
+### Confirming the choices
+
+Follow "Choices confirmed in the conversation" in `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`: use the AskUserQuestion tool, with no approval request. Typical questions, where the NFR and the ADRs leave them open: the CI/CD service, the release method, who approves a production release and where, and how Story branches are merged and promotions done.
+
+**When the design needs something from the infrastructure** (a role for the pipeline, a second target group for blue/green, a registry), the IaC already exists: change it first and then the architecture diagram, as in "Changing the architecture later" in `scrumkit:architecture`. Do not only note it in the CI/CD design.
+
+### Deliverable
 
 Write two files:
 
 1. **`scrum/tech/cicd.yaml`: the design**, in the format of `${CLAUDE_PLUGIN_ROOT}/skills/cicd/pipeline-format.md` (read it before writing): every pipeline with its jobs, what each job waits for, its gate and whether it is required for merging; the release flow through the environments with approvals, release method, migrations, verification and rollback; the branching strategy and branch protection; how CI/CD accesses the cloud; and every secret, by name only. The dashboard draws the pipelines and the release flow from it, so do not draw them by hand.
 2. **`scrum/tech/cicd.md`: the notes**, for what the design file cannot say: the reasons for the main choices, how caching keeps CI fast, what to do when a secret leaks, and anything the user has to set up by hand.
 
-Write important decisions (choice of CI service, release method) as ADRs. Open the CI/CD page of the dashboard after writing and fix any error it reports before requesting approval.
+Write important decisions (choice of CI service, release method) as ADRs with the status "Accepted", once the user has confirmed them. After writing, open the CI/CD page of the dashboard and fix any error it reports.
 
 Keep `cicd.yaml` in step with the pipeline definition files: when a job, a gate or a release rule changes in one, change it in the other in the same commit.
 
-Request approval (type `cicd`; the artifact is `scrum/tech/cicd.yaml`, and its notes are shown with it).
+Then tell the user in a few sentences what runs when, how a release reaches production, and that the design is on the CI/CD page of the dashboard.
 
 ## Setup
 
 1. Write the pipeline definition files according to the design.
 2. For settings the user has to make in the CI service or the cloud console (registering secrets, branch protection, approvers), list them as clear steps and ask the user to do them. **Do not have the user paste secret values into the conversation**; have them enter the values directly into the CI service or the secret management service.
-3. Create the roles and permissions CI/CD needs to access the cloud with IaC (hand over to `scrumkit:iac`; this is a permission change and must be approved as high-risk).
+3. Create the roles and permissions CI/CD needs to access the cloud by applying the IaC (hand over to `scrumkit:iac`; this is a permission change and must be approved as high-risk). When the CI service itself is defined in the IaC (for example CodePipeline), it has to be applied before step 4; otherwise the checks can run first.
 4. After pushing, **actually run it end to end once**: confirm every step runs and passes. Then confirm the coverage gate is effective (look at the pipeline settings and output and confirm it fails when coverage is below the threshold).
 5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment, after its infrastructure has been created with `scrumkit:iac`), smoke tests included, and they must pass. Confirm they can fail too: they report a failure when pointed at a broken or missing endpoint.
 6. Confirm the two boundaries of CI on a Story branch (or `setup/sprint-0`): the E2E job runs against the stack it starts itself (its log shows the local address, not a cloud URL), and the checks hold no cloud credentials. Confirm too that the deploy identity cannot change infrastructure (try one harmless change outside its permissions, such as tagging a network resource, and expect `AccessDenied` or its equivalent).
@@ -131,4 +137,4 @@ Request approval (type `cicd`; the artifact is `scrum/tech/cicd.yaml`, and its n
 
 ## When changing the pipeline
 
-Do not remove checks or smoke tests, lower the coverage threshold, or mark failing steps as allowed to fail in order to make CI pass. When CI fails, fix the code or the tests. When the pipeline really does need adjusting, first explain the reason to the user and get their agreement.
+Do not remove checks or smoke tests, lower the coverage threshold, or mark failing steps as allowed to fail in order to make CI pass. When CI fails, fix the code or the tests. When the pipeline really does need adjusting, first explain the reason to the user and get their agreement in the conversation, then update `cicd.yaml` in the same commit. When the change needs other infrastructure, change the IaC first.

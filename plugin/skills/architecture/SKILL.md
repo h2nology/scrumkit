@@ -1,12 +1,23 @@
 ---
 name: architecture
-description: Decide the project's architecture and draw the architecture diagrams. Use when building the technical foundation in Sprint 0, and later whenever implementing a Story requires changing the architecture.
+description: Decide the project's architecture, have it written as IaC, and draw the architecture diagrams from the IaC. Use when building the technical foundation in Sprint 0, and later whenever implementing a Story requires changing the architecture.
 user-invocable: false
 ---
 
 # Architecture
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/product/nfr.md` and the existing ADRs in `scrum/tech/adr/`.
+
+## Order of work
+
+**The IaC comes first, and the deployment diagram is drawn from it**, so the diagram shows something that has been checked, and a problem found while writing the IaC costs no second round of approval.
+
+1. **Settle the choices**: work through "What to decide", and confirm with the user the ones that are theirs to make (see "Confirming the choices").
+2. **Write the IaC** (when using cloud services): invoke `scrumkit:iac` for "Write the IaC" only. Its code must synthesize or validate. **Nothing is applied here.** When it shows that a choice does not work, go back to step 1 for that choice.
+3. **Write `architecture.md`**: draw the deployment diagram from the IaC, and the other diagrams from the choices (see "Deliverable").
+4. **Check** that the diagram and the IaC match, commit both together, and tell the user in a few sentences the overall shape, the approximate monthly cost, that nothing has been applied yet, and that the diagrams are on the dashboard.
+
+Without cloud services there is no IaC and no deployment diagram: go from step 1 to step 3.
 
 ## Cloud-specific rules
 
@@ -30,7 +41,19 @@ For a provider without a reference, apply the principles below and tell the user
 6. **Cross-cutting concerns**: how authentication and authorization are done, how errors are handled, logging and tracing, how settings and secrets are read, internationalization.
 7. **Data flow**: in the two or three most important scenarios, how data flows through the parts.
 
-Write one ADR for each architecturally significant decision (e.g. whether to split services, synchronous or asynchronous, which layering to use); for the format and the approval procedure, see `scrumkit:tech-selection`.
+Write one ADR for each architecturally significant decision (e.g. whether to split services, synchronous or asynchronous, which layering to use); for the format, see `scrumkit:tech-selection`. They are confirmed as described in "Confirming the choices", not through an approval request.
+
+## Confirming the choices
+
+Follow "Choices confirmed in the conversation" in `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`: use the AskUserQuestion tool, with no approval request. Typical questions, where the NFR and the accepted ADRs leave them open:
+
+- The overall shape and the main services, when there is more than one sensible way
+- Redundancy per environment (one or several availability zones), against its cost
+- What is reachable from the internet, and how private resources reach other services (NAT, endpoints)
+- Which environments there are, and which share a cloud account
+- The code structure, including where the tests live
+
+Then write the ADRs for the significant ones with the status "Accepted".
 
 ## Code structure
 
@@ -55,7 +78,7 @@ Write to `scrum/tech/architecture/architecture.md`. Draw the deployment diagram 
 
 1. **System context diagram**: the system, its users, external systems
 2. **Component diagram**: the components and the communication between them
-3. **Deployment diagram** (when using cloud services): a ```` ```cloud ```` block showing the services, the region, the network (VPC, availability zones, public and private subnets) and how private resources reach other services (VPC endpoints, NAT); read [cloud-diagram.md](cloud-diagram.md) before writing it
+3. **Deployment diagram** (when using cloud services), drawn from the IaC as described below: a ```` ```cloud ```` block showing the services, the region, the network (VPC, availability zones, public and private subnets) and how private resources reach other services (VPC endpoints, NAT); read [cloud-diagram.md](cloud-diagram.md) before writing it
 4. **Sequence diagrams of the main scenarios**: one to three
 5. **Code structure**: the directory tree including where the tests live, the dependency rules, and the links to the official documentation it is based on
 6. **Mapping to the non-functional requirements**: a table showing how each NFR that affects the architecture is met
@@ -100,21 +123,27 @@ edges:
 ```
 ````
 
+### Drawing the deployment diagram from the IaC
+
+- **Read the IaC, not your memory of the plan**: the synthesized or validated output (for example the templates in `cdk.out`) together with the settings per environment. Services, network groups, CIDRs, availability zones and redundancy come from there.
+- **Only the arrows and the outside world come from elsewhere**: users, external systems and the main request path are not in the IaC. Take them from the choices, and check every arrow between resources against the security groups, firewall rules and endpoints.
+- **Do not draw every resource**: follow "How to draw a good diagram" in [cloud-diagram.md](cloud-diagram.md). Leave out details such as roles and log groups, but never draw a resource that the IaC does not define; when one is missing, add it to the IaC first. A resource that is managed outside the project's IaC is labelled as such.
+- **Never correct the diagram alone.** When the diagram looks wrong, the IaC is wrong: change the IaC, then draw it again.
+
 Keep diagrams simple: one diagram says one thing, and node names use words the user understands.
-
-## Approval
-
-Request approval (type `architecture`; the artifact is `architecture.md`). In the summary, make these clear in three or four sentences: the overall shape, the most important decisions, and the approximate monthly cost (when using cloud services; state that it is a rough estimate and the assumptions behind it).
 
 ## Changing the architecture later
 
-When implementing a Story requires changing the architecture (adding a component, changing how things communicate, adding a cloud service):
+Whenever the architecture has to change (implementing a Story, designing the CI/CD, a wish of the user; adding a component, changing how things communicate, adding a cloud service), keep the same order, **the IaC first and the diagram after it**:
 
-1. First update `architecture.md` and the diagrams; write a new ADR for important decisions.
-2. Request approval, and start work only after it is approved.
-3. Hand cloud resource changes over to `scrumkit:iac`.
+1. Confirm the choices that change, and only those, with the AskUserQuestion tool; write a new ADR for important decisions. When the user asked for exactly this change, it is already confirmed.
+2. Change the IaC with `scrumkit:iac` ("Write the IaC") until it synthesizes or validates.
+3. Update the diagrams and the text in `architecture.md` from the IaC, and commit them together with it.
+4. When the environment exists already, continue with `scrumkit:iac` from "Generate the change plan". The cloud change still needs its approval. When it is rejected, change the IaC and the diagram together, or revert both.
 
-The architecture diagrams must stay consistent with reality; this is an item of the Definition of Done.
+A change without cloud resources (for example how two modules communicate) skips steps 2 and 4.
+
+The architecture diagrams must stay consistent with the IaC, and the IaC with what is deployed; this is an item of the Definition of Done.
 
 ### Filling a gap in an accepted ADR
 
@@ -122,4 +151,4 @@ Sometimes an accepted ADR is still right but leaves something out, for example w
 
 1. Write a new ADR that decides only what is missing, and name the ADR it adds to in its context section.
 2. Leave the old ADR and its status as they are. Use "Superseded by ADR-xxxx" only when the new ADR changes what the old one decided.
-3. Update `architecture.md` to match, and request approval for both.
+3. Confirm the decision with the AskUserQuestion tool (for a technology selection ADR, request approval as in `scrumkit:tech-selection`), and update `architecture.md` to match.

@@ -9,6 +9,7 @@ Versions before 0.1.7 are not listed here; see the git history.
 ### Changed
 
 - Container images come from a cloud provider's public registry (`public.ecr.aws`, `mirror.gcr.io`, `mcr.microsoft.com`) before Docker Hub, in Dockerfiles, `docker compose` files, CI and tests. Docker Hub is the last resort, with the reason written next to the image. See "Container images" in `docs/conventions.md`.
+- Dockerfiles stay simple and do not download or verify certificates. A CA certificate that a connection needs is passed in the application's connection settings, and TLS verification stays on.
 
 ### Fixed
 
@@ -19,6 +20,8 @@ Versions before 0.1.7 are not listed here; see the git history.
 If `scrum/` or the README of the project records `cdk deploy` or `az stack` commands for Claude to run in non-production environments, add the flag there too.
 
 Look for images without a registry in the Dockerfiles, `docker compose` files and CI configuration (`FROM node:22`, `image: postgres:17`): they are pulled from Docker Hub. Also check `cicd.md` and `cicd.yaml` where they name images.
+
+Look for Dockerfiles that download a CA certificate, and move it to the application's connection settings.
 
 ## 0.1.8 - 2026-12-24
 

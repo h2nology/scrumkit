@@ -150,3 +150,9 @@ Use the first of these that has the image:
 - ECR Public limits anonymous pulls too, less strictly. When CI has AWS credentials, log in first: `aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws`.
 - Images that the CI service itself provides for its jobs (for example CircleCI's `cimg/*`) may stay as that service documents them.
 - This is about the images the project builds on. The images it builds itself go to its own private registry (ECR, Artifact Registry, ACR).
+
+### Dockerfiles
+
+- Keep a Dockerfile simple: the base image, security updates, the build output, a non-root user and the start command.
+- **Do not download or verify certificates in a Dockerfile** (no `ADD`, `curl` or checksum of a CA bundle).
+- This does not mean turning off TLS verification. When a connection needs a CA that the runtime does not trust by default (for example a database on Amazon RDS), the application passes the public CA certificate in its connection settings (for example `ssl.ca` in `pg`). Never use `rejectUnauthorized: false` or its equivalent. A CA certificate is public, so it may live in the code; a private key never may.

@@ -4,6 +4,16 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
+## Unreleased
+
+### Changed
+
+- A connection to a database inside the private network is encrypted but does not verify the server's certificate by default, so the project carries no CA certificate. The application can then not recognize a server that impersonates the database. Databases reached over a public network, HTTPS and third-party APIs are still verified. See "TLS connections" in `docs/conventions.md`.
+
+### Check your existing documents
+
+A project that already verifies its database connection with a CA certificate can stay as it is: that is the stricter setting. To follow the new default, first check that the database is reached through the private network only.
+
 ## 0.2.0 - 2026-12-25
 
 ### Changed

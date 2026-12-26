@@ -176,4 +176,11 @@ Use the first of these that has the image:
   - Write `.dockerignore` as an allowlist: exclude everything (`*`), then let in what the build needs (`!apps/api/`, `!pnpm-lock.yaml`), then exclude again what must never get in from those directories (`**/node_modules`, `**/dist`, `**/.env*`). This matters most in a monorepo, where the build context is the repository root.
 - Keep the final stage simple: the base image, security updates, the files copied from the build stage, a non-root user and the start command.
 - **Do not download or verify certificates in a Dockerfile** (no `ADD`, `curl` or checksum of a CA bundle).
-- This does not mean turning off TLS verification. When a connection needs a CA that the runtime does not trust by default (for example a database on Amazon RDS), the application passes the public CA certificate in its connection settings (for example `ssl.ca` in `pg`). Never use `rejectUnauthorized: false` or its equivalent. A CA certificate is public, so it may live in the code; a private key never may.
+- What the application verifies when it connects is a separate matter: see "TLS connections" below.
+
+### TLS connections
+
+- **A database inside the private network: encrypt, but do not verify the certificate by default** (for example `ssl: { rejectUnauthorized: false }` in `pg`). The project then carries no CA certificate. "Inside the private network" means that the application reaches the database through private addresses only (the same VPC or VNet, peering, a private endpoint).
+  - The cost: the connection is still encrypted, but the application cannot recognize a server that impersonates the database, and such a server could read the password and the data. When a requirement, a regulation or the constitution asks for a verified connection, verify it.
+  - Set this only in the settings of that database connection. Never turn verification off for the whole process (`NODE_TLS_REJECT_UNAUTHORIZED=0` or its equivalent).
+- **Everything else is verified**: a database reached over a public network, HTTPS and third-party APIs. When such a connection needs a CA that the runtime does not trust by default, the application passes the public CA certificate in its connection settings (for example `ssl.ca` in `pg`). A CA certificate is public, so it may live in the code; a private key never may.

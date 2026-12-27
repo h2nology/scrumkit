@@ -62,10 +62,10 @@ describe('snapshot', () => {
     expect(s.status.phase).toBe('sprint');
     expect(s.status.sprint.number).toBe(2);
     expect(s.status.next.waiting.length).toBe(7);
-    expect(s.backlog).toHaveLength(8);
-    expect(s.sprints).toHaveLength(2);
-    expect(s.sprints[0].report.tests.coverage).toEqual({ line: 88.4, branch: 85.6, function: 92.5, statement: 87.9 });
-    expect(s.sprints[0].acceptance.stories).toHaveLength(3);
+    expect(s.backlog).toHaveLength(20);
+    expect(s.sprints).toHaveLength(3);
+    expect(s.sprints[1].report.tests.coverage).toEqual({ line: 88.4, branch: 85.6, function: 92.5, statement: 87.9 });
+    expect(s.sprints[1].acceptance.stories).toHaveLength(3);
     expect(s.approvals).toHaveLength(9);
     expect(s.approvals.filter((a: { status: string }) => a.status === 'pending')).toHaveLength(7);
     expect(s.storyMap.activities).toHaveLength(3);
@@ -75,10 +75,10 @@ describe('snapshot', () => {
     // The page picks its language from this when the user has not chosen one.
     expect(s.config.language).toBe('en');
     // Non-ASCII content survives the round trip (a Japanese Story title, a Chinese note).
-    expect(s.backlog[7].title).toBe('\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8');
-    expect(s.events.some((e: { type: string; message: string }) => e.type === 'note' && e.message.startsWith('US-004 \u7684 mockup'))).toBe(true);
+    expect(s.backlog[19].title).toBe('\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8');
+    expect(s.events.some((e: { type: string; message: string }) => e.type === 'note' && e.message.startsWith('US-016 \u7684 mockup'))).toBe(true);
     // Events carry the structured fields the page localizes them from.
-    expect(s.events.find((e: { type: string }) => e.type === 'story.step')).toMatchObject({ story: 'US-001', step: 'tdd' });
+    expect(s.events.find((e: { type: string }) => e.type === 'story.step')).toMatchObject({ story: 'US-013', step: 'tdd' });
     expect(s.status.next).toMatchObject({ skill: null });
     expect(s.events.length).toBeGreaterThan(10);
     // The whole log, not only its end: the page shows it page by page.
@@ -98,8 +98,8 @@ describe('snapshot', () => {
     fs.writeFileSync(apr, '{{');
     try {
       const s = await (await fetch(base + '/api/snapshot')).json();
-      expect(s.sprints[0].report).toBeNull();
-      expect(s.backlog).toHaveLength(8);
+      expect(s.sprints[1].report).toBeNull();
+      expect(s.backlog).toHaveLength(20);
       expect(s.approvals).toHaveLength(9);
       const files = s.problems.map((p: { file: string }) => p.file);
       expect(files).toContain('scrum/sprints/sprint-01/report.json');
@@ -271,10 +271,10 @@ describe('Backlog order', () => {
   const order = () => JSON.parse(fs.readFileSync(path.join(root, 'scrum', 'backlog', 'backlog.json'), 'utf8')).items.map((i: { id: string }) => i.id);
 
   it('reorders', async () => {
-    const res = await post('/api/backlog/reorder', { ids: ['US-008', 'US-006'] });
+    const res = await post('/api/backlog/reorder', { ids: ['US-020', 'US-018'] });
     expect(res.status).toBe(200);
-    expect(order().slice(0, 3)).toEqual(['US-008', 'US-006', 'US-001']);
-    expect(order()).toHaveLength(8);
+    expect(order().slice(0, 3)).toEqual(['US-020', 'US-018', 'US-001']);
+    expect(order()).toHaveLength(20);
   });
 
   it('rejects unknown Stories, invalid input and cross-site requests', async () => {

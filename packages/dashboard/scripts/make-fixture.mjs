@@ -313,7 +313,7 @@ const DB_EXAM_NOTES = `# Exam data: design notes
 
 An exam, its questions and its submissions are read together when an exam starts and when it is graded, so they share one partition: one Query returns everything.
 
-## This change (US-002)
+## This change (US-014)
 
 - Added the Question item type and its access pattern.
 - No existing data is affected; no migration is needed.
@@ -345,12 +345,12 @@ accessPatterns:
 // Japanese Story: "Export scores to Excel" / "As a teacher, I want to export the scores to Excel."
 const JA_STORY_TITLE = '\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8';
 const JA_STORY_SUMMARY = '\u8b1b\u5e2b\u3068\u3057\u3066\u3001\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8\u3057\u305f\u3044\u3002';
-// Chinese note written by the agent: "The mockup for US-004 is ready and waiting for approval"
-const ZH_NOTE = 'US-004 \u7684 mockup \u5df2\u751f\u6210\uff0c\u7b49\u5f85\u786e\u8ba4';
+// Chinese note written by the agent: "The mockup for US-016 is ready and waiting for approval"
+const ZH_NOTE = 'US-016 \u7684 mockup \u5df2\u751f\u6210\uff0c\u7b49\u5f85\u786e\u8ba4';
 // Chinese theme name ("Calm Blue") shown next to the English one.
 const ZH_THEME = '\u9759\u8c27\u84dd';
 // A Gherkin feature with Simplified Chinese text after the English keywords.
-const ZH_FEATURE = `@US-002
+const ZH_FEATURE = `@US-014
 Feature: \u8bb2\u5e08\u6dfb\u52a0\u5355\u9009\u9898
 
   Background:
@@ -372,7 +372,7 @@ Feature: \u8bb2\u5e08\u6dfb\u52a0\u5355\u9009\u9898
       | 11    | \u6700\u591a\u53ea\u80fd\u6709 10 \u4e2a\u9009\u9879 |
 `;
 // A Gherkin feature with Japanese text after the English keywords.
-const JA_FEATURE = `@US-003
+const JA_FEATURE = `@US-015
 Feature: \u53d7\u9a13\u8005\u304c\u8a66\u9a13\u3092\u53d7\u3051\u308b
 
   Background:
@@ -497,8 +497,8 @@ export function makeFixture(target) {
     fs.writeFileSync(f, content);
   };
 
-  // The fixture shows a project whose foundation is laid: its Backlog starts with the Stories of the product
-  scrum('init', '--name', 'Online Exam System', '--no-setup');
+  // The Backlog starts with the setup Stories (US-001 to US-012), which Sprint 0 below finishes
+  scrum('init', '--name', 'Online Exam System');
   scrum('config', 'set', 'hasUi=true', 'usesCloud=true', 'coverageThreshold=85', 'uiLibrary=shadcn/ui');
 
   // ---- Product ----
@@ -507,6 +507,8 @@ export function makeFixture(target) {
   write('product/nfr.md', `# Non-functional requirements\n\n| ID | Category | Requirement |\n| --- | --- | --- |\n| NFR-1 | Performance | The exam page shows its first screen within 2 seconds (on 4G) |\n| NFR-2 | Availability | Answers are not lost when the connection drops and comes back during an exam |\n| NFR-3 | Security | Examinees can only see their own answer sheets |\n`);
 
   // ---- Backlog ----
+  const setupIds = JSON.parse(fs.readFileSync(path.join(root, 'scrum', 'backlog', 'backlog.json'), 'utf8')).items.filter((i) => i.key).map((i) => i.id);
+  const SETUP = setupIds.length;
   const stories = [
     ['Teacher creates an exam', 'As a teacher, I want to create an exam and set its duration so that I can publish it to students.', 'teacher', 'prepare', 'mvp'],
     ['Teacher adds single-choice questions', 'As a teacher, I want to add single-choice questions to an exam.', 'teacher', 'prepare', 'mvp'],
@@ -525,15 +527,15 @@ export function makeFixture(target) {
   // Each Story plans only the steps it needs (tdd and code-review are always added).
   const ready = (id, points, pages, steps, gherkin) => {
     if (gherkin) write(`backlog/features/${id}.feature`, gherkin);
-    else feature(id, stories[Number(id.slice(3)) - 1][0]);
+    else feature(id, stories[Number(id.slice(3)) - 1 - SETUP][0]);
     scrum('backlog', 'update', id, `points=${points}`, 'type=feature', 'changes=behavior,ui', 'hasUi=true', `pages=${pages}`, `steps=${steps}`, 'status=ready');
   };
-  ready('US-001', 3, 'exam-new', 'design,ui-review');
-  ready('US-002', 5, 'question-edit', 'mockup,design,iac,ui-review', ZH_FEATURE);
-  ready('US-003', 8, 'exam', 'mockup,ui-review', JA_FEATURE);
-  ready('US-004', 3, 'exam', 'mockup,design,ui-review');
-  ready('US-005', 2, 'result', 'ui-review');
-  ready('US-006', 5, 'scores', 'mockup,design,ui-review');
+  ready('US-013', 3, 'exam-new', 'design,ui-review');
+  ready('US-014', 5, 'question-edit', 'mockup,design,iac,ui-review', ZH_FEATURE);
+  ready('US-015', 8, 'exam', 'mockup,ui-review', JA_FEATURE);
+  ready('US-016', 3, 'exam', 'mockup,design,ui-review');
+  ready('US-017', 2, 'result', 'ui-review');
+  ready('US-018', 5, 'scores', 'mockup,design,ui-review');
 
   write('product/story-map.json', JSON.stringify({
     schemaVersion: 1,
@@ -543,16 +545,16 @@ export function makeFixture(target) {
     ],
     activities: [
       { id: 'prepare', title: 'Prepare an exam', persona: 'teacher', steps: [
-        { id: 'create', title: 'Create the exam', stories: ['US-001'] },
-        { id: 'questions', title: 'Edit questions', stories: ['US-002'] },
+        { id: 'create', title: 'Create the exam', stories: ['US-013'] },
+        { id: 'questions', title: 'Edit questions', stories: ['US-014'] },
       ] },
       { id: 'take', title: 'Take an exam', persona: 'student', steps: [
-        { id: 'answer', title: 'Answer', stories: ['US-003', 'US-007'] },
-        { id: 'submit', title: 'Submit', stories: ['US-004'] },
+        { id: 'answer', title: 'Answer', stories: ['US-015', 'US-019'] },
+        { id: 'submit', title: 'Submit', stories: ['US-016'] },
       ] },
       { id: 'review', title: 'Review scores', persona: null, steps: [
-        { id: 'own', title: 'Own score', stories: ['US-005'] },
-        { id: 'all', title: 'Score summary', stories: ['US-006', 'US-008'] },
+        { id: 'own', title: 'Own score', stories: ['US-017'] },
+        { id: 'all', title: 'Score summary', stories: ['US-018', 'US-020'] },
       ] },
     ],
   }, null, 2) + '\n');
@@ -723,7 +725,7 @@ components:
   write('design/themes/dark.html', themeHtml('dark', 'Dark Professional'));
   write('design/design-system.md', DESIGN_SYSTEM);
   // A single-page mockup from before the mockup app, which the dashboard still shows.
-  write('design/mockups/US-001/exam-new.html', mockupHtml('Create an exam', '<div class="q"><label>Exam name <input></label><label>Duration (minutes) <input type="number" value="30"></label></div>'));
+  write('design/mockups/US-013/exam-new.html', mockupHtml('Create an exam', '<div class="q"><label>Exam name <input></label><label>Duration (minutes) <input type="number" value="30"></label></div>'));
   write('design/mockups/index.html', mockupAppHtml());
   write('design/mockups/pages.json', mockupPagesJson());
 
@@ -739,16 +741,41 @@ components:
   const a2 = json('approval', 'request', '--type', 'adr', '--title', 'ADR-0001 Frontend framework', '--artifact', 'scrum/tech/adr/ADR-0001-frontend-framework.md');
   scrum('approval', 'decide', a2.id, 'rejected', '--comment', 'Please add a comparison with Vue');
 
-  // ---- Sprint 1 (closed) ----
-  scrum('sprint', 'create', '--goal', 'A teacher can create an exam with single-choice questions', '--stories', 'US-001,US-002,US-003', '--deadline', DEADLINE);
+  // ---- Sprint 0 (closed): the user chose to lay the whole foundation before the first Story of the product ----
+  scrum('sprint', 'create', '--goal', 'The foundation is laid: an empty project is released to the dev environment', '--stories', setupIds.join(','), '--deadline', DEADLINE);
   scrum('sprint', 'step', 'implement');
-  for (const id of ['US-001', 'US-002']) {
+  for (const id of setupIds) {
+    scrum('story', 'start', id);
+    scrum('story', 'done', id);
+  }
+  scrum('sprint', 'step', 'acceptance');
+  write('sprints/sprint-00/acceptance.json', JSON.stringify({
+    schemaVersion: 1,
+    sprint: 0,
+    stories: [
+      { id: setupIds[0], passed: true, attempts: 1, scenarios: [], criteria: [
+        { item: 'The Product Goal, the personas and the core scenarios are written down', passed: true },
+        { item: 'The Story Map and the initial Product Backlog are approved by the user', passed: true, note: 'Approved as the first Product Backlog' } ], dod: [] },
+      { id: setupIds[setupIds.length - 1], passed: true, attempts: 2, scenarios: [{ name: 'Health check', status: 'passed' }], criteria: [
+        { item: 'A merge into the development branch releases to the dev environment', passed: true },
+        { item: 'The smoke tests pass on the dev environment', passed: true, note: 'Passed after the health check path was fixed' } ], dod: [] },
+    ],
+    updatedAt: new Date().toISOString(),
+  }, null, 2) + '\n');
+  write('sprints/sprint-00/retrospective.md', `# Retrospective (Sprint 0)\n\n## What went well\n\n- Every decision has an ADR\n\n## What to improve\n\n- The cloud account arrived late, so the dev environment was created on the last day\n\n## Improvement actions\n\n1. Ask for accounts and access before planning the Sprint that needs them\n`);
+  scrum('sprint', 'step', 'retrospective');
+  scrum('sprint', 'close', '--goal-achieved', 'true');
+
+  // ---- Sprint 1 (closed) ----
+  scrum('sprint', 'create', '--goal', 'A teacher can create an exam with single-choice questions', '--stories', 'US-013,US-014,US-015', '--deadline', DEADLINE);
+  scrum('sprint', 'step', 'implement');
+  for (const id of ['US-013', 'US-014']) {
     scrum('story', 'start', id);
     scrum('story', 'step', id, 'tdd');
     scrum('story', 'done', id);
   }
-  scrum('story', 'start', 'US-003');
-  scrum('story', 'step', 'US-003', 'mockup');
+  scrum('story', 'start', 'US-015');
+  scrum('story', 'step', 'US-015', 'mockup');
   scrum('sprint', 'step', 'acceptance');
   write('sprints/sprint-01/code-review.md', `# Code review (Sprint 1)\n\n| Severity | Location | Finding | Status |\n| --- | --- | --- | --- |\n| major | \`src/exam/create.ts:42\` | The duration has no upper bound check | Fixed |\n| minor | \`src/exam/form.tsx:10\` | The component is too long | Fixed |\n`);
   write('sprints/sprint-01/ui-review.md', `# UI review (Sprint 1)\n\n- [x] The create-exam page matches the mockup\n- [x] The mobile layout has no horizontal scrolling\n- [ ] The color contrast of form error messages is too low (recorded, to be handled in the next Sprint)\n`);
@@ -756,18 +783,18 @@ components:
     schemaVersion: 1,
     sprint: 1,
     stories: [
-      { id: 'US-001', passed: true, attempts: 1, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
+      { id: 'US-013', passed: true, attempts: 1, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
         { item: 'E2E tests pass for every Gherkin scenario', passed: true }, { item: 'Unit-test coverage is at or above the threshold for every kind', passed: true, note: 'line 88.4% / branch 85.6% / function 92.5% / statement 87.9%' }, { item: 'UI review passed', passed: true }, { item: 'CI passed', passed: true } ] },
-      { id: 'US-002', passed: true, attempts: 2, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
+      { id: 'US-014', passed: true, attempts: 2, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'passed' }], dod: [
         { item: 'E2E tests pass for every Gherkin scenario', passed: true, note: 'Fixed after the first failure' }, { item: 'Unit-test coverage is at or above the threshold for every kind', passed: true }, { item: 'UI review passed', passed: null, note: 'Not applicable' } ] },
-      { id: 'US-003', passed: false, attempts: 3, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'failed', error: 'expected "Duration must be greater than 0" but page showed "Bad Request"' }, { name: 'Offline', status: 'skipped' }], dod: [
+      { id: 'US-015', passed: false, attempts: 3, scenarios: [{ name: 'Normal flow', status: 'passed' }, { name: 'Invalid input', status: 'failed', error: 'expected "Duration must be greater than 0" but page showed "Bad Request"' }, { name: 'Offline', status: 'skipped' }], dod: [
         { item: 'E2E tests pass for every Gherkin scenario', passed: false }, { item: 'Unit-test coverage is at or above the threshold for every kind', passed: false, note: 'branch 71.2%' } ] },
     ],
     updatedAt: new Date().toISOString(),
   }, null, 2) + '\n');
   write('sprints/sprint-01/report.json', JSON.stringify({
     schemaVersion: 1, sprint: 1, goal: 'A teacher can create an exam with single-choice questions', goalAchieved: true,
-    stories: { planned: 3, done: 2, carriedOver: ['US-003'] }, points: { planned: 16, done: 8 },
+    stories: { planned: 3, done: 2, carriedOver: ['US-015'] }, points: { planned: 16, done: 8 },
     code: {
       modules: [
         { name: 'Frontend', kind: 'frontend', paths: ['web/src'], linesOfCode: 1020, linesAdded: 1100, linesDeleted: 80, filesChanged: 22 },
@@ -779,18 +806,18 @@ components:
     codeReview: { critical: 0, major: 1, minor: 4, unresolved: 0 }, uiReview: { issues: 3, unresolved: 1 },
     acceptanceFailures: 1, generatedAt: new Date().toISOString(),
   }, null, 2) + '\n');
-  write('sprints/sprint-01/retrospective.md', `# Retrospective (Sprint 1)\n\n## What went well\n\n- The TDD rhythm was steady\n\n## What to improve\n\n- US-003 was underestimated and should have been split\n\n## Improvement actions\n\n1. Split any Story larger than 5 points during Refinement\n`);
+  write('sprints/sprint-01/retrospective.md', `# Retrospective (Sprint 1)\n\n## What went well\n\n- The TDD rhythm was steady\n\n## What to improve\n\n- US-015 was underestimated and should have been split\n\n## Improvement actions\n\n1. Split any Story larger than 5 points during Refinement\n`);
   scrum('sprint', 'step', 'retrospective');
   scrum('sprint', 'close', '--goal-achieved', 'true');
 
   // ---- Sprint 2 (in progress) ----
-  scrum('sprint', 'create', '--goal', 'A student can finish an exam within the time limit and see the score', '--stories', 'US-003,US-004,US-005', '--deadline', DEADLINE);
+  scrum('sprint', 'create', '--goal', 'A student can finish an exam within the time limit and see the score', '--stories', 'US-015,US-016,US-017', '--deadline', DEADLINE);
   scrum('sprint', 'step', 'implement');
-  scrum('story', 'start', 'US-003');
-  scrum('story', 'step', 'US-003', 'tdd');
-  scrum('story', 'done', 'US-003');
-  scrum('story', 'start', 'US-004');
-  scrum('story', 'step', 'US-004', 'mockup');
+  scrum('story', 'start', 'US-015');
+  scrum('story', 'step', 'US-015', 'tdd');
+  scrum('story', 'done', 'US-015');
+  scrum('story', 'start', 'US-016');
+  scrum('story', 'step', 'US-016', 'mockup');
   scrum('event', '--type', 'note', '--message', ZH_NOTE);
 
   // ---- Approvals waiting for a decision ----
@@ -798,12 +825,12 @@ components:
   pending.theme = json('approval', 'request', '--type', 'theme', '--title', 'Choose the UI theme', '--summary', 'Three candidate themes were prepared from the Product Goal. "Calm Blue" is recommended.',
     '--option', `calm=${calm}=scrum/design/themes/calm.html`, '--option', 'warm=Warm Orange=scrum/design/themes/warm.html', '--option', 'dark=Dark Professional=scrum/design/themes/dark.html');
   pending.mockup = json('approval', 'request', '--type', 'mockup', '--title', 'Mockup of the exam page (countdown)', '--summary', 'The countdown sits in the top right corner and turns red for the last minute. The submit button is fixed to the bottom.',
-    '--artifact', 'scrum/design/mockups/index.html', '--artifact', 'scrum/design/mockups/pages.json', '--story', 'US-004');
+    '--artifact', 'scrum/design/mockups/index.html', '--artifact', 'scrum/design/mockups/pages.json', '--story', 'US-016');
   pending.adr = json('approval', 'request', '--type', 'adr', '--title', 'ADR-0002 Use DynamoDB as the database', '--summary', 'Writes are concentrated during exams and the access patterns are simple, so a single-table DynamoDB design is recommended.',
     '--artifact', 'scrum/tech/adr/ADR-0002-database.md');
   pending.db = json('approval', 'request', '--type', 'db-design', '--title', 'Exam data: add the Question item type', '--summary', 'Adds the Question item type to the exam table. Existing items are not changed and no migration is needed.',
-    '--artifact', 'scrum/tech/db/exam.yaml', '--story', 'US-002');
-  pending.story = json('approval', 'request', '--type', 'story', '--title', 'US-006 refined Story and Gherkin', '--artifact', 'scrum/backlog/stories/US-006.md', '--artifact', 'scrum/backlog/features/US-006.feature', '--artifact', 'scrum/tech/api/openapi.yaml', '--story', 'US-006');
+    '--artifact', 'scrum/tech/db/exam.yaml', '--story', 'US-014');
+  pending.story = json('approval', 'request', '--type', 'story', '--title', 'US-018 refined Story and Gherkin', '--artifact', 'scrum/backlog/stories/US-018.md', '--artifact', 'scrum/backlog/features/US-018.feature', '--artifact', 'scrum/tech/api/openapi.yaml', '--story', 'US-018');
   const plan = path.join(root, 'infra', 'tfplan');
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, 'fake terraform plan: + aws_dynamodb_table.exam\n');

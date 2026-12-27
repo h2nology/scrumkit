@@ -525,7 +525,7 @@ export function makeFixture(target) {
   const ready = (id, points, pages, steps, gherkin) => {
     if (gherkin) write(`backlog/features/${id}.feature`, gherkin);
     else feature(id, stories[Number(id.slice(3)) - 1][0]);
-    scrum('backlog', 'update', id, `points=${points}`, 'hasUi=true', `pages=${pages}`, `steps=${steps}`, 'status=ready');
+    scrum('backlog', 'update', id, `points=${points}`, 'type=feature', 'changes=behavior,ui', 'hasUi=true', `pages=${pages}`, `steps=${steps}`, 'status=ready');
   };
   ready('US-001', 3, 'exam-new', 'design,ui-review');
   ready('US-002', 5, 'question-edit', 'mockup,design,iac,ui-review', ZH_FEATURE);

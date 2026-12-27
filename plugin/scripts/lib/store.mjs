@@ -27,6 +27,8 @@ export const SPRINT0_TASKS = {
 };
 /** Tasks that a project without cloud services does not have. */
 const CLOUD_TASKS = ['iac', 'cloud', 'release'];
+/** Tasks that need the cloud account, so they can be deferred to a Story when it is not available in Sprint 0 (`ci` only when the CI service runs in that account). */
+export const DEFERRABLE_TASKS = ['ci', 'cloud', 'release'];
 
 /**
  * The status of each task of a Sprint 0 step. A task without a record is skipped when it needs the cloud
@@ -40,6 +42,14 @@ export function sprint0Tasks(state, config, step) {
     if (config.usesCloud === false && CLOUD_TASKS.includes(task)) return { task, status: 'skipped' };
     return { task, status: ['done', 'skipped'].includes(state.sprint0[step]) ? state.sprint0[step] : 'pending' };
   });
+}
+
+/** The deployment deferred from Sprint 0: the Story that carries it and the tasks still open. Null when nothing was deferred or all of it is finished. */
+export function deferredDeployment(state) {
+  if (!state.deploymentStory) return null;
+  const recorded = state.sprint0Tasks?.environment ?? {};
+  const tasks = DEFERRABLE_TASKS.filter((t) => recorded[t] && !['done', 'skipped'].includes(recorded[t]));
+  return tasks.length ? { story: state.deploymentStory, tasks } : null;
 }
 
 export class ScrumError extends Error {}

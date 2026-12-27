@@ -1,6 +1,6 @@
 ---
 name: iac
-description: Write IaC and carry out cloud resource changes through the "cloud safety gate" (plan first, user approval, then apply). Use when the architecture is designed in Sprint 0 (writing and validating the code only), when setting up the cloud environment in Sprint 0, when implementing a Story involves an architecture change, and whenever any cloud resource needs to be created, changed, or deleted.
+description: Write IaC and carry out cloud resource changes through the "cloud safety gate" (plan first, user approval, then apply). Use when the architecture is designed in Sprint 0 (writing and validating the code only), when setting up the cloud environment in Sprint 0 or in the Story it was deferred to, when implementing a Story involves an architecture change, and whenever any cloud resource needs to be created, changed, or deleted.
 user-invocable: false
 ---
 
@@ -162,9 +162,24 @@ After approval, **run the command from the request exactly as written**, in the 
 4. `scrum event --type cloud --message "<what change was made>"`.
 5. The change still has to reach the following environments: list it in the next promotion (see "Promotion" in the git skill).
 
-## Additional things to do on the first setup in Sprint 0
+## While the deployment is deferred
 
-The code was written and validated in the design part of the same step. Now generate the plan from it and apply it; do not write it again.
+When the cloud account was not ready in Sprint 0, `scrum status` names the Story that carries the deployment. Until that Story:
+
+- A Story with the step `iac` does "Write the IaC" only: the code is written, validated and committed with the diagram, and nothing is planned or applied. Say so in its acceptance.
+- Do not use another account in the meantime, such as a personal one, unless the user decides so.
+
+**The Story that carries it**, in its step `iac`:
+
+1. Ask the user for the account ID, region and profile, and register them (`scrum env add` with the same `--name` replaces the entry). Check with a read-only command that the credentials work.
+2. `scrum sprint0 environment cloud in_progress`, then follow "The change flow" from "Generate the change plan" and "Additional things to do on the first setup" below. The plan covers all the IaC written since Sprint 0, so compare it with `architecture.md`.
+3. `scrum sprint0 environment cloud done`, then set up the release (and `ci`, when it was deferred) as in "While the deployment is deferred" in `scrumkit:cicd`.
+
+## Additional things to do on the first setup
+
+This is in Sprint 0, or in the Story the deployment was deferred to.
+
+The code was already written and validated in the design part of Sprint 0. Now generate the plan from it and apply it; do not write it again.
 
 - **Budget alerts**: set a budget for this project and a notification when it is exceeded (ask the user who the notification goes to).
 - **Remote state**: with locking, encrypted, with versioning turned on.

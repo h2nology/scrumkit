@@ -6,11 +6,25 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ## Unreleased
 
+### Added
+
+- A Story no longer has one fixed flow. During Refinement each Story states what it changes (`changes`: behavior, logic, ui, db, api, cloud, code, or none), and its mandatory steps and the form of its acceptance criteria follow from that: Gherkin and TDD when it changes functional behavior, TDD when it changes logic, code review when it changes code, UI review when it changes how pages look; otherwise a checklist in the Story text. A style change, an optimization, a study or work that is not development is now a Story of its own, with the new step `work` for what is not developed with TDD. Only `acceptance` is part of every Story.
+- Story types (`feature`, `bugfix`, `style`, `improvement`, `spike`, `infrastructure`, `other`; `scrum backlog templates`) fill in `changes` and `steps` as a starting point. A type carries no rules, and a project can use names of its own.
+- The deployment to the cloud can be deferred when the cloud account is not ready in Sprint 0. The IaC is still written and validated, and Sprint 0 can end; applying it and the first release become a Story that a later Sprint pulls in (`scrum sprint0 environment <ci|cloud|release> deferred --story <id>`). Until that Story is done, the other Stories are accepted locally, nothing is promoted, and the dashboard and `/scrumkit:status` show the deployment as open. See "When the cloud account is not ready" in the `sprint0` skill.
+
 ### Changed
 
 - A connection to a database inside the private network is encrypted but does not verify the server's certificate by default, so the project carries no CA certificate. The application can then not recognize a server that impersonates the database. Databases reached over a public network, HTTPS and third-party APIs are still verified. See "TLS connections" in `docs/conventions.md`.
 
 ### Check your existing documents
+
+Update `@scrumkit/dashboard` in the project as well: an older dashboard does not show a deferred deployment, the step `work`, or the result of a checklist.
+
+`scrum/governance/definition-of-ready.md` and `definition-of-done.md` of an existing project still say that every Story has Gherkin, TDD and a code review. Ask Claude to reword them after the new defaults (what the Story changes is stated; each DoD item applies when the Story changes what it is about) and approve the result. Until then, a Story without Gherkin fails the old wording.
+
+Stories refined before this version have no `changes`: they are treated as features and keep their flow. A draft Story needs `changes` before it can be set to ready.
+
+A project that marked `cloud` and `release` as skipped because its account was not ready can add a Story for the deployment and record both tasks as deferred to it.
 
 A project that already verifies its database connection with a CA certificate can stay as it is: that is the stricter setting. To follow the new default, first check that the database is reached through the private network only.
 

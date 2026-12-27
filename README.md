@@ -77,9 +77,9 @@ The 7 steps below are done in order on the branch `setup/sprint-0`, which is mer
 | 4 | UI theme | Generate several candidate themes with the chosen UI component library; you preview them on the dashboard and pick one (skipped for projects without pages) | Which theme to use |
 | 5 | Constitution | The rules the project must follow, and whether each one is checked by a script or by an LLM (optional) | The Constitution |
 | 6 | DoR / DoD | Definition of Ready / Done | The DoR and DoD |
-| 7 | Technical foundation and development environment | **Design**: the architecture, CI/CD and secret management. When the project uses the cloud, the IaC is written and validated first, and the architecture diagram is drawn from it. **Setup**: the project skeleton, with static checks, unit tests, E2E tests and the build passing locally; push to the remote repository and get one CI run through; when the project uses the cloud, apply the IaC to the dev environment and release a health check to it | Cloud resource changes. The architecture and CI/CD choices are confirmed by answering questions in the conversation |
+| 7 | Technical foundation and development environment | **Design**: the architecture, CI/CD and secret management. When the project uses the cloud, the IaC is written and validated first, and the architecture diagram is drawn from it. **Setup**: the project skeleton, with static checks, unit tests, E2E tests and the build passing locally; push to the remote repository and get one CI run through; when the project uses the cloud, apply the IaC to the dev environment and release a health check to it. If the cloud account is not ready yet, the deployment can be deferred to a Story in a later Sprint; until then, Stories are accepted locally | Cloud resource changes. The architecture and CI/CD choices are confirmed by answering questions in the conversation |
 
-Some items of the DoD are the plugin's minimum and cannot be removed: all E2E tests of the Gherkin scenarios pass; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:
+Some items of the DoD are the plugin's minimum and cannot be removed: every acceptance criterion is met, with all E2E tests of the Gherkin scenarios passing; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:
 
 ```
 /scrumkit:config coverageThreshold=85
@@ -87,7 +87,7 @@ Some items of the DoD are the plugin's minimum and cannot be removed: all E2E te
 
 ### 2. Backlog Refinement: turning requirements into Stories
 
-Backlog items are refined into User Stories, with their acceptance criteria written in Gherkin (`scrum/backlog/features/US-001.feature`). You approve every Story, and only a Story that meets the DoR can go into a Sprint.
+Backlog items are refined into User Stories, and each one states what it changes. Its acceptance criteria are written in Gherkin (`scrum/backlog/features/US-001.feature`) when it changes functional behavior, and as a checklist otherwise. You approve every Story, and only a Story that meets the DoR can go into a Sprint.
 
 ### 3. The Sprint cycle
 
@@ -98,9 +98,9 @@ Backlog items are refined into User Stories, with their acceptance criteria writ
 | Sprint Review | All Stories are already on the development branch; run every E2E scenario once more on the dev environment as the final acceptance, and generate the Sprint report | The Sprint report |
 | Retrospective | Review the Sprint using its actual data, derive improvement actions, and apply them to the Constitution, the DoR / DoD, scripts and checks, documents and (when the project uses it) CLAUDE.md | The improvement actions |
 
-**Story steps.** A Story branch starts from the development branch (`dev` by default). The Story then goes through the steps chosen for it during Refinement: mockup → design (DB / API) → IaC → TDD → code review → UI review → acceptance. TDD, code review and acceptance are part of every Story.
+**Story steps.** A Story branch starts from the development branch (`dev` by default). The Story then goes through the steps chosen for it during Refinement: mockup → design (DB / API) → IaC → TDD → work without TDD → code review → UI review → acceptance. Which steps are mandatory follows from what the Story changes: TDD when it changes logic, code review when it changes code, UI review when it changes how pages look. So a style change, an optimization, a study or work that is not development has a shorter flow than a feature. Only acceptance is part of every Story.
 
-For acceptance, the Story branch is first merged into the development branch. Once CI/CD has released it to the dev environment, the Story's Gherkin E2E tests and the regression tests run there, and every item of the DoD is checked. When all of this passes, the Story is done and the next one starts.
+For acceptance, the Story branch is first merged into the development branch. Once CI/CD has released it to the dev environment, the Story's Gherkin E2E tests (or its checklist) and the regression tests are checked there, and every item of the DoD is checked. When all of this passes, the Story is done and the next one starts.
 
 After a Sprint, go back to Backlog Refinement or start the Planning of the next Sprint right away.
 

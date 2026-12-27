@@ -6,6 +6,11 @@ const story = (over: Partial<BacklogItem>): BacklogItem => ({ id: 'US-001', titl
 const view = (item: BacklogItem, column: string, active = false) => storySteps(item, column, active).map((s) => `${s.step}:${s.status}`);
 
 describe('storySteps', () => {
+  test('a Story that states what it changes has only the steps of its plan', () => {
+    expect(view(story({ changes: ['code', 'ui'], steps: ['work', 'code-review', 'ui-review', 'acceptance'], step: 'work' }), 'in_progress', true)).toEqual(['work:in_progress', 'code-review:pending', 'ui-review:pending', 'acceptance:pending']);
+    expect(view(story({ changes: [], steps: ['work'], status: 'planned' }), 'planned')).toEqual(['work:pending', 'acceptance:pending']);
+  });
+
   test('shows only the steps the Story planned', () => {
     const item = story({ steps: ['design', 'tdd', 'code-review'], step: 'tdd' });
     expect(view(item, 'in_progress', true)).toEqual(['design:done', 'tdd:in_progress', 'code-review:pending', 'acceptance:pending']);

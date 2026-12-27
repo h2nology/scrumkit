@@ -36,6 +36,7 @@ Look at what the first few Stories at the top of the Backlog can achieve togethe
 - Select from the front of the Backlog in order, choosing those that contribute to the Sprint Goal. Stories unrelated to the goal can be left for later even if they are near the front; but if you are going to skip one near the front, explain the reason to the user.
 - **Amount**: refer to the average Velocity of the last three Sprints, and do not exceed it. The first Sprint has no reference value, so be conservative (around three Stories); it is better to finish early and then add more. When the previous Sprint had unfinished Stories, be even more conservative this time.
 - **Dependencies**: the Stories that are depended on must already be complete, or be pulled in and placed earlier.
+- **Deferred deployment**: when `scrum status` shows that the deployment was deferred from Sprint 0, ask the user whether the cloud account is ready. When it is, recommend pulling its Story in now, as the first Story of the Sprint, so the others are accepted on the real environment (refine it first when it is still `draft`). When it is not, say that this Sprint's Stories will be accepted locally.
 - **Order**: do the high-risk ones and the ones other Stories depend on first.
 
 ## 4. Set the deadline

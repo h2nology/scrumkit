@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Sprint implementation: take the Stories one at a time through the steps each one planned (from mockup, design, IaC, TDD development, code review, UI review) and accept each one as soon as it is implemented. Use when the Sprint is in the implementation step; supports resuming after an interruption."
+description: "Sprint implementation: take the Stories one at a time through the steps each one planned (from mockup, design, IaC, TDD development, other work, code review, UI review) and accept each one as soon as it is implemented. Use when the Sprint is in the implementation step; supports resuming after an interruption."
 argument-hint: "[Story ID]"
 ---
 
@@ -24,9 +24,9 @@ scrum story start US-001
 scrum backlog show US-001      # the Story text, Gherkin, pages, dependencies, NFR
 ```
 
-Then open the Story's branch `story/<id>` from the latest development branch with the git skill (when it already exists, switch to it and merge the latest development branch into it). Every step of the Story is committed on this branch.
+Then open the Story's branch `story/<id>` from the latest development branch with the git skill (when it already exists, switch to it and merge the latest development branch into it). Every step of the Story is committed on this branch. A Story that changes nothing outside `scrum/` (`changes` is empty: a study, a document) needs no branch: its work is committed on the development branch as process records.
 
-Before starting, read the Story text and the Gherkin in full. The Gherkin scenarios are the definition of done.
+Before starting, read the Story text and its acceptance criteria in full: the Gherkin scenarios, or for a Story without Gherkin the checklist in its text. They are the definition of done. Look at `changes` too: it says what the Story is allowed to change.
 
 ## Steps for each Story
 
@@ -37,24 +37,41 @@ Each Story has its own list of steps, decided during Refinement: the `steps` fie
 | 1 | `mockup` | Invoke `scrumkit:mockup`. **Proceed only after the user approves.** |
 | 2 | `design` | Invoke `scrumkit:db-design` and `scrumkit:api-design`, update the design, and get approval |
 | 3 | `iac` | The IaC first, then the diagram: when the architecture changes, follow "Changing the architecture later" in `scrumkit:architecture`; otherwise invoke `scrumkit:iac` directly. Applying is subject to the cloud safety gate |
-| 4 | `tdd` | Invoke `scrumkit:e2e` to wire the Gherkin into executable tests (failing at this point), then invoke `scrumkit:tdd` to implement |
-| 5 | `code-review` | Invoke `scrumkit:code-review` |
-| 6 | `ui-review` | Invoke `scrumkit:ui-review` |
-| 7 | `acceptance` | Invoke `scrumkit:acceptance <id>`: the Story branch is merged into the development branch, the Story is accepted on the development branch and its environment, and marked done when it passes |
+| 4 | `tdd` | When the Story has Gherkin, invoke `scrumkit:e2e` to wire it into executable tests (failing at this point); then invoke `scrumkit:tdd` to implement |
+| 5 | `work` | Do the part of the Story that is not developed with TDD (see "About the `work` step") |
+| 6 | `code-review` | Invoke `scrumkit:code-review` |
+| 7 | `ui-review` | Invoke `scrumkit:ui-review` |
+| 8 | `acceptance` | Invoke `scrumkit:acceptance <id>`: the Story branch is merged into the development branch, the Story is accepted on the development branch and its environment, and marked done when it passes |
 
 When the plan turns out to be wrong, change it instead of quietly doing or skipping a step, so the dashboard keeps showing what really happens:
 
 - **A step is missing** (for example, implementation shows a table must change, so `design` is needed): tell the user why, add it with `scrum backlog update <id> steps=<the full list>`, then do it. `scrum story step` refuses a step that is not in the list.
-- **A planned step turns out to be unnecessary**: tell the user why, and remove it the same way. `tdd`, `code-review` and `acceptance` cannot be removed.
-- A Story without `steps` (created before steps existed) goes through every step that applies, judged as before: `mockup` and `ui-review` when `hasUi` is true, `design` when the DB or API changes, `iac` when cloud resources change. Set `steps` first so the dashboard shows the plan.
+- **A planned step turns out to be unnecessary**: tell the user why, and remove it the same way. `acceptance` cannot be removed, and neither can a step that the Story's `changes` make mandatory (the table in "What the Story changes" in `scrumkit:refinement`); the CLI puts it back.
+- **The work turns out to change more than the Story stated** (a style change needs new logic; an optimization changes what the user sees; a study turns into code to keep): stop and tell the user, then update `changes` (`scrum backlog update <id> changes=<the full list>`; the CLI adds the steps that are now mandatory). When it now changes `behavior`, write the Gherkin and get it approved as in Refinement before going on. Never do the extra work under the shorter flow.
+- A Story without `changes` was refined before `changes` existed and is treated as a feature: it keeps `tdd` and `code-review` and needs Gherkin. A Story without `steps` (created before steps existed) goes through every step that applies, judged as before: `mockup` and `ui-review` when `hasUi` is true, `design` when the DB or API changes, `iac` when cloud resources change. Set `steps` first so the dashboard shows the plan.
 
-### About step 4
+### About the `tdd` step
 
-Outside-in:
+For a Story with Gherkin, outside-in:
 
 1. First make this Story's Gherkin scenarios executable (`scrumkit:e2e`). At this point they should **fail**, because the functionality is not implemented yet.
 2. Implement with TDD from the inside out (`scrumkit:tdd`): domain logic → data access → API → frontend. Use TDD for both the frontend and the backend.
 3. The criterion for the implementation being finished: all of this Story's scenarios pass, and no existing scenarios or tests are broken.
+
+For a Story without Gherkin, there are no scenarios to wire up; start `scrumkit:tdd` from a unit test that states the change:
+
+- **A defect fix**: first a test that reproduces the defect and fails.
+- **An optimization or refactoring**: the existing tests are the safety net. Where the code to change is not covered, add tests for its current behavior first; measure the target of the checklist before and after.
+
+### About the `work` step
+
+This step is for work where a failing test first makes no sense: a style, configuration, a dependency update, a document, a study.
+
+- **No logic is written here.** As soon as the work needs logic, it belongs in the `tdd` step (add it to the plan as described above).
+- A style change follows `scrum/design/design-system.md` and touches only the pages the Story lists.
+- A study stays inside its time box. Its code is thrown away or left on its branch unmerged; what stays is the conclusion, written where the checklist says (an ADR, a note).
+- Work that is not development puts its deliverables where the Story says, under `scrum/` when nothing else is said.
+- Check your result against every item of the checklist before moving on.
 
 During implementation:
 
@@ -62,15 +79,15 @@ During implementation:
 - When the constitution-check hook reports a violation, correct it according to the rule right away.
 - When you find the acceptance criteria have gaps or contradictions, the design does not work, or you are blocked by something else: **stop and tell the user**. Do not proceed on a guess, and do not quietly change the Gherkin. Changes to the acceptance criteria require user approval.
 
-### About steps 5 and 6 (reviews)
+### About the review steps
 
 Critical problems found in review must be fixed, and after fixing, **reviewed again**. Fix them with TDD (first write a test that exposes the problem). The review results are written in `scrum/sprints/sprint-NN/code-review.md` and `ui-review.md`.
 
 ## Before acceptance
 
-After it has passed code review (and UI review), check it yourself against `definition-of-done.md` before moving to the `acceptance` step. At this point the following should already hold:
+After the Story's other steps are finished, check it yourself against `definition-of-done.md` before moving to the `acceptance` step. At this point the following should already hold, as far as each applies to what the Story changes:
 
-- All of this Story's Gherkin scenarios pass locally
+- All of this Story's Gherkin scenarios pass locally, or every item of its checklist is met
 - All unit tests pass, and every kind of coverage the tool measures (line, branch, function, statement) is at or above the threshold
 - Static analysis, formatting, and type checks pass
 - The reviews have no unresolved critical problems

@@ -77,9 +77,9 @@ claude plugin install scrumkit@h2nology
 | 4 | UI 主题 | 用选定的 UI 组件库生成几套候选主题，你在 dashboard 上预览后选一套（不做页面的项目可跳过） | 选哪套主题 |
 | 5 | 宪法 | 项目必须遵守的规则，以及每条规则用脚本检查还是由 LLM 检查（可跳过） | 宪法 |
 | 6 | DoR / DoD | Definition of Ready / Done | DoR / DoD |
-| 7 | 技术基础和开发环境 | **设计**：架构、CI/CD 和密钥管理。用到云时，先写好 IaC 并通过验证，再根据 IaC 生成架构图。**搭建**：搭好项目骨架，在本地跑通静态检查、单体测试、E2E 测试和构建，推送到远程仓库，跑通一次 CI；用到云时，把 IaC apply 到 dev 环境，并发布健康检查 | 云资源变更。架构和 CI/CD 的选择在对话里通过回答问题来确认 |
+| 7 | 技术基础和开发环境 | **设计**：架构、CI/CD 和密钥管理。用到云时，先写好 IaC 并通过验证，再根据 IaC 生成架构图。**搭建**：搭好项目骨架，在本地跑通静态检查、单体测试、E2E 测试和构建，推送到远程仓库，跑通一次 CI；用到云时，把 IaC apply 到 dev 环境，并发布健康检查。云账号还没准备好时，可以把部署延后，作为一个 Story 放到之后的某个 Sprint 里做；在那之前，各个 Story 在本地验收 | 云资源变更。架构和 CI/CD 的选择在对话里通过回答问题来确认 |
 
-DoD 中有几项是 plugin 的底线，不能删除：Gherkin 场景的 E2E 测试全部通过；单体测试的每种覆盖率（行、分支、函数、语句）都达到阈值；代码审查没有未解决的严重问题。覆盖率阈值默认 80%，可以提高，但不能低于 80%：
+DoD 中有几项是 plugin 的底线，不能删除：验收标准全部满足，Gherkin 场景的 E2E 测试全部通过；单体测试的每种覆盖率（行、分支、函数、语句）都达到阈值；代码审查没有未解决的严重问题。覆盖率阈值默认 80%，可以提高，但不能低于 80%：
 
 ```
 /scrumkit:config coverageThreshold=85
@@ -87,14 +87,14 @@ DoD 中有几项是 plugin 的底线，不能删除：Gherkin 场景的 E2E 测�
 
 ### 2. Backlog Refinement：把需求变成可做的 Story
 
-把 Backlog 上的项细化成 User Story，并把验收标准写成 Gherkin（`scrum/backlog/features/US-001.feature`）。每个 Story 都要你确认，满足 DoR 之后才能放进 Sprint。
+把 Backlog 上的项细化成 User Story，并确定每个 Story 会改变什么。改变功能行为的 Story，验收标准写成 Gherkin（`scrum/backlog/features/US-001.feature`）；其他 Story 写成检查清单。每个 Story 都要你确认，满足 DoR 之后才能放进 Sprint。
 
 ### 3. Sprint 循环
 
 | 阶段 | 做什么 | 需要你确认的 |
 |---|---|---|
 | Planning | 从已就绪的 Story 中选出本 Sprint 要做的，定下 Sprint Goal 和截止日期。Sprint 本身不开分支 | Sprint Goal 和 Story |
-| 实现 | 一次一个 Story，每个 Story 从开发分支（默认 `dev`）开出自己的分支 `story/<Story ID>`，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 代码审查 → UI 审查 中选需要的，最后一步是验收（TDD 开发、代码审查和验收每个 Story 都有）。验收时先把 Story 分支合并到开发分支，等 CI/CD 发布到 dev 环境后，在 dev 环境上运行这个 Story 的 Gherkin E2E 测试和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的合并和验收 |
+| 实现 | 一次一个 Story，每个 Story 从开发分支（默认 `dev`）开出自己的分支 `story/<Story ID>`，按它在 Refinement 时定好的步骤走：从 mockup → 设计（DB / API）→ IaC → TDD 开发 → 不需要 TDD 的工作 → 代码审查 → UI 审查 中选需要的，最后一步是验收。哪些步骤必须有，取决于 Story 会改变什么：改逻辑要 TDD，改代码要代码审查，改页面外观要 UI 审查。所以样式修改、优化、技术调研或非开发工作的流程比功能开发短；只有验收是每个 Story 都有的。验收时先把 Story 分支合并到开发分支，等 CI/CD 发布到 dev 环境后，在 dev 环境上运行这个 Story 的 Gherkin E2E 测试（或核对它的检查清单）和回归测试，逐项核对 DoD；通过后这个 Story 就算完成，再开始下一个 | mockup、DB 设计和 API 的变更、云资源变更、每个 Story 的合并和验收 |
 | Sprint Review | 所有 Story 都已经在开发分支上，在 dev 环境上把所有 E2E 场景再跑一遍做最终验收；生成 Sprint 报告 | Sprint 报告 |
 | Retrospective | 用本 Sprint 的实际数据回顾，得出改进行动，并落实到宪法、DoR / DoD、脚本和检查、文档，以及（项目使用时的）CLAUDE.md | 改进行动 |
 

@@ -3,13 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  PROMOTION_WAYS, SPRINT0_STEPS, SPRINT0_TASKS, ScrumError, sprint0Tasks, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
+  DEFERRABLE_TASKS, PROMOTION_WAYS, SPRINT0_STEPS, SPRINT0_TASKS, ScrumError, deferredDeployment, sprint0Tasks, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
   requireInitialized, scrumDir, writeJson, writeState,
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
 import { checkMockupApp } from './lib/mockups.mjs';
-import { STORY_STEPS, addStory, coerceField, getStory, gherkinKeywordProblems, normalizeSteps, plannedSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
+import { STORY_CHANGES, STORY_STEPS, STORY_TEMPLATES, addStory, coerceField, getStory, gherkinKeywordProblems, hasChecklist, needsGherkin, normalizeSteps, plannedSteps, requiredSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
 import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
@@ -34,12 +34,18 @@ const HELP = `scrum - state management CLI of the Scrumkit plugin
                          tech-foundation: repository, technology
                          ui-theme: ui-requirements, ui-library, workbench, themes, design-system
                          environment: architecture, iac, diagram, cicd, skeleton, local-checks, remote, ci, cloud, release
+  scrum sprint0 environment <ci|cloud|release> deferred --story <id>
+                         the cloud account is not available yet: this Story deploys in a later Sprint
   scrum event --type <type> --message <text>
 
   scrum backlog list [--status <s>] [--json]
   scrum backlog add --title <t> [--summary <s>] [--persona <p>] [--activity <a>] [--release mvp|later]
   scrum backlog show <id>
   scrum backlog update <id> <key>=<value>...      list fields are comma-separated
+                         changes=<behavior,logic,code,ui,db,api,cloud | none>   what the Story changes; its mandatory steps follow from it
+                         steps=<mockup,design,iac,tdd,work,code-review,ui-review>   acceptance is always added
+                         type=<template>                                        fills in changes and steps as a starting point
+  scrum backlog templates                         the Story types and what each one fills in
   scrum backlog reorder <id>...                   the listed ids move to the front
   scrum story start <id> | step <id> <step> | done <id> | reopen <id>
 
@@ -134,7 +140,15 @@ function validateAll(root) {
     const feature = files.feature(root, item.id);
     if (fs.existsSync(feature)) {
       for (const p of gherkinKeywordProblems(fs.readFileSync(feature, 'utf8'))) problems.push(`${relPath(root, feature)}: ${p}`);
-    } else if (item.status !== 'draft') problems.push(`${item.id}: missing scrum/backlog/features/${item.id}.feature`);
+    } else if (item.status !== 'draft') {
+      if (needsGherkin(item)) problems.push(`${item.id}: missing scrum/backlog/features/${item.id}.feature`);
+      else if (!hasChecklist(fs.existsSync(files.story(root, item.id)) ? fs.readFileSync(files.story(root, item.id), 'utf8') : '')) problems.push(`${item.id}: no acceptance criteria (a checklist in scrum/backlog/stories/${item.id}.md, or Gherkin)`);
+    }
+    // A plan that lacks a step its changes make mandatory was edited by hand
+    if (item.steps?.length && item.changes) {
+      const lacking = requiredSteps(item.changes).filter((s) => !item.steps.includes(s));
+      if (lacking.length) problems.push(`${item.id}: its changes (${item.changes.join(', ') || 'none'}) need the steps: ${lacking.join(', ')}`);
+    }
   }
   return { checked: targets.length, problems };
 }
@@ -217,16 +231,25 @@ async function main() {
         const tasks = SPRINT0_TASKS[sub];
         if (!tasks) throw new ScrumError(`${sub} has no tasks`);
         if (!tasks.includes(task)) throw new ScrumError(`task of ${sub} must be one of: ${tasks.join(' / ')}`);
+        if (status === 'deferred') {
+          if (!DEFERRABLE_TASKS.includes(task)) throw new ScrumError(`${task} cannot be deferred; only these need the cloud account: ${DEFERRABLE_TASKS.join(' / ')}`);
+          if (readConfig(root).usesCloud === false) throw new ScrumError('The project uses no cloud services (usesCloud=false), so there is no deployment to defer');
+          if (typeof flags.story !== 'string') throw new ScrumError('deferred requires --story <id>: the Backlog item that does the deployment in a later Sprint (create it with scrum backlog add)');
+          if (getStory(root, flags.story).status === 'done') throw new ScrumError(`${flags.story} is already done; defer the deployment to a Story that is still to be done`);
+          const open = deferredDeployment(state);
+          if (open && open.story !== flags.story && open.tasks.some((x) => x !== task)) throw new ScrumError(`The deployment is already deferred to ${open.story}; one Story carries all of it`);
+          state.deploymentStory = flags.story;
+        }
         state.sprint0Tasks = { ...state.sprint0Tasks, [sub]: { ...state.sprint0Tasks?.[sub], [task]: status } };
-        // Working on a task means that its step is being worked on.
-        if (status === 'in_progress') state.sprint0[sub] = 'in_progress';
+        // Working on a task means that its step is being worked on. A deferred task is done after Sprint 0, whose steps stay closed.
+        if (status === 'in_progress' && state.phase === 'sprint0') state.sprint0[sub] = 'in_progress';
         writeState(root, state);
-        appendEvent(root, { type: 'sprint0.task', step: sub, task, status, message: `Sprint 0 / ${sub} / ${task}: ${status}` });
+        appendEvent(root, { type: 'sprint0.task', step: sub, task, status, message: `Sprint 0 / ${sub} / ${task}: ${status}${status === 'deferred' ? ` to ${flags.story}` : ''}` });
         return out(sprint0Tasks(state, readConfig(root), sub));
       }
       // Only when its tasks are tracked at all: a step from before tasks existed can still be completed.
       if (status === 'done' && state.sprint0Tasks?.[sub]) {
-        const open = sprint0Tasks(state, readConfig(root), sub).filter((x) => !['done', 'skipped'].includes(x.status));
+        const open = sprint0Tasks(state, readConfig(root), sub).filter((x) => !['done', 'skipped', 'deferred'].includes(x.status));
         if (open.length) throw new ScrumError(`${sub} still has unfinished tasks: ${open.map((x) => x.task).join(', ')}. Finish them, or record what really happened with scrum sprint0 ${sub} <task> done|skipped`);
       }
       state.sprint0[sub] = status;
@@ -255,6 +278,15 @@ async function main() {
         const changes = Object.fromEntries(Object.entries(parseKv(pairs)).map(([k, v]) => [k, coerceField(k, v)]));
         return out(updateStory(root, id, changes));
       }
+      if (sub === 'templates') {
+        return out({
+          changes: STORY_CHANGES,
+          templates: Object.fromEntries(Object.entries(STORY_TEMPLATES).map(([name, t]) => {
+            const changes = t.changes.length ? coerceField('changes', t.changes.join(',')) : [];
+            return [name, { description: t.description, changes, steps: normalizeSteps(t.steps, changes), criteria: t.criteria }];
+          })),
+        });
+      }
       if (sub === 'reorder') return out(reorderBacklog(root, rest).map((i) => i.id));
       const items = readBacklog(root).items.filter((i) => typeof flags.status !== 'string' || i.status === flags.status);
       if (flags.json) return out(items);
@@ -275,9 +307,10 @@ async function main() {
       if (sub === 'step') {
         const step = rest[1];
         if (!STORY_STEPS.includes(step)) throw new ScrumError(`step must be one of: ${STORY_STEPS.join(' / ')}`);
-        const planned = plannedSteps(getStory(root, id));
+        const story = getStory(root, id);
+        const planned = plannedSteps(story);
         if (!planned.includes(step)) {
-          throw new ScrumError(`${step} is not one of ${id}'s steps (${planned.join(' / ')}). If the Story turns out to need it, add it first: scrum backlog update ${id} steps=${normalizeSteps([...planned, step]).join(',')}`);
+          throw new ScrumError(`${step} is not one of ${id}'s steps (${planned.join(' / ')}). If the Story turns out to need it, add it first: scrum backlog update ${id} steps=${normalizeSteps([...planned, step], story.changes).join(',')}`);
         }
         updateStory(root, id, { step });
         Object.assign(state, { story: id, storyStep: step });
@@ -286,6 +319,10 @@ async function main() {
         return out(getStory(root, id));
       }
       if (sub === 'done') {
+        const deployment = deferredDeployment(state);
+        if (deployment?.story === id) {
+          throw new ScrumError(`${id} carries the deployment deferred from Sprint 0, which is not finished: ${deployment.tasks.join(', ')}. Finish it, then record each one with scrum sprint0 environment <task> done`);
+        }
         updateStory(root, id, { status: 'done', step: null });
         if (state.story === id) Object.assign(state, { story: null, storyStep: null });
         writeState(root, state);

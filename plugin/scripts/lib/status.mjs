@@ -1,5 +1,5 @@
 // Summarizes the current progress and decides what to do next.
-import { SPRINT0_STEPS, isInitialized, readConfig, readEvents, readState, sprint0Tasks } from './store.mjs';
+import { SPRINT0_STEPS, deferredDeployment, isInitialized, readConfig, readEvents, readState, sprint0Tasks } from './store.mjs';
 import { listApprovals } from './approvals.mjs';
 import { readBacklog } from './backlog.mjs';
 import { listSprints } from './sprints.mjs';
@@ -120,6 +120,8 @@ export function buildStatus(root) {
   const items = readBacklog(root).items;
   const sprints = listSprints(root);
   const current = sprints.find((s) => s.number === state.sprint) ?? null;
+  const deferred = deferredDeployment(state);
+  const deferredStory = deferred && items.find((i) => i.id === deferred.story);
   const count = (status) => items.filter((i) => i.status === status).length;
   return {
     initialized: true,
@@ -131,6 +133,14 @@ export function buildStatus(root) {
       status: state.sprint0[s],
       tasks: sprint0Tasks(state, config, s).map((x) => ({ ...x, label: SPRINT0_TASK_LABELS[x.task] })),
     })),
+    // The deployment to the cloud that Sprint 0 left to a Story; null when there is none or it is finished
+    deployment: deferred && {
+      story: deferred.story,
+      title: deferredStory?.title ?? '(deleted)',
+      status: deferredStory?.status ?? 'unknown',
+      sprint: deferredStory?.sprint ?? null,
+      tasks: deferred.tasks.map((task) => ({ task, label: SPRINT0_TASK_LABELS[task], status: state.sprint0Tasks.environment[task] })),
+    },
     backlog: {
       total: items.length,
       draft: count('draft'),
@@ -159,7 +169,7 @@ export function buildStatus(root) {
   };
 }
 
-const MARK = { pending: '[ ]', in_progress: '[~]', done: '[x]', skipped: '[-]' };
+const MARK = { pending: '[ ]', in_progress: '[~]', done: '[x]', skipped: '[-]', deferred: '[>]' };
 const PHASE = { sprint0: 'Sprint 0', refinement: 'Backlog Refinement', sprint: 'Sprint cycle' };
 
 export function formatStatus(s) {
@@ -173,6 +183,10 @@ export function formatStatus(s) {
       lines.push(`  ${MARK[st.status]} ${st.label}`);
       for (const x of st.tasks) lines.push(`      ${MARK[x.status]} ${x.label}`);
     }
+  }
+  if (s.deployment) {
+    const d = s.deployment;
+    lines.push('', `Deployment to the cloud deferred to ${d.story} ${d.title} (${d.status}${d.sprint ? `, Sprint ${d.sprint}` : ''}). Still open: ${d.tasks.map((x) => x.label).join(', ')}`);
   }
   const b = s.backlog;
   lines.push('', `Product Backlog: ${b.total} total (draft ${b.draft} / ready ${b.ready} / planned ${b.planned} / in progress ${b.inProgress} / done ${b.done})`);

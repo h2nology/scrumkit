@@ -61,6 +61,29 @@
                   "type": "string"
                 }
               }
+            },
+            "description": "The Gherkin scenarios; empty for a Story whose acceptance criteria are a checklist"
+          },
+          "criteria": {
+            "type": "array",
+            "description": "The checklist items of a Story without Gherkin, each checked with evidence",
+            "items": {
+              "type": "object",
+              "required": [
+                "item",
+                "passed"
+              ],
+              "properties": {
+                "item": {
+                  "type": "string"
+                },
+                "passed": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
             }
           },
           "dod": {

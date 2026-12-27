@@ -9,7 +9,7 @@ user-invocable: false
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/adr/`, `scrum/tech/architecture/architecture.md`, and `scrum/product/nfr.md` (release method, security).
 
-There are two phases: **design** and **setup**, both in the last step of Sprint 0 (`environment`).
+There are two phases: **design** and **setup**, both in the last step of Sprint 0 (`environment`). Without a cloud account yet, part of the setup waits: see "While the deployment is deferred".
 
 ## Service-specific rules
 
@@ -134,6 +134,15 @@ Then tell the user in a few sentences what runs when, how a release reaches prod
 5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment, after its infrastructure has been created with `scrumkit:iac`), smoke tests included, and they must pass. Confirm they can fail too: they report a failure when pointed at a broken or missing endpoint.
 6. Confirm the two boundaries of CI on a Story branch (or `setup/sprint-0`): the E2E job runs against the stack it starts itself (its log shows the local address, not a cloud URL), and the checks hold no cloud credentials. Confirm too that the deploy identity cannot change infrastructure (try one harmless change outside its permissions, such as tagging a network resource, and expect `AccessDenied` or its equivalent).
 7. Tell the user the result: what ran successfully and what still needs them to set up. Do not say it is set up when something has not run successfully.
+
+## While the deployment is deferred
+
+When the cloud account is not ready in Sprint 0 (see "When the cloud account is not ready" in `scrumkit:sprint0`), the design is complete as usual, and the setup is split:
+
+- **In Sprint 0**: steps 1, 2, 4 and 6 of "Setup" as far as they need no cloud account. Write the release pipeline too, but make sure a push to the development branch does not start it: put it behind one switch that is off (for example a repository variable `DEPLOY_ENABLED` the release jobs check), and write the switch into `cicd.md`. A release that fails on every merge hides real failures. When the CI service itself runs in the cloud account, nothing runs yet: put the checks into one command and run it locally before every merge.
+- **In the Story that carries the deployment**, once its IaC is applied: do the remaining steps of "Setup" and turn the switch on (when `ci` was deferred, get the checks to run through and record `scrum sprint0 environment ci done`). The merge of that Story's branch then makes the first release; `scrumkit:acceptance` confirms it and records `release`.
+
+Turning the switch off is only for the time before the first deployment. Never use it later to get past a failing release.
 
 ## When changing the pipeline
 

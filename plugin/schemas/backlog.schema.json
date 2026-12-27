@@ -74,6 +74,32 @@
               "later"
             ]
           },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The template the Story started from (feature, bugfix, style, improvement, spike, infrastructure, other, or a name of the project's own). It carries no rules"
+          },
+          "changes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "What the Story changes; its mandatory steps and the form of its acceptance criteria follow from it. Empty when it changes none of these; null when not stated yet",
+            "items": {
+              "type": "string",
+              "enum": [
+                "behavior",
+                "logic",
+                "code",
+                "ui",
+                "db",
+                "api",
+                "cloud"
+              ]
+            }
+          },
           "hasUi": {
             "type": [
               "boolean",
@@ -110,6 +136,7 @@
                 "design",
                 "iac",
                 "tdd",
+                "work",
                 "code-review",
                 "ui-review",
                 "acceptance"

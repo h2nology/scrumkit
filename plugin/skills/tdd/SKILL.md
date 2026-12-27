@@ -33,7 +33,7 @@ Then go back to 1 and do the next behavior. You can commit each time a meaningfu
 
 ## Where to start and in what order
 
-Let the Gherkin scenarios drive. The scenarios state the behavior seen from the outside; the unit tests state what each piece inside has to do to implement that behavior.
+Let the Gherkin scenarios drive (a Story without Gherkin starts from its checklist; see "About the `tdd` step" in `scrumkit:implement`). The scenarios state the behavior seen from the outside; the unit tests state what each piece inside has to do to implement that behavior.
 
 1. Read the scenarios and make a list of the behaviors to implement (normal, boundary, error).
 2. Do the most central business rules first (domain logic, which does not depend on the framework or the database and is the easiest to test).

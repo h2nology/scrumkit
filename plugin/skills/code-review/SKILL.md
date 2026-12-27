@@ -17,7 +17,7 @@ The subject of the review is **this Story's changes**. When the same Agent write
 ## Material for the reviewer
 
 - Scope of the change: `git diff <the commit before this Story started>..HEAD` (including tests)
-- The Story text and Gherkin: `scrum backlog show <id>`
+- The Story text, what it changes (`changes`) and its acceptance criteria (Gherkin, or the checklist in the text): `scrum backlog show <id>`
 - Related design: `scrum/tech/api/openapi.yaml`, `scrum/tech/db/`, `scrum/tech/architecture/architecture.md`, related ADRs
 - Related non-functional requirements: the entries in `scrum/product/nfr.md` matching the IDs in the Story's `nfr`
 - Project conventions: README, `CLAUDE.md`, static analysis settings
@@ -27,7 +27,7 @@ Read the code around the change, not just the diff: what it calls, what calls it
 ## Review perspectives
 
 ### Correctness
-- Does the implementation satisfy the Story and every Gherkin scenario? Has any case that the scenarios do not cover been missed?
+- Does the implementation satisfy the Story and every acceptance criterion (Gherkin scenario or checklist item)? Does it change more than the Story's `changes` say (new behavior in a style change or an optimization)? Has any case that the scenarios do not cover been missed?
 - Boundaries: empty, zero, negative numbers, maximum values, very long input, duplicate data
 - Error handling: what happens when a call that can fail (network, database, external service) fails? Are errors swallowed? What does the user see?
 - Concurrency: what happens on simultaneous operations, duplicate submissions, retries? Is the transaction scope right?

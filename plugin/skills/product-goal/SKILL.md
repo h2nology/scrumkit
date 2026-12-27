@@ -56,7 +56,7 @@ Go through it together with the user: walk the flow horizontally to see whether 
    ```
 3. Write the Story Map to `scrum/product/story-map.json` (schema: `${CLAUDE_PLUGIN_ROOT}/schemas/story-map.schema.json`), filling `stories` with the Story IDs obtained in step 1. After writing it, run `scrum validate`.
 
-Do not write non-functional requirements (performance, security, and so on) as Backlog items; leave them to nfr. Technical preparation work (setting up environments and so on) belongs to Sprint 0 and does not go into the Backlog either.
+Do not write non-functional requirements (performance, security, and so on) as Backlog items; leave them to nfr. Technical preparation work (setting up environments and so on) belongs to Sprint 0 and does not go into the Backlog either (only a deployment that Sprint 0 has to defer gets a Story, added there).
 
 ## 2. Platform goals
 

@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDot, ExternalLink, FileQuestion, Loader2, MinusCircle, type LucideIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDot, Clock, ExternalLink, FileQuestion, Loader2, MinusCircle, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/i18n';
@@ -15,6 +15,7 @@ export const STEP_ICON: Record<StepStatus, { icon: LucideIcon; cls: string }> = 
   in_progress: { icon: CircleDot, cls: 'text-warning' },
   done: { icon: CheckCircle2, cls: 'text-success' },
   skipped: { icon: MinusCircle, cls: 'text-muted-foreground' },
+  deferred: { icon: Clock, cls: 'text-info' },
 };
 
 /** The ids below are derived from `id`: `<id>-title`, `<id>-description`, `<id>-actions`. The other components here follow the same pattern. */

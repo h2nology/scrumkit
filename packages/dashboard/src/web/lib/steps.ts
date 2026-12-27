@@ -1,22 +1,23 @@
 import type { BacklogItem, StepStatus } from './types';
 
 /** Every step a Story can go through during implementation, in order. */
-export const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'code-review', 'ui-review', 'acceptance'];
+export const STORY_STEPS = ['mockup', 'design', 'iac', 'tdd', 'work', 'code-review', 'ui-review', 'acceptance'];
 const UI_STEPS = ['mockup', 'ui-review'];
-/** Steps every Story goes through. */
-const REQUIRED_STEPS = ['tdd', 'code-review', 'acceptance'];
+/** The steps of a Story from before it stated what it changes: it is a feature. */
+const LEGACY_STEPS = ['tdd', 'code-review', 'acceptance'];
 
 /**
  * The steps a Story goes through: the plan made during Refinement (`item.steps`), or, for a Story
  * without one, every step with mockup and UI review marked skipped when it has no UI. Every Story ends
- * with its own acceptance, also when its plan was made before acceptance became a step.
+ * with its own acceptance, also when its plan was made before acceptance became a step. A Story that
+ * states what it changes (`item.changes`) has exactly the steps of its plan.
  */
 function plannedSteps(item: BacklogItem | undefined): { step: string; skipped: boolean }[] {
   if (item?.steps?.length) {
-    const chosen = new Set([...item.steps, ...REQUIRED_STEPS]);
+    const chosen = new Set([...item.steps, ...(item.changes ? ['acceptance'] : LEGACY_STEPS)]);
     return STORY_STEPS.filter((s) => chosen.has(s)).map((step) => ({ step, skipped: false }));
   }
-  return STORY_STEPS.map((step) => ({ step, skipped: item?.hasUi === false && UI_STEPS.includes(step) }));
+  return STORY_STEPS.filter((s) => s !== 'work').map((step) => ({ step, skipped: item?.hasUi === false && UI_STEPS.includes(step) }));
 }
 
 /**

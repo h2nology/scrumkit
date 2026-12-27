@@ -361,7 +361,8 @@
                 "pending",
                 "in_progress",
                 "done",
-                "skipped"
+                "skipped",
+                "deferred"
               ]
             },
             "cloud": {
@@ -370,7 +371,8 @@
                 "pending",
                 "in_progress",
                 "done",
-                "skipped"
+                "skipped",
+                "deferred"
               ]
             },
             "release": {
@@ -379,7 +381,8 @@
                 "pending",
                 "in_progress",
                 "done",
-                "skipped"
+                "skipped",
+                "deferred"
               ]
             }
           },
@@ -387,6 +390,13 @@
         }
       },
       "additionalProperties": false
+    },
+    "deploymentStory": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The Story that does the deployment tasks deferred from Sprint 0"
     },
     "sprint": {
       "type": [
@@ -423,6 +433,7 @@
         "design",
         "iac",
         "tdd",
+        "work",
         "code-review",
         "ui-review",
         "acceptance",

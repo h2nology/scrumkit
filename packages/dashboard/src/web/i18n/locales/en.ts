@@ -125,7 +125,7 @@ export const en = {
     release: 'Release to dev',
   },
 
-  stepStatus: { pending: 'Not started', in_progress: 'In progress', done: 'Done', skipped: 'Skipped' },
+  stepStatus: { pending: 'Not started', in_progress: 'In progress', done: 'Done', skipped: 'Skipped', deferred: 'Deferred' },
 
   storyStatus: { draft: 'To refine', ready: 'Ready', planned: 'Planned', in_progress: 'In progress', done: 'Done' },
 
@@ -134,10 +134,15 @@ export const en = {
     design: 'Design (DB / API)',
     iac: 'Infrastructure (IaC)',
     tdd: 'TDD',
+    work: 'Work',
     'code-review': 'Code review',
     'ui-review': 'UI review',
     acceptance: 'Acceptance',
   },
+
+  storyType: { feature: 'Feature', bugfix: 'Bug fix', style: 'Style change', improvement: 'Improvement', spike: 'Spike', infrastructure: 'Infrastructure', other: 'Other work' },
+
+  storyChange: { behavior: 'Behavior', logic: 'Logic', code: 'Code', ui: 'Page appearance', db: 'DB', api: 'API', cloud: 'Cloud resources' },
 
   sprintStep: { planning: 'Sprint Planning', implement: 'Implementation', acceptance: 'Sprint Review', retrospective: 'Retrospective' },
 
@@ -565,6 +570,8 @@ export const en = {
     nextNone: 'No information',
     sprint0Title: 'Sprint 0 steps',
     sprint0Progress: '{done} / {total} done',
+    deploymentDeferred: 'Deployment to the cloud is deferred',
+    deploymentDeferredHint: '{story} will do it. Still open: {tasks}',
     sprintStepsAria: 'Sprint steps',
     pointsDone: 'Points completed',
     statBacklog: 'Backlog items',
@@ -661,6 +668,10 @@ export const en = {
   },
 
   story: {
+    changes: 'Changes',
+    changesNone: 'No code change',
+    criteria: 'Checklist',
+    gherkinNotNeededHint: 'This Story does not change functional behavior. Its acceptance criteria are the checklist in the Story text.',
     acceptancePassed: 'Acceptance passed',
     acceptanceFailed: 'Acceptance failed',
     attempts: p('{count} attempts', '{count} attempt'),

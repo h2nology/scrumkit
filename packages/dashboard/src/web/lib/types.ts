@@ -1,5 +1,5 @@
 // The shapes of the files in scrum/ (see plugin/schemas). Files can be missing or incomplete, so most fields are optional.
-export type StepStatus = 'pending' | 'in_progress' | 'done' | 'skipped';
+export type StepStatus = 'pending' | 'in_progress' | 'done' | 'skipped' | 'deferred';
 export type StoryStatus = 'draft' | 'ready' | 'planned' | 'in_progress' | 'done';
 
 export interface BacklogItem {
@@ -12,6 +12,10 @@ export interface BacklogItem {
   persona?: string | null;
   activity?: string | null;
   release?: string | null;
+  /** The template the Story started from; it carries no rules. */
+  type?: string | null;
+  /** What the Story changes; null for a Story refined before this existed (a feature). */
+  changes?: string[] | null;
   hasUi?: boolean | null;
   pages?: string[];
   dependsOn?: string[];
@@ -95,6 +99,8 @@ export interface AcceptanceStory {
   passed: boolean;
   attempts?: number;
   scenarios?: { name: string; status: 'passed' | 'failed' | 'skipped'; error?: string }[];
+  /** The checklist items of a Story without Gherkin. */
+  criteria?: { item: string; passed: boolean; note?: string }[];
   dod?: { item: string; passed: boolean | null; note?: string }[];
 }
 
@@ -144,6 +150,8 @@ export interface Status {
   phase?: 'sprint0' | 'refinement' | 'sprint';
   /** `tasks` is empty for a step without tasks. */
   sprint0?: { step: string; label: string; status: StepStatus; tasks?: { task: string; label: string; status: StepStatus }[] }[];
+  /** The deployment to the cloud that Sprint 0 left to a Story; null when there is none or it is finished. */
+  deployment?: { story: string; title: string; status: string; sprint: number | null; tasks: { task: string; label: string; status: StepStatus }[] } | null;
   backlog?: { total: number; draft: number; ready: number; planned: number; inProgress: number; done: number };
   sprint?: {
     number: number;

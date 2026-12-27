@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot, GitBranch, KanbanSquare, Target } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot, Clock, GitBranch, KanbanSquare, Target } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Empty, PageHeader, STEP_ICON, Stat } from '@/components/bits';
@@ -49,6 +49,19 @@ export function Overview() {
           <Stat id="overview-stat-done" label={t('overview.statDone')} value={num(b?.done ?? 0)} sub={b?.total ? `${Math.round(((b.done ?? 0) / b.total) * 100)}%` : undefined} />
           <Stat id="overview-stat-velocity" label={t('overview.statVelocity')} value={num(lastVelocity?.velocity, 1)} sub={lastVelocity ? t('common.sprintN', { n: lastVelocity.sprint }) : t('overview.statVelocityNone')} />
         </div>
+
+        {st.deployment && (
+          <div id="overview-deployment" className="flex items-start gap-2.5 rounded-lg border bg-card px-4 py-3 text-sm">
+            <Clock className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
+            <div className="min-w-0">
+              <p id="overview-deployment-title" className="font-medium">{t('overview.deploymentDeferred')}</p>
+              <p id="overview-deployment-hint" className="mt-0.5 text-xs text-muted-foreground">
+                {t('overview.deploymentDeferredHint', { story: st.deployment.story, tasks: st.deployment.tasks.map((k) => tx('sprint0Task', k.task, k.label)).join(' / ') })}
+              </p>
+              <Link id="overview-deployment-link" to={`/stories/${st.deployment.story}`} className="mt-1 inline-block text-xs font-medium text-info hover:underline">{st.deployment.story} {st.deployment.title}</Link>
+            </div>
+          </div>
+        )}
 
         {number && !sprint && <Empty id="overview-sprint-not-found" icon={KanbanSquare} title={t('sprint.notFound', { n: number })} hint={<Link id="overview-sprint-not-found-link" to="/" className="text-info hover:underline">{t('nav.overview')}</Link>} />}
 

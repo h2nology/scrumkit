@@ -125,7 +125,7 @@ export const ja: Messages = {
     release: 'dev 環境へのリリース',
   },
 
-  stepStatus: { pending: '未着手', in_progress: '進行中', done: '完了', skipped: 'スキップ' },
+  stepStatus: { pending: '未着手', in_progress: '進行中', done: '完了', skipped: 'スキップ', deferred: '延期' },
 
   storyStatus: { draft: '詳細化待ち', ready: '準備完了', planned: '計画済み', in_progress: '進行中', done: '完了' },
 
@@ -134,10 +134,15 @@ export const ja: Messages = {
     design: '設計（DB / API）',
     iac: 'インフラ（IaC）',
     tdd: 'TDD',
+    work: '作業',
     'code-review': 'コードレビュー',
     'ui-review': 'UI レビュー',
     acceptance: '受け入れ',
   },
+
+  storyType: { feature: '機能開発', bugfix: '不具合修正', style: 'スタイル修正', improvement: '改善・リファクタリング', spike: '技術調査', infrastructure: 'インフラ', other: 'その他の作業' },
+
+  storyChange: { behavior: '機能の振る舞い', logic: 'ロジック', code: 'コード', ui: '画面の見た目', db: 'DB', api: 'API', cloud: 'クラウドリソース' },
 
   sprintStep: { planning: 'Sprint Planning', implement: '実装', acceptance: 'Sprint Review', retrospective: 'Retrospective' },
 
@@ -562,6 +567,8 @@ export const ja: Messages = {
     nextNone: '情報がありません',
     sprint0Title: 'Sprint 0 のステップ',
     sprint0Progress: '{done} / {total} 完了',
+    deploymentDeferred: 'クラウドへのデプロイを延期しています',
+    deploymentDeferredHint: '{story} で実施します。残り：{tasks}',
     sprintStepsAria: 'Sprint のステップ',
     pointsDone: '完了したポイント',
     statBacklog: 'Backlog の件数',
@@ -658,6 +665,10 @@ export const ja: Messages = {
   },
 
   story: {
+    changes: '変更対象',
+    changesNone: 'コードの変更なし',
+    criteria: 'チェックリスト',
+    gherkinNotNeededHint: 'この Story は機能の振る舞いを変えません。受け入れ基準は、Story 本文のチェックリストです。',
     acceptancePassed: '受け入れ合格',
     acceptanceFailed: '受け入れ不合格',
     attempts: p('{count} 回試行'),

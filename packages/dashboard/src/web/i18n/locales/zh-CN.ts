@@ -123,7 +123,7 @@ export const zhCN: Messages = {
     release: '发布到 dev 环境',
   },
 
-  stepStatus: { pending: '未开始', in_progress: '进行中', done: '完成', skipped: '跳过' },
+  stepStatus: { pending: '未开始', in_progress: '进行中', done: '完成', skipped: '跳过', deferred: '延后' },
 
   storyStatus: { draft: '待细化', ready: '就绪', planned: '已选入 Sprint', in_progress: '进行中', done: '完成' },
 
@@ -132,10 +132,15 @@ export const zhCN: Messages = {
     design: '设计（DB / API）',
     iac: '基础设施（IaC）',
     tdd: 'TDD 开发',
+    work: '执行',
     'code-review': '代码审查',
     'ui-review': 'UI 审查',
     acceptance: '验收',
   },
+
+  storyType: { feature: '功能开发', bugfix: '缺陷修复', style: '样式修改', improvement: '优化重构', spike: '技术调研', infrastructure: '基础设施', other: '其他工作' },
+
+  storyChange: { behavior: '功能行为', logic: '逻辑', code: '代码', ui: '页面外观', db: 'DB', api: 'API', cloud: '云资源' },
 
   sprintStep: { planning: 'Sprint Planning', implement: '功能实现', acceptance: 'Sprint Review', retrospective: 'Retrospective' },
 
@@ -560,6 +565,8 @@ export const zhCN: Messages = {
     nextNone: '没有信息',
     sprint0Title: 'Sprint 0 的步骤',
     sprint0Progress: '{done} / {total} 完成',
+    deploymentDeferred: '云环境部署已延后',
+    deploymentDeferredHint: '由 {story} 完成，还剩：{tasks}',
     sprintStepsAria: 'Sprint 的步骤',
     pointsDone: '完成的点数',
     statBacklog: 'Backlog 总数',
@@ -656,6 +663,10 @@ export const zhCN: Messages = {
   },
 
   story: {
+    changes: '改变',
+    changesNone: '不改代码',
+    criteria: '检查清单',
+    gherkinNotNeededHint: '这个 Story 不改变功能行为，验收标准是 Story 正文里的检查清单。',
     acceptancePassed: '验收通过',
     acceptanceFailed: '验收没有通过',
     attempts: p('尝试了 {count} 次'),

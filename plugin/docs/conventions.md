@@ -19,7 +19,7 @@ scrum/
 ├── backlog/
 │   ├── backlog.json            # order and metadata of the Product Backlog              ← change via CLI
 │   ├── stories/US-001.md       # Story text (story, acceptance criteria, notes)
-│   └── features/US-001.feature # Gherkin; the E2E tests read these files directly
+│   └── features/US-001.feature # Gherkin of a Story that changes functional behavior; the E2E tests read these files directly
 ├── tech/
 │   ├── adr/ADR-0001-<slug>.md  # technical decisions
 │   ├── architecture/           # architecture.md (Mermaid and ```cloud diagrams)
@@ -65,6 +65,7 @@ scrum status                    # current progress (for humans); add --json for 
 scrum next --json               # what to do next
 scrum sprint0 <step> in_progress|done|skipped
 scrum sprint0 <step> <task> in_progress|done|skipped   # a task inside a step; see scrum help
+scrum sprint0 environment cloud|release|ci deferred --story <id>   # no cloud account yet: a later Story deploys
 scrum backlog list|add|show|update|reorder
 scrum story start|step|done|reopen <id>
 scrum sprint create|show|step|add|close|abort|velocity
@@ -82,7 +83,7 @@ Each of the following needs the user's approval before you move on:
 | When | type | What is approved |
 | --- | --- | --- |
 | Sprint 0 | `backlog` `nfr` `adr` `theme` `constitution` `definitions` | initial Product Backlog, non-functional requirements, the selection criteria and every technology selection ADR, choice of UI theme, constitution, DoR/DoD |
-| Backlog Refinement | `story` | the refined Story and its Gherkin |
+| Backlog Refinement | `story` | the refined Story and its acceptance criteria (Gherkin, or a checklist) |
 | Sprint Planning | `sprint-plan` | Sprint Goal and the Stories pulled in |
 | Implementation | `mockup` `db-design` `api-design` | mockups, changes to the DB design and the API definition |
 | Cloud changes | `cloud-change` | see the `iac` skill; request with `scrum cloud request` |

@@ -32,8 +32,22 @@ export function AcceptanceResult({ id, result, sprint }: { id: string; result: A
       </div>
       <div className="grid gap-4 p-3 md:grid-cols-2">
         <div id={`${id}-scenarios`} className="min-w-0">
-          <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t('story.scenarios')}</h4>
-          <ul id={`${id}-scenarios-list`} className="space-y-1.5">
+          {!!result.criteria?.length && (
+            <>
+              <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t('story.criteria')}</h4>
+              <ul id={`${id}-criteria-list`} className={cn('space-y-1.5', !!result.scenarios?.length && 'mb-4')}>
+                {result.criteria.map((c, i) => (
+                  <li key={i} id={`${id}-criterion-${i + 1}`} className="flex items-start gap-2 text-sm">
+                    {c.passed ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}
+                    <span className="min-w-0 flex-1 break-words">{c.item}{c.note && <span className="mt-0.5 block text-xs text-muted-foreground">{c.note}</span>}</span>
+                    <span className="sr-only">{c.passed ? t('story.dodPassed') : t('story.dodFailed')}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(!result.criteria?.length || !!result.scenarios?.length) && <h4 className="mb-1.5 text-xs font-semibold text-muted-foreground">{t('story.scenarios')}</h4>}
+          <ul id={`${id}-scenarios-list`} className="space-y-1.5" hidden={!!result.criteria?.length && !result.scenarios?.length}>
             {(result.scenarios ?? []).map((sc, i) => {
               const m = SCENARIO[sc.status] ?? SCENARIO.skipped;
               return (
@@ -91,10 +105,12 @@ export function Story() {
         description={
           <span id="story-meta" className="flex flex-wrap items-center gap-2">
             <StoryStatusBadge id="story-status" status={item.status} />
+            {item.type && <Badge id="story-type" variant="secondary">{tx('storyType', item.type)}</Badge>}
             {item.step && <Badge id="story-step" variant="warning">{tx('storyStep', item.step)}</Badge>}
             <span id="story-points">{item.points != null ? t('common.points', { count: item.points }) : t('story.notEstimated')}</span>
             {item.sprint != null && <Link id="story-sprint-link" className="text-info hover:underline" to={`/sprint/${item.sprint}`}>{t('common.sprintN', { n: item.sprint })}</Link>}
             {item.release && <span>{item.release === 'mvp' ? t('story.releaseMvp') : t('story.releaseLater')}</span>}
+            {item.changes && <span id="story-changes">{t('story.changes')}: {item.changes.length ? item.changes.map((c) => tx('storyChange', c)).join(' / ') : t('story.changesNone')}</span>}
             {item.hasUi != null && <span>{!item.hasUi ? t('story.noUi') : item.pages?.length ? t('story.hasUiPages', { pages: item.pages.join(', ') }) : t('story.hasUi')}</span>}
             {!!item.dependsOn?.length && <span className="flex items-center gap-1">{t('story.dependsOn')} {item.dependsOn.map((d) => <StoryLink key={d} linkId={domId('story-depends-on', d)} id={d} />)}</span>}
           </span>
@@ -109,7 +125,7 @@ export function Story() {
             <TabsTrigger value="acceptance">{t('story.tabAcceptance', { count: results.length })}</TabsTrigger>
           </TabsList>
           <TabsContent value="story"><Card id="story-body-card"><CardContent className="pt-4"><FileView id="story-body" path={`scrum/backlog/stories/${id}.md`} emptyTitle={t('story.bodyEmpty')} /></CardContent></Card></TabsContent>
-          <TabsContent value="feature"><FileView id="story-feature" path={`scrum/backlog/features/${id}.feature`} emptyTitle={t('story.gherkinEmpty')} emptyHint={t('story.gherkinEmptyHint')} /></TabsContent>
+          <TabsContent value="feature"><FileView id="story-feature" path={`scrum/backlog/features/${id}.feature`} emptyTitle={t('story.gherkinEmpty')} emptyHint={item.changes && !item.changes.includes('behavior') ? t('story.gherkinNotNeededHint') : t('story.gherkinEmptyHint')} /></TabsContent>
           <TabsContent value="mockups">
             {hasApp || mockups.length ? (
               <div id="story-mockups" className="space-y-4">

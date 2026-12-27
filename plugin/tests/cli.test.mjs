@@ -120,6 +120,49 @@ test('the tasks inside a Sprint 0 step are recorded and shown', () => {
   assert.equal(scrum(dir, ['validate']).code, 0);
 });
 
+test('the deployment can be deferred from Sprint 0 to a Story', () => {
+  const dir = tmpProject();
+  const env = (...args) => scrum(dir, ['sprint0', 'environment', ...args]);
+  const status = () => scrum(dir, ['status', '--json']).json();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'The application runs in the dev environment']).json().id;
+  const other = scrum(dir, ['backlog', 'add', '--title', 'Another Story']).json().id;
+
+  // Only what needs the account, only to a Story that exists, and only one Story
+  assert.match(env('iac', 'deferred', '--story', id).stderr, /cannot be deferred/);
+  assert.match(env('cloud', 'deferred').stderr, /requires --story/);
+  assert.match(env('cloud', 'deferred', '--story', 'US-999').stderr, /Story not found/);
+  assert.equal(status().deployment, null);
+  for (const t of ['architecture', 'iac', 'diagram', 'cicd', 'skeleton', 'local-checks', 'remote', 'ci']) env(t, 'done');
+  assert.equal(env('cloud', 'deferred', '--story', id).code, 0);
+  assert.match(env('done').stderr, /unfinished tasks: release/);
+  assert.match(env('release', 'deferred', '--story', other).stderr, /already deferred/);
+  assert.equal(env('release', 'deferred', '--story', id).code, 0);
+
+  // Sprint 0 can end, and the deployment stays visible
+  assert.equal(env('done').code, 0);
+  scrum(dir, ['state', 'set', 'phase=refinement']);
+  assert.equal(scrum(dir, ['validate']).code, 0);
+  assert.deepEqual([status().deployment.story, status().deployment.tasks.map((x) => x.task)], [id, ['cloud', 'release']]);
+  assert.match(scrum(dir, ['status']).stdout, new RegExp(`deferred to ${id}`));
+
+  // Doing it later does not reopen Sprint 0, and the Story cannot be done before it is finished
+  env('cloud', 'in_progress');
+  assert.equal(scrum(dir, ['state', 'get']).json().sprint0.environment, 'done');
+  env('cloud', 'done');
+  assert.match(scrum(dir, ['story', 'done', id]).stderr, /not finished: release/);
+  assert.equal(scrum(dir, ['story', 'done', other]).code, 0);
+  env('release', 'done');
+  assert.equal(status().deployment, null);
+  assert.equal(scrum(dir, ['story', 'done', id]).code, 0);
+});
+
+test('a project without cloud services has no deployment to defer', () => {
+  const dir = tmpProject();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'Deploy']).json().id;
+  scrum(dir, ['config', 'set', 'usesCloud=false']);
+  assert.match(scrum(dir, ['sprint0', 'environment', 'cloud', 'deferred', '--story', id]).stderr, /no cloud services/);
+});
+
 test('a Story that does not meet the Definition of Ready cannot be set to ready', () => {
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'Auto-submit']).json().id;
@@ -134,8 +177,10 @@ test('a Story that does not meet the Definition of Ready cannot be set to ready'
   const noSteps = scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'pages=exam page,submitted page', 'status=ready']);
   assert.equal(noSteps.code, 1);
   assert.match(noSteps.stderr, /steps/);
+  // what it changes is not stated yet
+  assert.match(noSteps.stderr, /not stated what it changes/);
   // story points have no upper limit
-  const ok = scrum(dir, ['backlog', 'update', id, 'points=13', 'hasUi=true', 'pages=exam page,submitted page', 'steps=mockup,tdd,code-review,ui-review', 'status=ready']);
+  const ok = scrum(dir, ['backlog', 'update', id, 'points=13', 'changes=behavior,ui', 'hasUi=true', 'pages=exam page,submitted page', 'steps=mockup,tdd,code-review,ui-review', 'status=ready']);
   assert.equal(ok.code, 0);
   assert.deepEqual(ok.json().pages, ['exam page', 'submitted page']);
 });
@@ -176,7 +221,7 @@ test('Gherkin must use the English keywords; the step text can be in any languag
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
   const feature = path.join(dir, 'scrum/backlog/features', `${id}.feature`);
-  const ready = () => scrum(dir, ['backlog', 'update', id, 'points=1', 'hasUi=false', 'steps=tdd', 'status=ready']);
+  const ready = () => scrum(dir, ['backlog', 'update', id, 'points=1', 'changes=behavior', 'hasUi=false', 'steps=tdd', 'status=ready']);
   fs.writeFileSync(feature, '# language: zh-CN\n@US-001\n\u529f\u80fd: \u767b\u5f55\n\n  \u573a\u666f: \u6b63\u5e38\n    \u5047\u5982 \u7528\u6237\u5df2\u6ce8\u518c\n');
   const r = ready();
   assert.equal(r.code, 1);
@@ -188,7 +233,55 @@ test('Gherkin must use the English keywords; the step text can be in any languag
   assert.equal(ready().code, 0);
 });
 
-test('steps are kept in order, always include tdd and code-review, and follow hasUi', () => {
+test('the mandatory steps and the form of the acceptance criteria follow from what the Story changes', () => {
+  const dir = tmpProject();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
+  const update = (...pairs) => scrum(dir, ['backlog', 'update', id, ...pairs]);
+  const story = path.join(dir, 'scrum/backlog/stories', `${id}.md`);
+
+  // A change brings the changes it always comes with, and its steps
+  assert.deepEqual(update('changes=ui', 'steps=work').json().changes, ['code', 'ui']);
+  assert.deepEqual([update().json().steps, update().json().hasUi], [['work', 'code-review', 'ui-review', 'acceptance'], true]);
+  assert.match(update('changes=ui', 'hasUi=false').stderr, /cannot have hasUi=false/);
+  assert.deepEqual(update('changes=db,cloud').json().steps, ['design', 'iac', 'work', 'code-review', 'ui-review', 'acceptance']);
+  assert.match(update('changes=speed').stderr, /Unknown change: speed/);
+
+  // No code: no review, and a checklist instead of Gherkin
+  assert.deepEqual([update('changes=none', 'steps=work', 'hasUi=false').json().changes, update().json().steps], [[], ['work', 'acceptance']]);
+  assert.match(update('points=1', 'status=ready').stderr, /write them as a checklist/);
+  fs.appendFileSync(story, '\n## Acceptance criteria\n\n- [ ] The comparison is written down as an ADR\n');
+  assert.match(update('steps=', 'points=1', 'status=ready').stderr, /steps are not decided/);
+  assert.equal(update('points=1', 'status=ready').code, 0);
+  assert.equal(scrum(dir, ['validate']).code, 0);
+
+  // Behavior a user can perceive needs Gherkin and TDD, whatever the type
+  const b = scrum(dir, ['backlog', 'add', '--title', 'y']).json().id;
+  fs.appendFileSync(path.join(dir, 'scrum/backlog/stories', `${b}.md`), '\n- [ ] works\n');
+  const r = scrum(dir, ['backlog', 'update', b, 'type=bugfix', 'changes=behavior', 'points=1', 'hasUi=false', 'status=ready']);
+  assert.match(r.stderr, /no Gherkin yet/);
+  assert.deepEqual(scrum(dir, ['backlog', 'update', b, 'changes=behavior', 'steps=work']).json().steps, ['tdd', 'work', 'code-review', 'acceptance']);
+
+  // A plan needs a step that does the work
+  const c = scrum(dir, ['backlog', 'add', '--title', 'z']).json().id;
+  fs.appendFileSync(path.join(dir, 'scrum/backlog/stories', `${c}.md`), '\n- [ ] done\n');
+  assert.match(scrum(dir, ['backlog', 'update', c, 'changes=code', 'steps=code-review', 'points=1', 'hasUi=false', 'status=ready']).stderr, /no step does the work/);
+});
+
+test('a type fills in the changes and the steps, which can then be edited', () => {
+  const dir = tmpProject();
+  const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
+  const update = (...pairs) => scrum(dir, ['backlog', 'update', id, ...pairs]).json();
+  assert.deepEqual([update('type=style').changes, update().steps], [['code', 'ui'], ['work', 'code-review', 'ui-review', 'acceptance']]);
+  assert.deepEqual([update('type=spike').changes, update().steps], [[], ['work', 'acceptance']]);
+  assert.deepEqual(update('type=improvement', 'steps=design,tdd').steps, ['design', 'tdd', 'code-review', 'acceptance']);
+  // A type of the project's own is kept and fills in nothing
+  assert.deepEqual([update('type=dependency-update').type, update().steps], ['dependency-update', ['design', 'tdd', 'code-review', 'acceptance']]);
+  const t = scrum(dir, ['backlog', 'templates']).json().templates;
+  assert.deepEqual(Object.keys(t), ['feature', 'bugfix', 'style', 'improvement', 'spike', 'infrastructure', 'other']);
+  assert.deepEqual(t.infrastructure.steps, ['iac', 'code-review', 'acceptance']);
+});
+
+test('a Story from before changes existed keeps tdd and code-review, and follows hasUi', () => {
   const dir = tmpProject();
   const id = scrum(dir, ['backlog', 'add', '--title', 'x']).json().id;
   assert.deepEqual(scrum(dir, ['backlog', 'update', id, 'steps=iac,design']).json().steps, ['design', 'iac', 'tdd', 'code-review', 'acceptance']);

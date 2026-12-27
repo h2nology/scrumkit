@@ -4,7 +4,7 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
-## Unreleased
+## 0.3.1 - 2026-12-27
 
 ### Changed
 

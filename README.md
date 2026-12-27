@@ -33,7 +33,7 @@ Start Claude Code in the directory of the project you want to build, then run:
 ```
 /scrumkit:init my-project    ← initialize: create scrum/ and choose the language you work in
 /scrumkit:dashboard          ← open the dashboard (optional, but recommended)
-/scrumkit:next               ← start Sprint 0
+/scrumkit:next               ← plan Sprint 0
 ```
 
 From then on, just say "continue" or enter `/scrumkit:next`, and Claude takes the next step based on the current progress. After each step it stops and tells you what it did, where the artifacts are and what comes next.
@@ -58,7 +58,7 @@ The skills of the individual phases can also be called on their own, for example
 | `/scrumkit:refinement [Story ID...]` | To refine particular Backlog items |
 | `/scrumkit:product-goal` | To add new requirements to the Backlog |
 | `/scrumkit:constitution [rule]` | To add or change the rules the project must follow (the "Constitution") |
-| `/scrumkit:sprint0 [step]` | To redo a step of Sprint 0 |
+| `/scrumkit:sprint0 [key]` | To redo one of the setup Stories of Sprint 0 |
 | `/scrumkit:implement [Story ID]` | To choose which Story to implement first |
 
 You rarely need to remember these: with `/scrumkit:next` or "continue", Claude picks the right skill itself.
@@ -67,17 +67,29 @@ You rarely need to remember these: with `/scrumkit:next` or "continue", Claude p
 
 ### 1. Sprint 0: laying the foundation
 
-The 7 steps below are done in order on the branch `setup/sprint-0`, which is merged into the development branch at the end. Claude stops after every step and waits for you.
+The foundation of a project is a set of **setup Stories** that `/scrumkit:init` puts at the front of the Product Backlog. They are ordinary Stories: they are planned into a Sprint, implemented and accepted like any other. **You decide which of them Sprint 0 does.** The rest wait in the Backlog and go into a later Sprint, alone or next to Stories of the product. For example, when the cloud account is not ready yet, leave the last two out and build business functionality first. Claude stops after every setup Story and waits for you.
 
-| # | Step | What happens | What you approve |
+The only limit is the dependencies between Stories, which the plugin checks: a Story can be planned only when what it depends on is done or earlier in the same Sprint.
+
+| Setup Story | What happens | Depends on | What you approve |
 |---|---|---|---|
-| 1 | Product Goal | Define the product goal, personas and core scenarios, build the initial Product Backlog with Story Mapping, and decide the supported platforms and languages | The initial Backlog |
-| 2 | Non-functional requirements | Availability, performance and scalability, operations, security, regulations and standards | The non-functional requirements |
-| 3 | Technology selection | Repository structure and the technology stack (one ADR per decision) | The selection criteria and each ADR |
-| 4 | UI theme | Generate several candidate themes with the chosen UI component library; you preview them on the dashboard and pick one (skipped for projects without pages) | Which theme to use |
-| 5 | Constitution | The rules the project must follow, and whether each one is checked by a script or by an LLM (optional) | The Constitution |
-| 6 | DoR / DoD | Definition of Ready / Done | The DoR and DoD |
-| 7 | Technical foundation and development environment | **Design**: the architecture, CI/CD and secret management. When the project uses the cloud, the IaC is written and validated first, and the architecture diagram is drawn from it. **Setup**: the project skeleton, with static checks, unit tests, E2E tests and the build passing locally; push to the remote repository and get one CI run through; when the project uses the cloud, apply the IaC to the dev environment and release a health check to it. If the cloud account is not ready yet, the deployment can be deferred to a Story in a later Sprint; until then, Stories are accepted locally | Cloud resource changes. The architecture and CI/CD choices are confirmed by answering questions in the conversation |
+| Product Goal | Define the product goal, personas and core scenarios, build the initial Product Backlog with Story Mapping, and decide the supported platforms and languages | | The initial Backlog |
+| Non-functional requirements | Availability, performance and scalability, operations, security, regulations and standards | Product Goal | The non-functional requirements |
+| DoR / DoD | Definition of Ready / Done | Product Goal | The DoR and DoD |
+| Constitution (optional) | The rules the project must follow, and whether each one is checked by a script or by an LLM | | The Constitution |
+| Technology selection | Repository structure and the technology stack (one ADR per decision) | Non-functional requirements | The selection criteria and each ADR |
+| UI theme (with pages) | Generate several candidate themes with the chosen UI component library; you preview them on the dashboard and pick one | Technology selection | Which theme to use |
+| Architecture | The architecture. When the project uses the cloud, the IaC is written and validated first, and the architecture diagram is drawn from it; nothing is applied yet | Technology selection | The choices, by answering questions in the conversation |
+| CI/CD design | The pipelines, the release flow, and secret management | Architecture | The choices, by answering questions in the conversation |
+| Project skeleton | The project skeleton, with static checks, unit tests, E2E tests and the build passing locally | Architecture, UI theme | |
+| Remote repository and CI | Push to the remote repository and get one CI run through | Project skeleton, CI/CD design | Pushing the branches |
+| Dev environment (with the cloud) | Apply the IaC to the dev environment | Architecture, and a cloud account | The cloud resource change |
+| First release (with the cloud) | Release a health check to the dev environment and run the smoke tests | Dev environment, Remote repository and CI | |
+
+Stories of the product wait for the part of the foundation they stand on: the DoR / DoD for every Story, the project skeleton for one that changes code, the UI theme for one that changes how pages look. While the dev environment does not exist yet, Stories are accepted locally and nothing is promoted to the next environment.
+
+A Sprint that does only setup Stories is Sprint 0. Setup Stories have no points, so they do not count toward Velocity.
+
 
 Some items of the DoD are the plugin's minimum and cannot be removed: every acceptance criterion is met, with all E2E tests of the Gherkin scenarios passing; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:
 
@@ -108,7 +120,7 @@ After a Sprint, go back to Backlog Refinement or start the Planning of the next 
 
 The repository has one branch per environment: `dev` → `test` → `main` by default, which CI/CD releases to the dev, test and prod environments. You can rename, add or remove them with `/scrumkit:config branches=develop:dev,staging:stg,main:prod`.
 
-- Every Story has a branch `story/<Story ID>`, created from the development branch (the first one). After implementation it is merged back with your approval, and then accepted on the dev environment. A Story branch only runs CI and is not released to any environment. Sprint 0 uses a single branch, `setup/sprint-0`.
+- Every Story has a branch `story/<Story ID>`, created from the development branch (the first one). After implementation it is merged back with your approval, and then accepted on the dev environment. A Story branch only runs CI and is not released to any environment.
 - Process records that only change `scrum/` (Refinement, Planning, acceptance results, Sprint reports, Retrospectives) are committed directly to the development branch, and CI/CD does not release because of them.
 - The development branch is the first branch in this setting; it is not necessarily called `dev`. `/scrumkit:config` shows the current setting.
 - A change reaches the next environment branch only by **promotion** (dev → test → main), without skipping any. Promotion is not part of the Sprint: you decide when to do it, and you approve it every time.
@@ -136,7 +148,7 @@ The dashboard listens only on your machine (127.0.0.1), reads and writes only th
 
 | Page | Content |
 |---|---|
-| Overview | The current phase, the progress of Sprint 0, the Sprint board (you can switch to earlier Sprints) |
+| Overview | The current phase, the setup Stories and where each one stands, the Sprint board (you can switch to earlier Sprints) |
 | Approvals | All approval requests, which you can approve or reject here |
 | Product | Product Goal, personas, non-functional requirements |
 | Product Backlog | The Backlog list and the Story Map, Story details and Gherkin |

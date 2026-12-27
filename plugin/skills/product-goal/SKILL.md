@@ -1,6 +1,6 @@
 ---
 name: product-goal
-description: Determine the Product Goal - build the initial Product Backlog through personas, core scenarios, and Story Mapping, and determine the platform goals and multi-language support. The first step of Sprint 0; can also be used later when adding new items to the Backlog.
+description: Determine the Product Goal - build the initial Product Backlog through personas, core scenarios, and Story Mapping, and determine the platform goals and multi-language support. The setup Story `product-goal`, normally the first Story of Sprint 0; can also be used later when adding new items to the Backlog.
 ---
 
 # Determine the Product Goal
@@ -10,8 +10,6 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 ## Before you start
 
 Ask the user to describe in their own words what system they want to build, who it is for, and what problem it solves. If the user has existing material (requirements documents, screenshots of the existing system, competing products), ask them to provide it. Then proceed in the order below. At every step, present your draft first and then let the user modify it; do not make them think it up from scratch.
-
-In Sprint 0, record these tasks as you start and finish each (`scrum sprint0 product-goal <task> in_progress|done`): `personas` (1-1), `scenarios` (1-2), `story-map` (1-3), `backlog` (1-4), `platforms` (2), `languages` (3). Outside Sprint 0, record none.
 
 ## 1. Business goals → initial Product Backlog
 
@@ -56,7 +54,7 @@ Go through it together with the user: walk the flow horizontally to see whether 
    ```
 3. Write the Story Map to `scrum/product/story-map.json` (schema: `${CLAUDE_PLUGIN_ROOT}/schemas/story-map.schema.json`), filling `stories` with the Story IDs obtained in step 1. After writing it, run `scrum validate`.
 
-Do not write non-functional requirements (performance, security, and so on) as Backlog items; leave them to nfr. Technical preparation work (setting up environments and so on) belongs to Sprint 0 and does not go into the Backlog either (only a deployment that Sprint 0 has to defer gets a Story, added there).
+Do not write non-functional requirements (performance, security, and so on) as Backlog items; leave them to nfr. Technical preparation work (setting up environments and so on) is covered by the setup Stories that are already in the Backlog; do not add items for it.
 
 ## 2. Platform goals
 

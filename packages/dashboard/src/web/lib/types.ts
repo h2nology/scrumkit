@@ -1,9 +1,11 @@
 // The shapes of the files in scrum/ (see plugin/schemas). Files can be missing or incomplete, so most fields are optional.
-export type StepStatus = 'pending' | 'in_progress' | 'done' | 'skipped' | 'deferred';
+export type StepStatus = 'pending' | 'in_progress' | 'done' | 'skipped';
 export type StoryStatus = 'draft' | 'ready' | 'planned' | 'in_progress' | 'done';
 
 export interface BacklogItem {
   id: string;
+  /** Set on a setup Story: which part of the project's foundation it lays. */
+  key?: string | null;
   title: string;
   summary?: string;
   status: StoryStatus;
@@ -136,7 +138,7 @@ export interface ScrumEvent {
   sprint?: number | null;
   story?: string | null;
   approval?: string;
-  /** Present on step events (story.step, sprint.step, sprint0.step, sprint0.task). */
+  /** Present on step events (story.step, sprint.step). */
   step?: string;
   /** Present on sprint0.task: a task inside the step. */
   task?: string;
@@ -148,10 +150,8 @@ export interface Status {
   initialized: boolean;
   projectName?: string;
   phase?: 'sprint0' | 'refinement' | 'sprint';
-  /** `tasks` is empty for a step without tasks. */
-  sprint0?: { step: string; label: string; status: StepStatus; tasks?: { task: string; label: string; status: StepStatus }[] }[];
-  /** The deployment to the cloud that Sprint 0 left to a Story; null when there is none or it is finished. */
-  deployment?: { story: string; title: string; status: string; sprint: number | null; tasks: { task: string; label: string; status: StepStatus }[] } | null;
+  /** The setup Stories (the project's foundation), done or not; empty for a project from before they existed. */
+  setup?: { id: string; key: string; title: string; status: StoryStatus; sprint: number | null; step: string | null }[];
   backlog?: { total: number; draft: number; ready: number; planned: number; inProgress: number; done: number };
   sprint?: {
     number: number;
@@ -164,7 +164,8 @@ export interface Status {
     stories: { id: string; title: string; status: string; points?: number | null; step?: string | null }[];
   } | null;
   velocity?: { sprint: number; velocity: number | null }[];
-  next?: { skill?: string | null; reason?: string; waiting?: string[]; step?: string; task?: string; delegate?: string; alternative?: string | null };
+  /** `setup`: the ready setup Stories, when no Sprint exists yet and Sprint 0 is to be planned. */
+  next?: { skill?: string | null; reason?: string; waiting?: string[]; setup?: string[]; alternative?: string | null };
 }
 
 export interface StoryMap {

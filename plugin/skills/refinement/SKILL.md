@@ -1,6 +1,6 @@
 ---
 name: refinement
-description: Backlog Refinement - refine the items on the Product Backlog until they satisfy the Definition of Ready: shape them into Stories, decide what each one changes and which steps it goes through, and write its acceptance criteria (Gherkin for functional behavior, a checklist otherwise). Use after Sprint 0 is complete and before each Sprint starts.
+description: Backlog Refinement - refine the items on the Product Backlog until they satisfy the Definition of Ready: shape them into Stories, decide what each one changes and which steps it goes through, and write its acceptance criteria (Gherkin for functional behavior, a checklist otherwise). Use once the Product Backlog exists, before each Sprint starts.
 argument-hint: "[Story ID...]"
 ---
 
@@ -11,6 +11,8 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/govern
 Goal: refine the items to the point where they "can be pulled straight into a Sprint".
 
 ## Which items to refine
+
+The **setup Stories** (the ones with a `key`; `scrum status` lists them) are ready from the start and are not refined: their acceptance criteria are fixed. When some of them are still open, ask whether what they were waiting for is available now (see "While part of the foundation is missing" in `scrumkit:sprint0`). A Story of the product does not need them in its `dependsOn`: the CLI already makes it wait for the definitions, for the project skeleton when it changes code, and for the UI theme when it changes how pages look.
 
 Use `scrum backlog list` to see the current order. Start from the first `draft` item, and refine enough for one to two Sprints (refer to `scrum sprint velocity`; for the first Sprint, when there is no reference value, refine three to five). There is no rush to refine the items further down; the requirements will still change.
 
@@ -29,7 +31,7 @@ As a <persona>, I want <to do something>, so that <I get some value>.
 - For the persona, use a persona from `personas.md`.
 - After "so that", write the real purpose. When you cannot write it, this Story may not need to be built.
 - A Story is one piece of work that **has a value of its own and can be accepted independently**. Most Stories are functionality the user can perceive, but a Story can also fix a defect, change a style, optimize or refactor, study a question, change the infrastructure, or be no development work at all. When the user-story form does not fit such a Story, write in one or two sentences what is to be achieved, for whom, and why.
-- A piece of a feature that cannot be accepted on its own ("create the tables", "write the API") is not a Story; it is part of implementing one. The one exception is the Story that carries the deployment deferred from Sprint 0 (`scrum status` names it); see "The deferred deployment" below.
+- A piece of a feature that cannot be accepted on its own ("create the tables", "write the API") is not a Story; it is part of implementing one.
 
 ### 2. What the Story changes
 
@@ -187,15 +189,6 @@ scrum backlog update US-001 title="Auto-submit when time is up" summary="…" po
 
 scrum backlog update US-012 title="Primary buttons follow the design system" points=1 type=style pages="exam page,result page"
 ```
-
-### The deferred deployment
-
-When the deployment was deferred from Sprint 0, ask in every Refinement whether the cloud account is ready now, and move its Story to the front once it is. Refine it like the others, with these points:
-
-- **Ready only when the account is**: the account ID and region are known, and the user has a working profile with the permissions the IaC needs. Until then it stays `draft`, with what is missing in its notes.
-- **Gherkin**: the health check on the environment, for example one scenario where the application answers with the released version, and one where it reports that a dependency is unavailable. Reuse the health check scenario from Sprint 0.
-- **Steps**: `iac,tdd,code-review` (acceptance is added by itself), `hasUi=false`.
-- **Estimate**: it includes running every Story done so far in the cloud for the first time.
 
 ## Approval
 

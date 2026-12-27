@@ -1,7 +1,8 @@
 // Initializes the scrum/ directory. Safe to run again: existing files are never overwritten.
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_BRANCHES, PLUGIN_ROOT, SCHEMA_VERSION, SPRINT0_STEPS, appendEvent, files, now, scrumDir, writeJson } from './store.mjs';
+import { addSetupStories } from './setup.mjs';
+import { DEFAULT_BRANCHES, PLUGIN_ROOT, SCHEMA_VERSION, appendEvent, files, now, scrumDir, writeJson } from './store.mjs';
 
 const DIRS = [
   'product',
@@ -18,7 +19,7 @@ const DIRS = [
   'approvals',
 ];
 
-export function initProject(root, { name } = {}) {
+export function initProject(root, { name, setup = true } = {}) {
   const base = scrumDir(root);
   const created = [];
   const ensureJson = (file, data, schema) => {
@@ -54,8 +55,7 @@ export function initProject(root, { name } = {}) {
     files.state(root),
     {
       schemaVersion: SCHEMA_VERSION,
-      phase: 'sprint0',
-      sprint0: Object.fromEntries(SPRINT0_STEPS.map((s) => [s, 'pending'])),
+      phase: 'refinement',
       sprint: null,
       sprintStep: null,
       story: null,
@@ -64,6 +64,8 @@ export function initProject(root, { name } = {}) {
     },
     'state',
   );
+  // A new project starts with the setup Stories in its Backlog; an existing Backlog is left as it is
+  const newBacklog = !fs.existsSync(files.backlog(root));
   ensureJson(files.backlog(root), { schemaVersion: SCHEMA_VERSION, items: [] }, 'backlog');
   ensureJson(files.storyMap(root), { schemaVersion: SCHEMA_VERSION, personas: [], activities: [] }, 'story-map');
   ensureJson(files.environments(root), { schemaVersion: SCHEMA_VERSION, iac: null, environments: [] }, 'environments');
@@ -73,5 +75,6 @@ export function initProject(root, { name } = {}) {
   ensureCopy('gitignore', path.join(base, '.gitignore'));
 
   if (created.length) appendEvent(root, { type: 'init', message: 'Initialized the scrum/ directory' });
+  if (newBacklog && setup) for (const item of addSetupStories(root)) created.push(path.relative(root, files.story(root, item.id)));
   return { root, created };
 }

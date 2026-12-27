@@ -12,7 +12,7 @@ export interface HistoryFilter {
 const KEYS = ['q', 'type', 'status', 'sprint'] as const;
 export const NO_FILTER: HistoryFilter = { q: '', type: '', status: '', sprint: '' };
 
-export const sprintKey = (a: Approval) => (a.context?.sprint ? String(a.context.sprint) : 'none');
+export const sprintKey = (a: Approval) => (a.context?.sprint != null ? String(a.context.sprint) : 'none');
 export const isFiltered = (f: HistoryFilter) => KEYS.some((k) => f[k].trim() !== '');
 
 /** The filter is kept in the URL, so it survives a reload and coming back from another page. */

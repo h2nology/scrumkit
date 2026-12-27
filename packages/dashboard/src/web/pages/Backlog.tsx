@@ -160,7 +160,8 @@ function StoryMap({ map, items }: { map: StoryMapData | null; items: BacklogItem
     { id: null, name: t('backlog.sharedActivities'), description: undefined, activities: activities.filter((a) => !a.persona || !known.has(a.persona)) },
   ].filter((g) => g.id !== null || g.activities.length > 0);
   const mapped = new Set(activities.flatMap((a) => (a.steps ?? []).flatMap((s) => s.stories ?? [])));
-  const unmapped = items.filter((i) => !mapped.has(i.id));
+  // Setup Stories lay the foundation and belong to no activity of a persona.
+  const unmapped = items.filter((i) => !mapped.has(i.id) && !i.key);
   const isLater = (id: string) => byId.get(id)?.release === 'later';
   // A Story is normally on the map once; if the data lists it again, the later cards get a number so that ids stay unique.
   const used = new Map<string, number>();

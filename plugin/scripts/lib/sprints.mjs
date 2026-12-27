@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SCHEMA_VERSION, ScrumError, appendEvent, files, now, readJson, readState, scrumDir, writeJson, writeState } from './store.mjs';
 import { readBacklog } from './backlog.mjs';
+import { setupPrerequisites } from './setup.mjs';
 
 export function listSprints(root) {
   const dir = path.join(scrumDir(root), 'sprints');
@@ -25,7 +26,8 @@ export function getSprint(root, number) {
 /** Velocity of past completed Sprints, used as a reference in Sprint Planning. */
 export function velocityHistory(root) {
   return listSprints(root)
-    .filter((s) => s.status === 'done')
+    // A Sprint that planned no points (Sprint 0: setup Stories have none) says nothing about Velocity
+    .filter((s) => s.status === 'done' && (s.plannedPoints ?? 0) > 0)
     .map((s) => ({ sprint: s.number, velocity: s.velocity ?? 0 }));
 }
 
@@ -63,11 +65,18 @@ export function createSprint(root, { goal, stories, deadline }) {
         const ok = d && (d.status === 'done' || stories.indexOf(dep) > -1 && stories.indexOf(dep) < stories.indexOf(id));
         if (!ok) problems.push(`${id}: depends on ${dep}, which is neither done nor placed earlier in this Sprint`);
       }
+      for (const dep of setupPrerequisites(item, backlog.items)) {
+        const d = byId.get(dep);
+        const ok = d.status === 'done' || stories.indexOf(dep) > -1 && stories.indexOf(dep) < stories.indexOf(id);
+        if (!ok) problems.push(`${id}: needs the setup Story ${dep} (${d.title}), which is neither done nor placed earlier in this Sprint`);
+      }
     }
   }
   if (problems.length) throw new ScrumError(`Cannot create the Sprint:\n  - ${problems.join('\n  - ')}`);
 
-  const number = listSprints(root).reduce((m, s) => Math.max(m, s.number), 0) + 1;
+  // The first Sprint is Sprint 0 when it does only setup Stories; otherwise the count starts at 1
+  const earlier = listSprints(root);
+  const number = earlier.length ? earlier.reduce((m, s) => Math.max(m, s.number), 0) + 1 : stories.every((id) => byId.get(id).key) ? 0 : 1;
   const plannedPoints = stories.reduce((sum, id) => sum + (byId.get(id).points ?? 0), 0);
   const sprint = {
     schemaVersion: SCHEMA_VERSION,
@@ -105,6 +114,10 @@ export function addStoryToSprint(root, number, id) {
   for (const dep of item.dependsOn ?? []) {
     const d = backlog.items.find((i) => i.id === dep);
     if (!(d && (d.status === 'done' || sprint.stories.includes(dep)))) throw new ScrumError(`${id} depends on ${dep}, which is neither done nor in this Sprint`);
+  }
+  for (const dep of setupPrerequisites(item, backlog.items)) {
+    const d = backlog.items.find((i) => i.id === dep);
+    if (!(d.status === 'done' || sprint.stories.includes(dep))) throw new ScrumError(`${id} needs the setup Story ${dep} (${d.title}), which is neither done nor in this Sprint`);
   }
   Object.assign(item, { status: 'planned', sprint: number, step: null, updatedAt: now() });
   writeJson(files.backlog(root), backlog, 'backlog');

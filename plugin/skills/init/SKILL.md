@@ -26,4 +26,5 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 6. Tell the user:
    - The `scrum/` directory has been generated; all progress and deliverables will be kept here
    - They can run `/scrumkit:dashboard` to open the dashboard, watch progress live, and give approvals
-   - Next, run `/scrumkit:next` to start Sprint 0
+   - The Product Backlog already holds the setup Stories: the project's foundation, from the Product Goal to the first release. They decide which of them Sprint 0 does and which wait for later
+   - Next, run `/scrumkit:next` to plan Sprint 0

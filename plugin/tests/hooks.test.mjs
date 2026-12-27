@@ -150,7 +150,7 @@ test('constitution check: script rules give immediate feedback, LLM rules block 
 
 test('SessionStart provides the current progress as context', () => {
   assert.equal(sessionStart({ cwd: tmpProject({ init: false }) }), null);
-  const out = sessionStart({ cwd: tmpProject() });
+  const out = sessionStart({ cwd: tmpProject({ setup: true }) });
   assert.match(out.hookSpecificOutput.additionalContext, /Sprint 0/);
 });
 

@@ -63,10 +63,7 @@ While the plugin is enabled, the `scrum` command is available in Bash. Run `scru
 ```bash
 scrum status                    # current progress (for humans); add --json for structured data
 scrum next --json               # what to do next
-scrum sprint0 <step> in_progress|done|skipped
-scrum sprint0 <step> <task> in_progress|done|skipped   # a task inside a step; see scrum help
-scrum sprint0 environment cloud|release|ci deferred --story <id>   # no cloud account yet: a later Story deploys
-scrum backlog list|add|show|update|reorder
+scrum backlog list|add|show|update|reorder|remove|templates
 scrum story start|step|done|reopen <id>
 scrum sprint create|show|step|add|close|abort|velocity
 scrum approval request|wait|decide|list|show
@@ -74,7 +71,7 @@ scrum event --type note --message "..."   # record progress worth showing the us
 scrum validate                  # validate every file in scrum/
 ```
 
-Update the state at the start and at the end of every step (`scrum sprint0 …`, `scrum story step …`, `scrum sprint step …`). That is what lets the dashboard show live progress and lets work resume after an interruption.
+Update the state at the start and at the end of every step (`scrum story step …`, `scrum sprint step …`). That is what lets the dashboard show live progress and lets work resume after an interruption.
 
 ## 3. User approval
 
@@ -82,13 +79,12 @@ Each of the following needs the user's approval before you move on:
 
 | When | type | What is approved |
 | --- | --- | --- |
-| Sprint 0 | `backlog` `nfr` `adr` `theme` `constitution` `definitions` | initial Product Backlog, non-functional requirements, the selection criteria and every technology selection ADR, choice of UI theme, constitution, DoR/DoD |
+| Setup Stories | `backlog` `nfr` `adr` `theme` `constitution` `definitions` | initial Product Backlog, non-functional requirements, the selection criteria and every technology selection ADR, choice of UI theme, constitution, DoR/DoD |
 | Backlog Refinement | `story` | the refined Story and its acceptance criteria (Gherkin, or a checklist) |
 | Sprint Planning | `sprint-plan` | Sprint Goal and the Stories pulled in |
 | Implementation | `mockup` `db-design` `api-design` | mockups, changes to the DB design and the API definition |
 | Cloud changes | `cloud-change` | see the `iac` skill; request with `scrum cloud request` |
 | Story acceptance | `merge` `story` | merging the Story branch into the development branch, the Story's acceptance result |
-| Sprint 0 end | `merge` | merging `setup/sprint-0` into the development branch |
 | Sprint Review | `sprint-report` | Sprint report |
 | Promotion (whenever the user asks) | `promote` | moving an environment branch to the next one (for example dev → test); one approval per promotion |
 | Retrospective | `retro-actions` | improvement actions |

@@ -20,7 +20,7 @@ The repository has **environment branches**, one per environment, in the order a
 
 | Situation | branch |
 | --- | --- |
-| Sprint 0 | `setup/sprint-0`, cut from the development branch (see "Creating the environment branches" when they do not exist yet) and merged into it when Sprint 0 ends |
+| Setup Stories | Like every Story: `story/<Story ID>` when the Story changes something outside `scrum/`; otherwise no branch (process records). The environment branches are created before the first of them (see "Creating the environment branches") |
 | Each Story | `story/<Story ID>`, for example `story/US-001`, cut from the latest development branch when the Story starts (`scrum story start`) and merged into it before the Story is accepted |
 | Process records only | No branch: committed directly on the development branch (see "Process records" below) |
 
@@ -40,12 +40,12 @@ Changes that touch **only** files in `scrum/` and belong to no Story's code (Bac
 
 ### Creating the environment branches
 
-In Sprint 0, when the repository has only one branch (usually `main`, or a new repository with no commit yet):
+Before the first Story that needs a branch, when the repository has only one branch (usually `main`, or a new repository with no commit yet):
 
 1. Make sure there is at least one commit on the production branch (an initial commit with the README and `.gitignore`).
 2. Create every other environment branch from it, so they all start from the same commit: `git branch test main`, `git branch dev main`.
-3. Cut `setup/sprint-0` from the development branch.
-4. Push the environment branches together with `setup/sprint-0` when the code is first published (step "Publish the code" in Sprint 0), after the user agrees. Their protection rules are set up in the CI service as part of the CI/CD setup.
+3. Cut the Story branches from the development branch from then on.
+4. Push the environment branches when the code is first published (the setup Story `remote-ci`), after the user agrees. Until then everything stays local, and a Story is merged into the local development branch. Their protection rules are set up in the CI service as part of the CI/CD setup.
 
 When the remote already has environment branches with other names (`develop`, `staging`, `release`...), do not create new ones: ask the user which is which and record it with `scrum config set branches=...`.
 
@@ -53,7 +53,7 @@ When the remote already has environment branches with other names (`develop`, `s
 
 **When**: commit at the end of every stage; do not save everything up until the end. At a minimum:
 
-- When each step of Sprint 0 is completed
+- When each step of a setup Story is completed
 - When a batch of Stories has been refined and approved
 - When Sprint Planning is completed
 - When each step of a Story is completed (on the Story branch): the mockup is approved, the design is updated, an IaC change, each TDD cycle (the test and the implementation may be in the same commit), code review fixes, UI review fixes
@@ -114,13 +114,13 @@ When the acceptance finds a defect after the merge, fix it on the same Story bra
 
 ### Merging Sprint 0
 
-`setup/sprint-0` is merged into the development branch in the same way when Sprint 0 ends, with the title `Sprint 0: <Product Goal in a few words>`.
+Only in a project from an older version, where Sprint 0 was done on one branch: `setup/sprint-0` is merged into the development branch in the same way, with the title `Sprint 0: <Product Goal in a few words>`, before its first setup Story starts.
 
 ## Promotion
 
 Promotion moves what is on one environment branch to **the next one** in `scrum config branches` (dev → test, test → main), so that CI/CD releases it to the next environment. It is not part of the Sprint cycle: do it when the user asks for it, typically after a Sprint Review, after the testers sign the test environment off, or before a release. Never skip a branch (dev → main), and never promote from a Story branch.
 
-0. **The deployment must not be deferred**: when `scrum status` shows it still is, nothing has run in the cloud yet, so do not promote. Tell the user which Story has to be done first.
+0. **The dev environment must exist**: when `scrum status` shows the setup Story `cloud-env` or `release` still open, nothing has run in the cloud yet, so do not promote. Tell the user which Story has to be done first.
 1. **Check what would move**: `git fetch`, then `git log --oneline origin/<to>..origin/<from>` (the commits and the Stories they come from) and `git diff --stat origin/<to>...origin/<from>`. Confirm CI passed on the latest commit of `<from>`, and that its environment's release and smoke tests passed. When `<to>` has commits that `<from>` does not have (a hotfix), stop and tell the user: the hotfix has to be merged back into `<from>` first.
 2. **Infrastructure first** (when the project uses the cloud): check whether the IaC changed between `<to>` and `<from>` (`git diff --stat origin/<to>...origin/<from> -- <IaC directory>`). CI/CD does not apply it, so it has to be applied to the environment of `<to>`, from the commit being promoted, **before** the promotion: by you through the `iac` skill, or by the user when it is production (see "Who runs the IaC" there). Do not promote until it is confirmed.
 3. **Request approval** (type `promote`, title `Promote <from> → <to>`). In the summary: the Sprints and Stories that move, anything not yet accepted or known to be broken on `<from>`, the environment that will be released, the infrastructure changes already applied to it, and, when `<to>` is the production branch, that CI/CD will still ask for its manual approval before production changes. Each promotion needs its own approval; "approve all promotions from now on" is not accepted.

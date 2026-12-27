@@ -78,7 +78,6 @@ describe('snapshot', () => {
     expect(s.backlog[7].title).toBe('\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8');
     expect(s.events.some((e: { type: string; message: string }) => e.type === 'note' && e.message.startsWith('US-004 \u7684 mockup'))).toBe(true);
     // Events carry the structured fields the page localizes them from.
-    expect(s.events.find((e: { type: string }) => e.type === 'sprint0.step')).toMatchObject({ step: 'product-goal', status: 'done' });
     expect(s.events.find((e: { type: string }) => e.type === 'story.step')).toMatchObject({ story: 'US-001', step: 'tdd' });
     expect(s.status.next).toMatchObject({ skill: null });
     expect(s.events.length).toBeGreaterThan(10);

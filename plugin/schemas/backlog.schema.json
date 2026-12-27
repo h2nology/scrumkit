@@ -26,6 +26,13 @@
             "type": "string",
             "pattern": "^US-\\d{3,}$"
           },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set on a setup Story: which part of the project's foundation it lays (product-goal, nfr, definitions, constitution, tech-selection, ui-theme, architecture, cicd-design, skeleton, remote-ci, cloud-env, release)"
+          },
           "title": {
             "type": "string"
           },

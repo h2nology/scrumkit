@@ -1,6 +1,6 @@
 ---
 name: e2e
-description: Implement the Gherkin as executable E2E tests and run them. Use when setting up the E2E environment in Sprint 0, when wiring scenarios into tests at the start of a Story's implementation, and when running the scenarios during acceptance.
+description: Implement the Gherkin as executable E2E tests and run them. Use when setting up the E2E environment (the setup Story `skeleton`), when wiring scenarios into tests at the start of a Story's implementation, and when running the scenarios during acceptance.
 argument-hint: "[setup|implement|run] [Story ID]"
 user-invocable: false
 ---
@@ -15,7 +15,7 @@ If the `cucumber-bdd` skill is available, refer to it when setting up and when w
 
 When the product has a mobile app that is installed on a device, also read [references/mobile.md](references/mobile.md) before setting up, wiring scenarios or running: which tools fit which app framework, test builds, devices, and the situations only a mobile app has.
 
-## Setup (during dev environment setup in Sprint 0)
+## Setup (in the setup Story `skeleton`)
 
 1. Install the tools according to the ADR. They must be able to execute Gherkin directly (e.g. Cucumber + Playwright, playwright-bdd, pytest-bdd, Behave, Reqnroll; for a mobile app the tool follows from the app framework, see [references/mobile.md](references/mobile.md)).
 2. Configure:

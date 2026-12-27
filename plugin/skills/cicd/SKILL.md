@@ -1,6 +1,6 @@
 ---
 name: cicd
-description: Design and set up CI/CD and secret management. Use in Sprint 0 for the design and then the setup (both in its last step), and later whenever the pipeline needs to change.
+description: Design and set up CI/CD and secret management. Use for the design (the setup Story `cicd-design`) and the setup (the setup Stories `remote-ci` and `release`), and later whenever the pipeline needs to change.
 argument-hint: "[design|setup]"
 user-invocable: false
 ---
@@ -9,7 +9,7 @@ user-invocable: false
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/tech/adr/`, `scrum/tech/architecture/architecture.md`, and `scrum/product/nfr.md` (release method, security).
 
-There are two phases: **design** and **setup**, both in the last step of Sprint 0 (`environment`). Without a cloud account yet, part of the setup waits: see "While the deployment is deferred".
+There are two phases: **design** (the setup Story `cicd-design`) and **setup** (the setup Stories `remote-ci`, and `release` for what needs the cloud environment; see "Before the environment exists").
 
 ## Service-specific rules
 
@@ -35,7 +35,7 @@ Where a reference says "the main branch", read **the production branch** (the la
 
 In order; if an earlier step fails, the later ones do not run:
 
-Triggers: every push to a Story branch (`story/*`), the Sprint 0 branch (`setup/*`) and a hotfix branch (`hotfix/*`), every pull request into an environment branch, and every push to an environment branch (the merge result is checked again before it is released). A push to an environment branch that changes only `scrum/` (process records, see "Process records" in the git skill) needs no CI run and no release: exclude it with a path filter (`paths-ignore: [scrum/**]` or the equivalent).
+Triggers: every push to a Story branch (`story/*`), the Sprint 0 branch of older projects (`setup/*`) and a hotfix branch (`hotfix/*`), every pull request into an environment branch, and every push to an environment branch (the merge result is checked again before it is released). A push to an environment branch that changes only `scrum/` (process records, see "Process records" in the git skill) needs no CI run and no release: exclude it with a path filter (`paths-ignore: [scrum/**]` or the equivalent).
 
 1. Install dependencies (from the lock file, so it is reproducible)
 2. Static analysis, format check, type check
@@ -89,7 +89,7 @@ The local Agent makes no changes to the production environment: the application 
 
 ### Branching strategy
 
-Environment branches, in the order of `scrum config branches` (default `dev` → `test` → `main`; the user may name them differently, so always read the names from there), and one branch per Story (`story/<Story ID>`), cut from the development branch and merged back into it when the Story is implemented, before its acceptance on the dev environment. Sprint 0 uses one branch, `setup/sprint-0`. Process records (changes only in `scrum/`) are committed directly on the development branch. A change reaches the next environment only by **promotion**: a merge of the whole branch into the next one (see "Promotion" in the git skill). Decide:
+Environment branches, in the order of `scrum config branches` (default `dev` → `test` → `main`; the user may name them differently, so always read the names from there), and one branch per Story (`story/<Story ID>`), cut from the development branch and merged back into it when the Story is implemented, before its acceptance on the dev environment. Process records (changes only in `scrum/`) are committed directly on the development branch. A change reaches the next environment only by **promotion**: a merge of the whole branch into the next one (see "Promotion" in the git skill). Decide:
 
 - Whether a Story branch is merged into the development branch through a pull request (`branches.merge`), and how promotions are done (`promotion` in `scrum/config.json`: a pull request the user merges, by default, or a local merge by the agent after approval).
 - The protection rules of every environment branch: no direct pushes (changes only through pull requests, or by the people and the agent allowed to merge), CI must pass, force pushes and deletion forbidden. The development branch must let the people who run the agent push process records directly (a bypass for them in the ruleset, or no pull-request requirement for them); say in `cicd.md` how this is set, and that the git skill limits these pushes to `scrum/`. The production branch accepts pull requests only from the branch before it (and from `hotfix/*`), when the CI service can enforce it.
@@ -132,17 +132,17 @@ Then tell the user in a few sentences what runs when, how a release reaches prod
 3. Create the roles and permissions CI/CD needs to access the cloud by applying the IaC (hand over to `scrumkit:iac`; this is a permission change and must be approved as high-risk). When the CI service itself is defined in the IaC (for example CodePipeline), it has to be applied before step 4; otherwise the checks can run first.
 4. After pushing, **actually run it end to end once**: confirm every step runs and passes. Then confirm the coverage gate is effective (look at the pipeline settings and output and confirm it fails when coverage is below the threshold).
 5. The release flow to the dev environment must also actually run end to end once (when there is a cloud environment, after its infrastructure has been created with `scrumkit:iac`), smoke tests included, and they must pass. Confirm they can fail too: they report a failure when pointed at a broken or missing endpoint.
-6. Confirm the two boundaries of CI on a Story branch (or `setup/sprint-0`): the E2E job runs against the stack it starts itself (its log shows the local address, not a cloud URL), and the checks hold no cloud credentials. Confirm too that the deploy identity cannot change infrastructure (try one harmless change outside its permissions, such as tagging a network resource, and expect `AccessDenied` or its equivalent).
+6. Confirm the two boundaries of CI on a Story branch: the E2E job runs against the stack it starts itself (its log shows the local address, not a cloud URL), and the checks hold no cloud credentials. Confirm too that the deploy identity cannot change infrastructure (try one harmless change outside its permissions, such as tagging a network resource, and expect `AccessDenied` or its equivalent).
 7. Tell the user the result: what ran successfully and what still needs them to set up. Do not say it is set up when something has not run successfully.
 
-## While the deployment is deferred
+## Before the environment exists
 
-When the cloud account is not ready in Sprint 0 (see "When the cloud account is not ready" in `scrumkit:sprint0`), the design is complete as usual, and the setup is split:
+The setup is done in two setup Stories, because the cloud environment may come later than the code (see `scrumkit:sprint0`):
 
-- **In Sprint 0**: steps 1, 2, 4 and 6 of "Setup" as far as they need no cloud account. Write the release pipeline too, but make sure a push to the development branch does not start it: put it behind one switch that is off (for example a repository variable `DEPLOY_ENABLED` the release jobs check), and write the switch into `cicd.md`. A release that fails on every merge hides real failures. When the CI service itself runs in the cloud account, nothing runs yet: put the checks into one command and run it locally before every merge.
-- **In the Story that carries the deployment**, once its IaC is applied: do the remaining steps of "Setup" and turn the switch on (when `ci` was deferred, get the checks to run through and record `scrum sprint0 environment ci done`). The merge of that Story's branch then makes the first release; `scrumkit:acceptance` confirms it and records `release`.
+- **`remote-ci`**: steps 1, 2, 4 and 6 of "Setup" as far as they need no cloud environment. Write the release pipeline too, but make sure a push to the development branch does not start it: put it behind one switch that is off (for example a repository variable `DEPLOY_ENABLED` the release jobs check), and write the switch into `cicd.md`. A release that fails on every merge hides real failures. When the CI service itself runs in the cloud account, nothing runs before `cloud-env`: put the checks into one command and run it locally before every merge.
+- **`release`**, once `cloud-env` has applied the IaC: the remaining steps of "Setup", and the switch turned on. The merge of that Story's branch then makes the first release, which its acceptance confirms.
 
-Turning the switch off is only for the time before the first deployment. Never use it later to get past a failing release.
+Turning the switch off is only for the time before the first release. Never use it later to get past a failing release.
 
 ## When changing the pipeline
 

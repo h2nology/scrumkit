@@ -72,95 +72,131 @@ test('a project configured before environment branches keeps its main branch as 
   assert.equal(scrum(dir, ['validate']).code, 0);
 });
 
-test('Sprint 0 advances in order and moves on to refinement when complete', () => {
-  const dir = tmpProject();
-  let next = scrum(dir, ['next', '--json']).json();
-  assert.deepEqual([next.skill, next.step], ['sprint0', 'product-goal']);
-  scrum(dir, ['sprint0', 'product-goal', 'done']);
-  assert.equal(scrum(dir, ['next', '--json']).json().step, 'nfr');
-  for (const s of ['nfr', 'tech-foundation', 'definitions', 'environment']) scrum(dir, ['sprint0', s, 'done']);
-  for (const s of ['ui-theme', 'constitution']) scrum(dir, ['sprint0', s, 'skipped']);
-  next = scrum(dir, ['next', '--json']).json();
-  assert.equal(next.skill, 'refinement');
-});
-
-test('the tasks inside a Sprint 0 step are recorded and shown', () => {
-  const dir = tmpProject();
-  const tasks = (step) => Object.fromEntries(scrum(dir, ['status', '--json']).json().sprint0.find((x) => x.step === step).tasks.map((x) => [x.task, x.status]));
-  for (const s of ['product-goal', 'nfr']) scrum(dir, ['sprint0', s, 'done']);
-  assert.equal(scrum(dir, ['sprint0', 'tech-foundation', 'repository', 'in_progress']).code, 0);
-  assert.equal(scrum(dir, ['state', 'get']).json().sprint0['tech-foundation'], 'in_progress');
-  scrum(dir, ['sprint0', 'tech-foundation', 'repository', 'done']);
-  assert.equal(scrum(dir, ['next', '--json']).json().task, 'technology');
-  assert.match(scrum(dir, ['status']).stdout, /\[x\] Repository organization/);
-
-  // a step whose tasks are tracked is not complete before they are
-  const r = scrum(dir, ['sprint0', 'tech-foundation', 'done']);
-  assert.equal(r.code, 1);
-  assert.match(r.stderr, /unfinished tasks: technology\./);
-  scrum(dir, ['sprint0', 'tech-foundation', 'technology', 'done']);
-  assert.equal(scrum(dir, ['sprint0', 'tech-foundation', 'done']).code, 0);
-
-  // without cloud services, the tasks that need them are skipped
-  scrum(dir, ['config', 'set', 'usesCloud=false']);
-  assert.deepEqual([tasks('environment').iac, tasks('environment').architecture], ['skipped', 'pending']);
-
-  // a step completed without task records shows its tasks as done
-  assert.equal(scrum(dir, ['sprint0', 'environment', 'done']).code, 0);
-  assert.deepEqual([tasks('environment').ci, tasks('environment').cloud], ['done', 'skipped']);
-
-  assert.notEqual(scrum(dir, ['sprint0', 'tech-foundation', 'nope', 'done']).code, 0);
-  assert.notEqual(scrum(dir, ['sprint0', 'environment', 'iac', 'finished']).code, 0);
-  assert.notEqual(scrum(dir, ['sprint0', 'nfr', 'iac', 'done']).code, 0);
-  assert.notEqual(scrum(dir, ['sprint0', 'constitution', 'iac', 'done']).code, 0);
-  // every task has a label, and its name belongs to one step only
-  const all = scrum(dir, ['status', '--json']).json().sprint0.flatMap((x) => x.tasks);
-  assert.ok(all.every((x) => x.label));
-  assert.equal(new Set(all.map((x) => x.task)).size, all.length);
+test('a new project starts with the setup Stories, ready and in dependency order', () => {
+  const dir = tmpProject({ setup: true });
+  const items = scrum(dir, ['backlog', 'list', '--json']).json();
+  assert.deepEqual(items.map((i) => i.key), ['product-goal', 'nfr', 'definitions', 'constitution', 'tech-selection', 'ui-theme', 'architecture', 'cicd-design', 'skeleton', 'remote-ci', 'cloud-env', 'release']);
+  assert.ok(items.every((i) => i.status === 'ready' && i.points === 0 && i.type === 'setup'));
+  // Each depends only on Stories before it, and its steps follow from what it changes
+  for (const [n, i] of items.entries()) for (const d of i.dependsOn) assert.ok(items.findIndex((x) => x.id === d) < n, `${i.key} -> ${d}`);
+  const by = Object.fromEntries(items.map((i) => [i.key, i]));
+  assert.deepEqual([by.nfr.steps, by.skeleton.steps, by['cloud-env'].steps], [['work', 'acceptance'], ['tdd', 'code-review', 'acceptance'], ['iac', 'code-review', 'acceptance']]);
+  assert.match(fs.readFileSync(path.join(dir, 'scrum/backlog/stories', `${by.release.id}.md`), 'utf8'), /- \[ \] The smoke tests pass/);
   assert.equal(scrum(dir, ['validate']).code, 0);
+  const next = scrum(dir, ['next', '--json']).json();
+  assert.deepEqual([next.skill, next.setup.length], ['sprint-planning', 12]);
+  // Running init again adds nothing
+  scrum(dir, ['init']);
+  assert.equal(scrum(dir, ['backlog', 'list', '--json']).json().length, 12);
 });
 
-test('the deployment can be deferred from Sprint 0 to a Story', () => {
+test('the user decides what Sprint 0 does; the rest waits in the Backlog, and dependencies hold', () => {
+  const dir = tmpProject({ setup: true });
+  const by = () => Object.fromEntries(scrum(dir, ['backlog', 'list', '--json']).json().map((i) => [i.key ?? i.id, i]));
+  const id = (...keys) => keys.map((k) => by()[k].id).join(',');
+  const create = (stories) => scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', stories, '--deadline', DEADLINE]);
+
+  // Not without what it depends on, and not in the wrong order
+  assert.match(create(id('nfr')).stderr, /depends on US-001/);
+  assert.match(create(id('nfr', 'product-goal')).stderr, /depends on US-001/);
+  // The design part only: the skeleton and the cloud wait
+  const s0 = create(id('product-goal', 'nfr', 'definitions', 'tech-selection', 'ui-theme', 'architecture'));
+  assert.equal(s0.code, 0, s0.stderr);
+  assert.equal(s0.json().number, 0);
+  assert.equal(scrum(dir, ['state', 'get']).json().sprint, 0);
+  assert.equal(scrum(dir, ['sprint', 'step', 'implement']).code, 0);
+
+  // A Story that changes code needs the skeleton; one that changes none only the definitions, which are in this Sprint
+  const feature = readyStory(dir, 'Take an exam');
+  assert.match(scrum(dir, ['sprint', 'add', feature]).stderr, /needs the setup Story US-009/);
+  const spike = scrum(dir, ['backlog', 'add', '--title', 'Compare two libraries']).json().id;
+  fs.appendFileSync(path.join(dir, 'scrum/backlog/stories', `${spike}.md`), '\n- [ ] The comparison is written down\n');
+  scrum(dir, ['backlog', 'update', spike, 'type=spike', 'points=2', 'hasUi=false', 'status=ready']);
+  assert.equal(scrum(dir, ['sprint', 'add', spike]).code, 0);
+  for (const k of ['product-goal', 'nfr', 'definitions', 'tech-selection', 'ui-theme', 'architecture', spike]) {
+    scrum(dir, ['story', 'start', by()[k].id]);
+    assert.equal(scrum(dir, ['story', 'done', by()[k].id]).code, 0);
+  }
+  assert.match(scrum(dir, ['status']).stdout, /6 \/ 12 done/);
+  assert.match(scrum(dir, ['status']).stdout, /US-011 Dev environment in the cloud - in the Backlog/);
+
+  // Setup Stories have no points; the next Sprint is Sprint 1 and can mix them with Stories of the product
+  scrum(dir, ['sprint', 'close']);
+  assert.deepEqual(scrum(dir, ['sprint', 'velocity']).json(), [{ sprint: 0, velocity: 2 }]);
+  assert.match(create(`${feature},${id('skeleton')}`).stderr, /needs the setup Story US-009/);
+  const next = create(`${id('skeleton')},${feature},${id('cicd-design', 'remote-ci')}`);
+  assert.equal(next.code, 0, next.stderr);
+  assert.equal(next.json().number, 1);
+});
+
+test('a Sprint without points says nothing about Velocity', () => {
+  const dir = tmpProject({ setup: true });
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', 'US-001', '--deadline', DEADLINE]);
+  scrum(dir, ['story', 'start', 'US-001']);
+  scrum(dir, ['story', 'done', 'US-001']);
+  scrum(dir, ['sprint', 'close']);
+  assert.deepEqual(scrum(dir, ['sprint', 'velocity']).json(), []);
+  assert.deepEqual(scrum(dir, ['status', '--json']).json().velocity, []);
+});
+
+test('a first Sprint with Stories of the product is Sprint 1', () => {
   const dir = tmpProject();
-  const env = (...args) => scrum(dir, ['sprint0', 'environment', ...args]);
-  const status = () => scrum(dir, ['status', '--json']).json();
-  const id = scrum(dir, ['backlog', 'add', '--title', 'The application runs in the dev environment']).json().id;
-  const other = scrum(dir, ['backlog', 'add', '--title', 'Another Story']).json().id;
+  const a = readyStory(dir, 'A');
+  assert.equal(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', a, '--deadline', DEADLINE]).json().number, 1);
+});
 
-  // Only what needs the account, only to a Story that exists, and only one Story
-  assert.match(env('iac', 'deferred', '--story', id).stderr, /cannot be deferred/);
-  assert.match(env('cloud', 'deferred').stderr, /requires --story/);
-  assert.match(env('cloud', 'deferred', '--story', 'US-999').stderr, /Story not found/);
-  assert.equal(status().deployment, null);
-  for (const t of ['architecture', 'iac', 'diagram', 'cicd', 'skeleton', 'local-checks', 'remote', 'ci']) env(t, 'done');
-  assert.equal(env('cloud', 'deferred', '--story', id).code, 0);
-  assert.match(env('done').stderr, /unfinished tasks: release/);
-  assert.match(env('release', 'deferred', '--story', other).stderr, /already deferred/);
-  assert.equal(env('release', 'deferred', '--story', id).code, 0);
-
-  // Sprint 0 can end, and the deployment stays visible
-  assert.equal(env('done').code, 0);
-  scrum(dir, ['state', 'set', 'phase=refinement']);
+test('a setup Story can be removed only when the project can do without it', () => {
+  const dir = tmpProject({ setup: true });
+  const by = () => Object.fromEntries(scrum(dir, ['backlog', 'list', '--json']).json().map((i) => [i.key ?? i.id, i]));
+  const remove = (key, ...more) => scrum(dir, ['backlog', 'remove', by()[key]?.id ?? key, ...more]);
+  assert.match(remove('constitution').stderr, /requires --reason/);
+  assert.equal(remove('constitution', '--reason', 'No rules of its own').code, 0);
+  assert.match(remove('skeleton', '--reason', 'x').stderr, /part of the project's foundation/);
+  assert.match(remove('cloud-env', '--reason', 'x').stderr, /unless usesCloud is false/);
+  scrum(dir, ['config', 'set', 'usesCloud=false', 'hasUi=false']);
+  for (const k of ['release', 'cloud-env', 'ui-theme']) assert.equal(remove(k, '--reason', 'Not used').code, 0, k);
+  // The skeleton no longer waits for the UI theme
+  assert.deepEqual(by().skeleton.dependsOn, [by().architecture.id]);
+  assert.ok(!fs.existsSync(path.join(dir, 'scrum/backlog/stories/US-006.md')));
   assert.equal(scrum(dir, ['validate']).code, 0);
-  assert.deepEqual([status().deployment.story, status().deployment.tasks.map((x) => x.task)], [id, ['cloud', 'release']]);
-  assert.match(scrum(dir, ['status']).stdout, new RegExp(`deferred to ${id}`));
 
-  // Doing it later does not reopen Sprint 0, and the Story cannot be done before it is finished
-  env('cloud', 'in_progress');
-  assert.equal(scrum(dir, ['state', 'get']).json().sprint0.environment, 'done');
-  env('cloud', 'done');
-  assert.match(scrum(dir, ['story', 'done', id]).stderr, /not finished: release/);
-  assert.equal(scrum(dir, ['story', 'done', other]).code, 0);
-  env('release', 'done');
-  assert.equal(status().deployment, null);
-  assert.equal(scrum(dir, ['story', 'done', id]).code, 0);
+  // Other Stories: not when something depends on them, and not once they are in a Sprint
+  const a = scrum(dir, ['backlog', 'add', '--title', 'a']).json().id;
+  const b = scrum(dir, ['backlog', 'add', '--title', 'b']).json().id;
+  scrum(dir, ['backlog', 'update', b, `dependsOn=${a}`]);
+  assert.match(remove(a, '--reason', 'x').stderr, new RegExp(`${b} depend on it`));
+  assert.equal(remove(b, '--reason', 'Duplicate').code, 0);
+  assert.equal(remove(a, '--reason', 'Duplicate').code, 0);
 });
 
-test('a project without cloud services has no deployment to defer', () => {
+test('the fixed Sprint 0 steps of an older project become setup Stories', () => {
   const dir = tmpProject();
-  const id = scrum(dir, ['backlog', 'add', '--title', 'Deploy']).json().id;
-  scrum(dir, ['config', 'set', 'usesCloud=false']);
-  assert.match(scrum(dir, ['sprint0', 'environment', 'cloud', 'deferred', '--story', id]).stderr, /no cloud services/);
+  const file = path.join(dir, 'scrum/state.json');
+  const legacy = (over) => fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), ...over }));
+  const done = { 'product-goal': 'done', nfr: 'done', 'tech-foundation': 'done', 'ui-theme': 'skipped', constitution: 'skipped', definitions: 'done' };
+
+  // In the middle of the last step, with the deployment deferred
+  legacy({ phase: 'sprint0', sprint0: { ...done, environment: 'in_progress' }, sprint0Tasks: { environment: { architecture: 'done', iac: 'done', diagram: 'done', cicd: 'done', skeleton: 'in_progress', cloud: 'deferred' } }, deploymentStory: 'US-001' });
+  const r = scrum(dir, ['status', '--json']);
+  assert.match(r.stderr, /now setup Stories/);
+  assert.deepEqual(r.json().setup.map((x) => x.key), ['skeleton', 'remote-ci', 'cloud-env', 'release']);
+  const state = scrum(dir, ['state', 'get']).json();
+  assert.deepEqual([state.phase, state.sprint0, state.sprint0Tasks, state.deploymentStory], ['refinement', undefined, undefined, undefined]);
+  // Only what is still open is waited for
+  const items = scrum(dir, ['backlog', 'list', '--json']).json();
+  assert.deepEqual(items.map((i) => i.dependsOn), [[], ['US-001'], [], ['US-003', 'US-002']]);
+  assert.equal(scrum(dir, ['migrate']).stdout.trim(), 'Nothing to migrate');
+  assert.equal(scrum(dir, ['validate']).code, 0);
+
+  // A project that finished Sprint 0 gets no Stories, and one without the cloud none for it
+  const finished = tmpProject();
+  fs.writeFileSync(path.join(finished, 'scrum/state.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(finished, 'scrum/state.json'), 'utf8')), phase: 'refinement', sprint0: { ...done, environment: 'done' } }));
+  assert.match(scrum(finished, ['migrate']).stdout, /nothing is left to do/);
+  assert.equal(scrum(finished, ['backlog', 'list', '--json']).json().length, 0);
+  const local = tmpProject();
+  scrum(local, ['config', 'set', 'usesCloud=false']);
+  fs.writeFileSync(path.join(local, 'scrum/state.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(local, 'scrum/state.json'), 'utf8')), phase: 'sprint0', sprint0: { ...done, environment: 'pending' } }));
+  assert.deepEqual(scrum(local, ['status', '--json']).json().setup.map((x) => x.key), ['architecture', 'cicd-design', 'skeleton', 'remote-ci']);
 });
 
 test('a Story that does not meet the Definition of Ready cannot be set to ready', () => {
@@ -420,7 +456,7 @@ test('approval wait: no timeout waits until decided and marks the decision as re
 test('data that does not match the schema is rejected', () => {
   const dir = tmpProject();
   assert.equal(scrum(dir, ['state', 'set', 'phase=unknown']).code, 1);
-  assert.equal(scrum(dir, ['state', 'get']).json().phase, 'sprint0');
+  assert.equal(scrum(dir, ['state', 'get']).json().phase, 'refinement');
   assert.equal(scrum(dir, ['backlog', 'add', '--title', 'x', '--release', 'someday']).code, 1);
 });
 

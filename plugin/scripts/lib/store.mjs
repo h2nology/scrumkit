@@ -7,51 +7,6 @@ import { validate } from './schema.mjs';
 export const SCHEMA_VERSION = 1;
 export const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const SPRINT0_STEPS = [
-  'product-goal',
-  'nfr',
-  'tech-foundation',
-  'ui-theme',
-  'constitution',
-  'definitions',
-  'environment',
-];
-
-/** The tasks inside the steps of Sprint 0, in order. A step that is not listed has none. A task name is used in one step only. */
-export const SPRINT0_TASKS = {
-  'product-goal': ['personas', 'scenarios', 'story-map', 'backlog', 'platforms', 'languages'],
-  nfr: ['availability', 'performance', 'operations', 'security', 'regulations'],
-  'tech-foundation': ['repository', 'technology'],
-  'ui-theme': ['ui-requirements', 'ui-library', 'workbench', 'themes', 'design-system'],
-  environment: ['architecture', 'iac', 'diagram', 'cicd', 'skeleton', 'local-checks', 'remote', 'ci', 'cloud', 'release'],
-};
-/** Tasks that a project without cloud services does not have. */
-const CLOUD_TASKS = ['iac', 'cloud', 'release'];
-/** Tasks that need the cloud account, so they can be deferred to a Story when it is not available in Sprint 0 (`ci` only when the CI service runs in that account). */
-export const DEFERRABLE_TASKS = ['ci', 'cloud', 'release'];
-
-/**
- * The status of each task of a Sprint 0 step. A task without a record is skipped when it needs the cloud
- * and the project uses none; otherwise it follows its step, so a step completed before tasks were
- * recorded shows them as done.
- */
-export function sprint0Tasks(state, config, step) {
-  const recorded = state.sprint0Tasks?.[step] ?? {};
-  return (SPRINT0_TASKS[step] ?? []).map((task) => {
-    if (recorded[task]) return { task, status: recorded[task] };
-    if (config.usesCloud === false && CLOUD_TASKS.includes(task)) return { task, status: 'skipped' };
-    return { task, status: ['done', 'skipped'].includes(state.sprint0[step]) ? state.sprint0[step] : 'pending' };
-  });
-}
-
-/** The deployment deferred from Sprint 0: the Story that carries it and the tasks still open. Null when nothing was deferred or all of it is finished. */
-export function deferredDeployment(state) {
-  if (!state.deploymentStory) return null;
-  const recorded = state.sprint0Tasks?.environment ?? {};
-  const tasks = DEFERRABLE_TASKS.filter((t) => recorded[t] && !['done', 'skipped'].includes(recorded[t]));
-  return tasks.length ? { story: state.deploymentStory, tasks } : null;
-}
-
 export class ScrumError extends Error {}
 
 // The environment branches, from development to production. A Story branch (and the Sprint 0 branch) is cut

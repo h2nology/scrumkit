@@ -497,7 +497,8 @@ export function makeFixture(target) {
     fs.writeFileSync(f, content);
   };
 
-  scrum('init', '--name', 'Online Exam System');
+  // The fixture shows a project whose foundation is laid: its Backlog starts with the Stories of the product
+  scrum('init', '--name', 'Online Exam System', '--no-setup');
   scrum('config', 'set', 'hasUi=true', 'usesCloud=true', 'coverageThreshold=85', 'uiLibrary=shadcn/ui');
 
   // ---- Product ----
@@ -731,8 +732,6 @@ components:
   scrum('constitution', 'add', '--title', 'No console.log left behind', '--rule', 'Product code must not contain console.log. Use the logger for logging.', '--check', 'script', '--script', 'checks/no-console.mjs', '--applies-to', 'src/**/*.ts,src/**/*.tsx', '--rationale', 'Keeps debug output out of production');
   scrum('constitution', 'add', '--title', 'Error messages are friendly to the user', '--rule', 'An error message shown to the user must say what went wrong and what to do next. Never show a raw stack trace.', '--check', 'llm', '--applies-to', 'src/**/*.tsx');
 
-  for (const s of ['product-goal', 'nfr', 'tech-foundation', 'ui-theme', 'constitution', 'definitions', 'environment']) scrum('sprint0', s, 'done');
-  scrum('state', 'set', 'phase=refinement');
 
   // Approvals that already have a decision
   const a1 = json('approval', 'request', '--type', 'backlog', '--title', 'First Product Backlog', '--summary', '8 Stories, 7 of them in the MVP', '--artifact', 'scrum/product/story-map.json');

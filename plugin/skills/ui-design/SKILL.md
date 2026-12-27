@@ -10,8 +10,6 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`, as well as `scrum/produc
 
 If the `ui-ux-pro-max:ui-ux-pro-max` skill is available, invoke it first to obtain a basis for the design (style, color palette, font pairing, UX guidelines), then follow the process below.
 
-In Sprint 0, record these tasks as you start and finish each (`scrum sprint0 ui-theme <task> in_progress|done`): `ui-requirements` (1), `ui-library` (2), `workbench` (3), `themes` (4A or 4B, done when the user has chosen or approved), `design-system` (5). Section 6 belongs to the environment step.
-
 ## 1. Ask first
 
 - Is there an existing UI design that can be imported? (design files, Figma, an existing system, the company's brand guidelines or design system)
@@ -34,7 +32,7 @@ After the ADR is approved, record the library so that the dashboard can show wha
 
 **From the moment the component library is decided, everything shown as design is built from that library's real components**: the candidate themes, the design system's examples, and later the mockups. Do not hand-write HTML and CSS that imitates the library. An imitation drifts from what the library really renders, and the user would be choosing a look that the implementation cannot reproduce.
 
-The dev environment does not exist yet at this point (it is step 7 of Sprint 0), so set up a small project only for design, in `design-workbench/` at the project root:
+The dev environment does not exist yet at this point (it comes with the setup Story `skeleton`), so set up a small project only for design, in `design-workbench/` at the project root:
 
 - The same frontend framework, component library, and styling tool as the ADRs, at the same versions. Install the library the way the application will (examples: for shadcn/ui, initialize it and add the components with its CLI; for MUI or Ant Design, install the package).
 - Nothing else: no state management, no API client, no tests. It only renders pages from components and written-in data. The one exception is the mockup app (`src/mockup/`, see `scrumkit:mockup`), which uses the framework's usual router with hash routing so that its pages link into each other.

@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDot, Clock, ExternalLink, FileQuestion, Loader2, MinusCircle, type LucideIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDot, ExternalLink, FileQuestion, Loader2, MinusCircle, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/i18n';
@@ -9,13 +9,12 @@ import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 
-/** The icon and color of a step (of Sprint 0 or of a Story) by its status. */
+/** The icon and color of a step of a Story by its status. */
 export const STEP_ICON: Record<StepStatus, { icon: LucideIcon; cls: string }> = {
   pending: { icon: Circle, cls: 'text-muted-foreground/50' },
   in_progress: { icon: CircleDot, cls: 'text-warning' },
   done: { icon: CheckCircle2, cls: 'text-success' },
   skipped: { icon: MinusCircle, cls: 'text-muted-foreground' },
-  deferred: { icon: Clock, cls: 'text-info' },
 };
 
 /** The ids below are derived from `id`: `<id>-title`, `<id>-description`, `<id>-actions`. The other components here follow the same pattern. */

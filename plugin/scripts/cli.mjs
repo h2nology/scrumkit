@@ -3,11 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  DEFERRABLE_TASKS, PROMOTION_WAYS, SPRINT0_STEPS, SPRINT0_TASKS, ScrumError, deferredDeployment, sprint0Tasks, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, readState, relPath,
+  PROMOTION_WAYS, ScrumError, branchChain, parseBranchChain, appendEvent, files, findProjectRoot, readConfig, readJson, isInitialized, readState, relPath,
   requireInitialized, scrumDir, writeJson, writeState,
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
+import { migrateSprint0, removeStory } from './lib/setup.mjs';
 import { checkMockupApp } from './lib/mockups.mjs';
 import { STORY_CHANGES, STORY_STEPS, STORY_TEMPLATES, addStory, coerceField, getStory, gherkinKeywordProblems, hasChecklist, needsGherkin, normalizeSteps, plannedSteps, requiredSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
@@ -18,7 +19,7 @@ import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
 
 const HELP = `scrum - state management CLI of the Scrumkit plugin
 
-  scrum init [--name <project name>]
+  scrum init [--name <project name>] [--no-setup]   --no-setup: an empty Backlog, without the setup Stories
   scrum status [--json]
   scrum next [--json]
   scrum validate
@@ -27,15 +28,7 @@ const HELP = `scrum - state management CLI of the Scrumkit plugin
                          branches=<branch>[:<environment>],...   environment branches, development first, production last
                          promotion=pull-request|merge             how a change moves to the next environment branch
   scrum state get | set <key>=<value>...          key: phase / sprint / sprintStep / story / storyStep
-  scrum sprint0 <step> <pending|in_progress|done|skipped>
-  scrum sprint0 <step> <task> <pending|in_progress|done|skipped>
-                         product-goal: personas, scenarios, story-map, backlog, platforms, languages
-                         nfr: availability, performance, operations, security, regulations
-                         tech-foundation: repository, technology
-                         ui-theme: ui-requirements, ui-library, workbench, themes, design-system
-                         environment: architecture, iac, diagram, cicd, skeleton, local-checks, remote, ci, cloud, release
-  scrum sprint0 environment <ci|cloud|release> deferred --story <id>
-                         the cloud account is not available yet: this Story deploys in a later Sprint
+  scrum migrate                                   turn the fixed Sprint 0 steps of an older project into setup Stories
   scrum event --type <type> --message <text>
 
   scrum backlog list [--status <s>] [--json]
@@ -47,6 +40,7 @@ const HELP = `scrum - state management CLI of the Scrumkit plugin
                          type=<template>                                        fills in changes and steps as a starting point
   scrum backlog templates                         the Story types and what each one fills in
   scrum backlog reorder <id>...                   the listed ids move to the front
+  scrum backlog remove <id> --reason <why>        a Story not in a Sprint that nothing depends on; a setup Story only when the project can do without it
   scrum story start <id> | step <id> <step> | done <id> | reopen <id>
 
   scrum sprint create --goal <g> --stories <id,id> --deadline <YYYY-MM-DD>
@@ -162,8 +156,13 @@ async function main() {
 
   if (!cmd || cmd === 'help' || flags.help) return out(HELP);
   if (cmd === 'init') {
-    const r = initProject(root, { name: typeof flags.name === 'string' ? flags.name : undefined });
+    const r = initProject(root, { name: typeof flags.name === 'string' ? flags.name : undefined, setup: !flags['no-setup'] });
     return out(r.created.length ? `Initialized: ${r.root}\nCreated files:\n  ${r.created.join('\n  ')}` : `Already initialized: ${r.root}`);
+  }
+  // A project from an older version of the plugin: its Sprint 0 steps become setup Stories before anything reads them
+  if (isInitialized(root) && cmd !== 'migrate') {
+    const r = migrateSprint0(root);
+    if (r) console.error(`Note: this project recorded Sprint 0 as fixed steps. ${r.added.length ? `The ones still open are now setup Stories in the Backlog: ${r.added.map((i) => i.id).join(', ')}` : 'All of them were finished'}.`);
   }
   if (cmd === 'status') {
     const s = buildStatus(root);
@@ -176,6 +175,10 @@ async function main() {
   if (cmd === 'cloud' && sub === 'classify') return out(classifyCommand(String(flags.command ?? '')));
 
   requireInitialized(root);
+  if (cmd === 'migrate') {
+    const r = migrateSprint0(root);
+    return out(!r ? 'Nothing to migrate' : r.added.length ? `Sprint 0 is now made of setup Stories. Still to do:\n  ${r.added.map((i) => `${i.id} ${i.title}`).join('\n  ')}` : 'Every step of Sprint 0 was finished; nothing is left to do');
+  }
 
   switch (cmd) {
     case 'validate': {
@@ -222,41 +225,6 @@ async function main() {
       }
       return out(state);
     }
-    case 'sprint0': {
-      const status = rest.at(-1);
-      const task = rest.length > 1 ? rest[0] : null;
-      if (!SPRINT0_STEPS.includes(sub)) throw new ScrumError(`step must be one of: ${SPRINT0_STEPS.join(' / ')}`);
-      const state = readState(root);
-      if (task) {
-        const tasks = SPRINT0_TASKS[sub];
-        if (!tasks) throw new ScrumError(`${sub} has no tasks`);
-        if (!tasks.includes(task)) throw new ScrumError(`task of ${sub} must be one of: ${tasks.join(' / ')}`);
-        if (status === 'deferred') {
-          if (!DEFERRABLE_TASKS.includes(task)) throw new ScrumError(`${task} cannot be deferred; only these need the cloud account: ${DEFERRABLE_TASKS.join(' / ')}`);
-          if (readConfig(root).usesCloud === false) throw new ScrumError('The project uses no cloud services (usesCloud=false), so there is no deployment to defer');
-          if (typeof flags.story !== 'string') throw new ScrumError('deferred requires --story <id>: the Backlog item that does the deployment in a later Sprint (create it with scrum backlog add)');
-          if (getStory(root, flags.story).status === 'done') throw new ScrumError(`${flags.story} is already done; defer the deployment to a Story that is still to be done`);
-          const open = deferredDeployment(state);
-          if (open && open.story !== flags.story && open.tasks.some((x) => x !== task)) throw new ScrumError(`The deployment is already deferred to ${open.story}; one Story carries all of it`);
-          state.deploymentStory = flags.story;
-        }
-        state.sprint0Tasks = { ...state.sprint0Tasks, [sub]: { ...state.sprint0Tasks?.[sub], [task]: status } };
-        // Working on a task means that its step is being worked on. A deferred task is done after Sprint 0, whose steps stay closed.
-        if (status === 'in_progress' && state.phase === 'sprint0') state.sprint0[sub] = 'in_progress';
-        writeState(root, state);
-        appendEvent(root, { type: 'sprint0.task', step: sub, task, status, message: `Sprint 0 / ${sub} / ${task}: ${status}${status === 'deferred' ? ` to ${flags.story}` : ''}` });
-        return out(sprint0Tasks(state, readConfig(root), sub));
-      }
-      // Only when its tasks are tracked at all: a step from before tasks existed can still be completed.
-      if (status === 'done' && state.sprint0Tasks?.[sub]) {
-        const open = sprint0Tasks(state, readConfig(root), sub).filter((x) => !['done', 'skipped', 'deferred'].includes(x.status));
-        if (open.length) throw new ScrumError(`${sub} still has unfinished tasks: ${open.map((x) => x.task).join(', ')}. Finish them, or record what really happened with scrum sprint0 ${sub} <task> done|skipped`);
-      }
-      state.sprint0[sub] = status;
-      writeState(root, state);
-      appendEvent(root, { type: 'sprint0.step', step: sub, status, message: `Sprint 0 / ${sub}: ${status}` });
-      return out(state.sprint0);
-    }
     case 'event': {
       if (typeof flags.message !== 'string') throw new ScrumError('event requires --message');
       return out(appendEvent(root, { type: typeof flags.type === 'string' ? flags.type : 'note', message: flags.message }));
@@ -287,10 +255,11 @@ async function main() {
           })),
         });
       }
+      if (sub === 'remove') return out(removeStory(root, rest[0], { reason: flags.reason }));
       if (sub === 'reorder') return out(reorderBacklog(root, rest).map((i) => i.id));
       const items = readBacklog(root).items.filter((i) => typeof flags.status !== 'string' || i.status === flags.status);
       if (flags.json) return out(items);
-      return out(items.length ? items.map((i, n) => `${String(n + 1).padStart(2)}. ${i.id} [${i.status}]${i.points != null ? ` ${i.points}pt` : ''}${i.sprint ? ` Sprint${i.sprint}` : ''} ${i.title}`).join('\n') : '(empty)');
+      return out(items.length ? items.map((i, n) => `${String(n + 1).padStart(2)}. ${i.id} [${i.status}]${i.points != null ? ` ${i.points}pt` : ''}${i.sprint != null ? ` Sprint${i.sprint}` : ''}${i.key ? ' (setup)' : ''} ${i.title}`).join('\n') : '(empty)');
     }
     case 'story': {
       const id = rest[0];
@@ -319,10 +288,6 @@ async function main() {
         return out(getStory(root, id));
       }
       if (sub === 'done') {
-        const deployment = deferredDeployment(state);
-        if (deployment?.story === id) {
-          throw new ScrumError(`${id} carries the deployment deferred from Sprint 0, which is not finished: ${deployment.tasks.join(', ')}. Finish it, then record each one with scrum sprint0 environment <task> done`);
-        }
         updateStory(root, id, { status: 'done', step: null });
         if (state.story === id) Object.assign(state, { story: null, storyStep: null });
         writeState(root, state);
@@ -341,7 +306,7 @@ async function main() {
     case 'sprint': {
       const state = readState(root);
       const current = () => {
-        if (!state.sprint) throw new ScrumError('There is no Sprint in progress');
+        if (state.sprint == null) throw new ScrumError('There is no Sprint in progress');
         return state.sprint;
       };
       if (sub === 'create') return out(createSprint(root, { goal: flags.goal, stories: csv(flags.stories), deadline: flags.deadline }));

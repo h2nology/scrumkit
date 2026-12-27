@@ -27,7 +27,7 @@ The user can write `key=value` or describe the change in their own words ("raise
 | `useClaudeMd` | `true` or `false` | Whether you may write to CLAUDE.md |
 | `projectName` | text | The project's name |
 
-`hasUi`, `usesCloud` and `uiLibrary` record decisions made in Sprint 0. When the user wants to change one of them, redo the step it belongs to (`scrumkit:sprint0`) instead of only changing the value.
+`hasUi`, `usesCloud` and `uiLibrary` record decisions made in Sprint 0. When the user wants to change one of them, go through what the setup Story that decided it says (`tech-selection` or `ui-theme` in `scrumkit:sprint0`) instead of only changing the value.
 
 1. Before changing `branches`, or lowering `coverageThreshold`, tell the user the current value, the new value and what it affects (step 3), and change it only after they confirm. The other changes need no extra confirmation when the user asked for them.
 2. Run `scrum config set <key>=<value>`. When the command rejects the value, tell the user the reason as it is; do not work around it.

@@ -33,7 +33,7 @@ claude plugin install scrumkit@h2nology
 ```
 /scrumkit:init 我的项目名     ← 初始化，生成 scrum/ 目录，并选择你平时使用的语言
 /scrumkit:dashboard          ← 打开 dashboard（可选，但推荐）
-/scrumkit:next               ← 开始 Sprint 0
+/scrumkit:next               ← 计划 Sprint 0
 ```
 
 之后每次只需要说“继续”，或者输入 `/scrumkit:next`，Claude 会根据当前进度做下一步。每完成一步，它会停下来告诉你做了什么、产出物在哪、下一步是什么。
@@ -58,7 +58,7 @@ claude plugin install scrumkit@h2nology
 | `/scrumkit:refinement [Story ID...]` | 想细化某几条 Backlog 项时 |
 | `/scrumkit:product-goal` | 想往 Backlog 里加入新的需求时 |
 | `/scrumkit:constitution [规则]` | 想增加或修改项目必须遵守的规则（“宪法”）时 |
-| `/scrumkit:sprint0 [步骤]` | 想重做 Sprint 0 的某一步时 |
+| `/scrumkit:sprint0 [key]` | 想重做 Sprint 0 的某个基础搭建 Story 时 |
 | `/scrumkit:implement [Story ID]` | 想指定先实现哪个 Story 时 |
 
 通常不需要记这些：用 `/scrumkit:next` 或说“继续”，Claude 会自己选择合适的 skill。
@@ -67,17 +67,29 @@ claude plugin install scrumkit@h2nology
 
 ### 1. Sprint 0：打基础
 
-在分支 `setup/sprint-0` 上，按顺序完成以下 7 步，结束时合并到开发分支。每一步结束后都会停下来等你确认。
+项目的基础由一组**基础搭建 Story** 组成，`/scrumkit:init` 会把它们放在 Product Backlog 的最前面。它们就是普通的 Story：选进 Sprint、实现、验收，和其他 Story 一样。**Sprint 0 做其中的哪些，由你决定。**其余的留在 Backlog 里，之后单独或者和产品功能的 Story 一起选进某个 Sprint。例如云账号还没准备好时，可以先不做最后两个，先开发业务功能。每完成一个基础搭建 Story，Claude 都会停下来等你确认。
 
-| # | 步骤 | 做什么 | 需要你确认的 |
+唯一的限制是 Story 之间的依赖关系，由 plugin 检查：一个 Story 依赖的 Story 必须已经完成，或者在同一个 Sprint 里排在它前面。
+
+| 基础搭建 Story | 做什么 | 依赖 | 需要你确认的 |
 |---|---|---|---|
-| 1 | Product Goal | 确定产品目标、用户画像、核心场景，用 Story Mapping 做出最初的 Product Backlog，决定支持的平台和语言 | 最初的 Backlog |
-| 2 | 非功能需求 | 可用性、性能与扩展性、运维、安全、法规与标准 | 非功能需求 |
-| 3 | 技术选型 | 仓库结构和技术栈（每个决定写一份 ADR） | 选型标准和每份 ADR |
-| 4 | UI 主题 | 用选定的 UI 组件库生成几套候选主题，你在 dashboard 上预览后选一套（不做页面的项目可跳过） | 选哪套主题 |
-| 5 | 宪法 | 项目必须遵守的规则，以及每条规则用脚本检查还是由 LLM 检查（可跳过） | 宪法 |
-| 6 | DoR / DoD | Definition of Ready / Done | DoR / DoD |
-| 7 | 技术基础和开发环境 | **设计**：架构、CI/CD 和密钥管理。用到云时，先写好 IaC 并通过验证，再根据 IaC 生成架构图。**搭建**：搭好项目骨架，在本地跑通静态检查、单体测试、E2E 测试和构建，推送到远程仓库，跑通一次 CI；用到云时，把 IaC apply 到 dev 环境，并发布健康检查。云账号还没准备好时，可以把部署延后，作为一个 Story 放到之后的某个 Sprint 里做；在那之前，各个 Story 在本地验收 | 云资源变更。架构和 CI/CD 的选择在对话里通过回答问题来确认 |
+| 产品目标 | 确定产品目标、用户画像和核心场景，用 Story Mapping 建立初始 Product Backlog，并确定支持的平台和语言 | | 初始 Backlog |
+| 非功能性需求 | 可用性、性能和扩展性、运维、安全、法规和标准 | 产品目标 | 非功能性需求 |
+| DoR / DoD | Definition of Ready / Done | 产品目标 | DoR 和 DoD |
+| 宪法（可选） | 项目必须遵守的规则，以及每条规则由脚本还是 LLM 检查 | | 宪法 |
+| 技术选型 | 仓库组织方式和技术栈（每个决定一份 ADR） | 非功能性需求 | 选型标准和每份 ADR |
+| UI 主题（有页面时） | 用选定的 UI 组件库生成几个候选主题，你在 dashboard 上预览后选一个 | 技术选型 | 用哪个主题 |
+| 架构 | 确定架构。用到云时，先写好 IaC 并通过验证，再根据 IaC 生成架构图；此时不 apply | 技术选型 | 在对话里通过回答问题确认各项选择 |
+| CI/CD 设计 | 流水线、发布流程和密钥管理 | 架构 | 在对话里通过回答问题确认各项选择 |
+| 项目骨架 | 搭好项目骨架，在本地跑通静态检查、单体测试、E2E 测试和构建 | 架构、UI 主题 | |
+| 远程仓库和 CI | 推送到远程仓库，跑通一次 CI | 项目骨架、CI/CD 设计 | 推送分支 |
+| dev 环境（用到云时） | 把 IaC apply 到 dev 环境 | 架构，以及云账号 | 云资源变更 |
+| 首次发布（用到云时） | 把健康检查发布到 dev 环境，并跑通冒烟测试 | dev 环境、远程仓库和 CI | |
+
+产品功能的 Story 也要等它所依赖的基础：所有 Story 都要等 DoR / DoD，改代码的 Story 要等项目骨架，改页面外观的 Story 要等 UI 主题。dev 环境还不存在时，Story 在本地验收，也不能晋升到下一个环境。
+
+只做基础搭建 Story 的第一个 Sprint 就是 Sprint 0。基础搭建 Story 不估点，不计入 Velocity。
+
 
 DoD 中有几项是 plugin 的底线，不能删除：验收标准全部满足，Gherkin 场景的 E2E 测试全部通过；单体测试的每种覆盖率（行、分支、函数、语句）都达到阈值；代码审查没有未解决的严重问题。覆盖率阈值默认 80%，可以提高，但不能低于 80%：
 
@@ -104,7 +116,7 @@ DoD 中有几项是 plugin 的底线，不能删除：验收标准全部满足�
 
 仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `/scrumkit:config branches=develop:dev,staging:stg,main:prod` 改名或增减）。
 
-- 每个 Story 一个分支 `story/<Story ID>`，从开发分支（第一个）开出，实现完成后经确认合并回开发分支，再在 dev 环境上验收；Story 分支本身只跑 CI，不发布到任何环境。Sprint 0 用一个分支 `setup/sprint-0`。
+- 每个 Story 一个分支 `story/<Story ID>`，从开发分支（第一个）开出，实现完成后经确认合并回开发分支，再在 dev 环境上验收；Story 分支本身只跑 CI，不发布到任何环境。
 - 只改 `scrum/` 的流程记录（Refinement、Planning、验收结果、Sprint 报告、回顾）直接提交到开发分支，CI/CD 不会因此发布。
 - 开发分支是这项配置里的第一个分支，不一定叫 `dev`。用 `/scrumkit:config` 可以查看当前配置。
 - 变更只能通过**晋升**进入下一个环境分支（dev → test → main），不能跳级。晋升不属于 Sprint 流程，由你决定什么时候做，每次都要确认。
@@ -132,7 +144,7 @@ dashboard 只监听本机（127.0.0.1），只读写当前项目的 `scrum/` 目
 
 | 页面 | 内容 |
 |---|---|
-| 概览 | 当前阶段、Sprint 0 的进度、Sprint 看板（可切换查看以往的 Sprint） |
+| 概览 | 当前阶段、基础搭建 Story 的进展、Sprint 看板（可切换查看以往的 Sprint） |
 | 待确认 | 所有确认请求，可在这里通过或驳回 |
 | 产品 | Product Goal、用户画像、非功能需求 |
 | Product Backlog | Backlog 列表和 Story Map，Story 详情和 Gherkin |

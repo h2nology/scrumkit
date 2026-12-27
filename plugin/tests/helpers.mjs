@@ -8,10 +8,10 @@ export const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 export const BIN = path.join(PLUGIN, 'bin', 'scrum');
 const CLI = path.join(PLUGIN, 'scripts', 'cli.mjs');
 
-/** Create a temporary project directory. */
-export function tmpProject({ init = true } = {}) {
+/** Create a temporary project directory. Its Backlog is empty unless `setup` asks for the setup Stories. */
+export function tmpProject({ init = true, setup = false } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scrum-test-')));
-  if (init) scrum(dir, ['init', '--name', 'demo']);
+  if (init) scrum(dir, ['init', '--name', 'demo', ...(setup ? [] : ['--no-setup'])]);
   return dir;
 }
 

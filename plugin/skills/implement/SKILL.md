@@ -26,6 +26,8 @@ scrum backlog show US-001      # the Story text, Gherkin, pages, dependencies, N
 
 Then open the Story's branch `story/<id>` from the latest development branch with the git skill (when it already exists, switch to it and merge the latest development branch into it). Every step of the Story is committed on this branch. A Story that changes nothing outside `scrum/` (`changes` is empty: a study, a document) needs no branch: its work is committed on the development branch as process records.
 
+**A setup Story** (it has a `key`) goes through its steps as described for its key in `scrumkit:sprint0`: invoke it with the key.
+
 Before starting, read the Story text and its acceptance criteria in full: the Gherkin scenarios, or for a Story without Gherkin the checklist in its text. They are the definition of done. Look at `changes` too: it says what the Story is allowed to change.
 
 ## Steps for each Story

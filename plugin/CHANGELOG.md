@@ -4,7 +4,7 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
-## Unreleased
+## 0.3.0 - 2026-12-27
 
 ### Added
 
@@ -21,7 +21,7 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ### Check your existing documents
 
-Update `@scrumkit/dashboard` in the project as well: an older dashboard does not show the setup Stories, the step `work`, or the result of a checklist.
+Update `@scrumkit/dashboard` in the project to 0.3.0 as well: an older dashboard does not show the setup Stories, the step `work`, or the result of a checklist.
 
 A project that is in the middle of Sprint 0 is migrated by the first `scrum` command (or `scrum migrate`): every step and task that is still open becomes a setup Story in the Backlog, and what was finished or skipped needs nothing. Ask Claude to check what of each created Story already exists, merge an open `setup/sprint-0` branch, and plan the Stories into a Sprint. The progress of the tasks inside the old steps is no longer shown. A project that finished Sprint 0 gets no setup Stories and works as before.
 

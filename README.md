@@ -226,7 +226,7 @@ plugin/                           # the plugin itself (written entirely in Engli
 ├── bin/scrum                     # state management CLI
 ├── scripts/                      # implementation of the CLI and the hooks (Node.js without dependencies)
 ├── schemas/                      # schemas of the JSON files in scrum/
-├── templates/                    # default DoR / DoD
+├── templates/                    # default DoR / DoD and the setup Stories (en, ja, zh-CN)
 ├── docs/conventions.md           # conventions shared by all skills
 └── tests/
 packages/dashboard/               # the dashboard (React + shadcn/ui, npm package @scrumkit/dashboard)

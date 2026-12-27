@@ -1,0 +1,120 @@
+{
+  "criteriaHeading": "验收标准",
+  "notesHeading": "备注",
+  "note": "这是一个基础搭建 Story（`{key}`）：它为项目打基础，按 sprint0 skill 里的说明来做。它没有点数，不计入 Velocity。",
+  "stories": {
+    "product-goal": {
+      "title": "Product Goal 和初始 Product Backlog",
+      "summary": "确定产品为谁而做、要解决什么问题，并用 Story Mapping 建立第一版 Product Backlog。",
+      "criteria": [
+        "Product Goal、用户画像和核心场景已写入 scrum/product/",
+        "Story Map 和初始 Product Backlog 已建立并按优先级排序，且用户已批准（backlog 类型的审批）",
+        "支持的平台和语言已确定"
+      ]
+    },
+    "nfr": {
+      "title": "非功能需求",
+      "summary": "确定产品要做到什么水平：可用性、性能、运维、安全、法规。",
+      "criteria": [
+        "scrum/product/nfr.md 涵盖可用性、性能和扩展性、运维、安全、法规和标准，每项都有可衡量的目标，或者写明“不需要”及理由",
+        "用户已批准（nfr 类型的审批）"
+      ]
+    },
+    "definitions": {
+      "title": "Definition of Ready 和 Definition of Done",
+      "summary": "和用户确认 Story 满足什么条件才能进入 Sprint，满足什么条件才算完成。",
+      "criteria": [
+        "已向用户展示两份定义，并说明每一项的含义",
+        "覆盖率阈值已确定（80 或更高）",
+        "用户已批准这两份文件（definitions 类型的审批）"
+      ]
+    },
+    "constitution": {
+      "title": "宪法",
+      "summary": "记录项目必须始终遵守的规则，以及每条规则的检查方式。",
+      "criteria": [
+        "项目必须遵守的每条规则都已记录，并写明检查方式（脚本或 LLM）",
+        "用户已批准宪法（constitution 类型的审批）"
+      ]
+    },
+    "tech-selection": {
+      "title": "仓库组织方式和技术选型",
+      "summary": "选择仓库的组织方式和开发产品所用的技术，每个决定写一份 ADR。",
+      "criteria": [
+        "选型标准已获批准",
+        "仓库组织方式和每个技术决定都有一份已批准的 ADR",
+        "项目是否使用云服务、是否有页面已记录在配置里；使用云服务时还记录了 IaC 工具",
+        "这个项目不需要的基础搭建 Story 已从 Product Backlog 中删除"
+      ]
+    },
+    "ui-theme": {
+      "title": "UI 主题",
+      "summary": "选择产品的 UI 组件库和主题，并编写设计系统。",
+      "criteria": [
+        "UI 组件库已选定并记录",
+        "设计工作台（design workbench）能构建出各个候选主题的预览",
+        "用户已选定主题（theme 类型的审批）",
+        "scrum/design/design-system.md 描述了选定的主题"
+      ]
+    },
+    "architecture": {
+      "title": "架构、IaC 和架构图",
+      "summary": "确定架构。使用云服务时，先编写并验证 IaC，再根据 IaC 画部署图。这一步不做 apply。",
+      "criteria": [
+        "用户已确认架构上的各项选择，并已记录为状态是 accepted 的 ADR",
+        "使用云服务时：每个环境都已登记（还不知道账号 ID 时可以先不填），IaC 对每个环境都能通过 synth 或 validate；没有 apply 任何内容",
+        "scrum/tech/architecture/architecture.md 包含各张架构图，其中部署图根据 IaC 绘制，并写明代码和测试放在哪里"
+      ]
+    },
+    "cicd-design": {
+      "title": "CI/CD 和密钥管理设计",
+      "summary": "设计流水线、经过各个环境的发布流程、分支规则，以及密钥的管理方式。",
+      "criteria": [
+        "scrum/tech/cicd.yaml 和 cicd.md 已写好，dashboard 的 CI/CD 页面没有报错",
+        "用户已确认各项选择：CI/CD 服务、发布方式、由谁批准生产环境的发布、Story 怎样合并、怎样晋升到下一个环境",
+        "项目需要的每个密钥都已列出名称，不包含值",
+        "这份设计对基础设施的要求已体现在 IaC 和架构图里"
+      ]
+    },
+    "skeleton": {
+      "title": "项目骨架和本地检查",
+      "summary": "搭建一个能在本地完整运行的空项目，在此基础上可以开始编写业务代码。",
+      "criteria": [
+        "项目骨架符合各份 ADR，以及 architecture.md 里关于代码结构的说明",
+        "静态检查、格式检查、类型检查、单体测试（每一类覆盖率都达到阈值）和构建各用一条命令就能运行，并且全部通过",
+        "有一个健康检查，配有单体测试和一个 E2E 场景，这个场景能在测试自己启动的环境上通过",
+        "README 写明了怎样在本地启动项目，.gitignore 排除了 .env、构建产物和 IaC 的 state"
+      ]
+    },
+    "remote-ci": {
+      "title": "远程仓库和 CI 检查",
+      "summary": "把代码和各个环境分支推送到远程仓库，并让 CI 检查跑起来。",
+      "criteria": [
+        "远程仓库上已有各个环境分支，并设置了保护规则",
+        "CI 检查在已推送的分支上完整跑通过一次，并且覆盖率低于阈值时会失败",
+        "E2E job 针对它自己启动的环境运行，各项检查都不持有云凭证",
+        "需要用户在 CI 服务里手动设置的事项已全部列出并完成"
+      ]
+    },
+    "cloud-env": {
+      "title": "云上的 dev 环境",
+      "summary": "把 IaC apply 到 dev 环境。需要云账号：账号准备好之前，把这个 Story 留在 Product Backlog 里。",
+      "criteria": [
+        "dev 环境已连同账号 ID 一起登记，并用只读命令确认过凭证有效",
+        "IaC 已通过云安全门（cloud safety gate）apply 到 dev 环境，并配置了带锁的远程 state、预算告警和所有资源的标签",
+        "architecture.md 与实际 apply 的内容一致",
+        "环境的访问入口已记录"
+      ]
+    },
+    "release": {
+      "title": "首次发布到 dev 环境",
+      "summary": "让发布流水线把应用发布到 dev 环境，并用冒烟测试证明发布成功。",
+      "criteria": [
+        "合并到开发分支后，应用会发布到 dev 环境",
+        "冒烟测试在 dev 环境上通过，并且指向有故障的端点时会失败",
+        "部署用的身份无法修改基础设施",
+        "已完成的 Story 的所有场景都在 dev 环境上通过"
+      ]
+    }
+  }
+}

@@ -461,7 +461,7 @@ export const en = {
     doneHeading: 'Done ({count})',
     notInBacklog: '{id} (not in the Backlog)',
     mapEmptyTitle: 'No Story Map yet',
-    mapEmptyHint: 'The agent writes scrum/product/story-map.json during the "Define the Product Goal" step.',
+    mapEmptyHint: 'The agent writes scrum/product/story-map.json in the setup Story "Product Goal and initial Product Backlog".',
     mvpLine: 'MVP line',
     mvpHint: 'Read each row from left to right: who does it, what they are doing, the step, and the Stories for it. Stories to the left of the MVP line are in the MVP.',
     colPersona: 'Persona',

@@ -1,0 +1,120 @@
+{
+  "criteriaHeading": "Acceptance criteria",
+  "notesHeading": "Notes",
+  "note": "A setup Story (`{key}`): it lays part of the project's foundation and is done as described in the sprint0 skill. It has no points, so it does not count toward Velocity.",
+  "stories": {
+    "product-goal": {
+      "title": "Product Goal and initial Product Backlog",
+      "summary": "Decide what the product is for and for whom, and build the first Product Backlog with Story Mapping.",
+      "criteria": [
+        "The Product Goal, the personas and the core scenarios are written in scrum/product/",
+        "The Story Map and the initial Product Backlog exist, ordered by priority, and the user approved them (approval of type backlog)",
+        "The platform goals and the supported languages are decided"
+      ]
+    },
+    "nfr": {
+      "title": "Non-functional requirements",
+      "summary": "Decide how well the product has to work: availability, performance, operations, security, regulations.",
+      "criteria": [
+        "scrum/product/nfr.md covers availability, performance and scalability, operations, security, and regulations and standards, each with a measurable target or \"not required\" with the reason",
+        "The user approved them (approval of type nfr)"
+      ]
+    },
+    "definitions": {
+      "title": "Definition of Ready and Definition of Done",
+      "summary": "Confirm with the user when a Story may enter a Sprint and when it counts as done.",
+      "criteria": [
+        "The user was shown both definitions with what each item means",
+        "The coverage threshold is decided (80 or higher)",
+        "The user approved both files (approval of type definitions)"
+      ]
+    },
+    "constitution": {
+      "title": "Constitution",
+      "summary": "Record the rules the project must always follow, and how each one is checked.",
+      "criteria": [
+        "Every rule the project must follow is recorded with how it is checked (a script or the LLM)",
+        "The user approved the constitution (approval of type constitution)"
+      ]
+    },
+    "tech-selection": {
+      "title": "Repository organization and technology selection",
+      "summary": "Choose how the repository is organized and which technology the product is built with, one ADR per decision.",
+      "criteria": [
+        "The selection criteria are approved",
+        "The repository organization and every technology decision have an approved ADR each",
+        "Whether the project uses cloud services and has pages is recorded in the configuration, with the IaC tool when it uses the cloud",
+        "The setup Stories this project does not need are removed from the Product Backlog"
+      ]
+    },
+    "ui-theme": {
+      "title": "UI theme",
+      "summary": "Choose the UI component library and the theme of the product, and write the design system.",
+      "criteria": [
+        "The UI component library is chosen and recorded",
+        "The design workbench builds the previews of the candidate themes",
+        "The user chose a theme (approval of type theme)",
+        "scrum/design/design-system.md describes the chosen theme"
+      ]
+    },
+    "architecture": {
+      "title": "Architecture, IaC and architecture diagrams",
+      "summary": "Decide the architecture. With cloud services, write and validate the IaC first and draw the deployment diagram from it. Nothing is applied here.",
+      "criteria": [
+        "The user confirmed the architecture choices, and they are recorded as accepted ADRs",
+        "With cloud services: every environment is registered (without an account ID when it is not known yet), and the IaC synthesizes or validates for each of them; nothing is applied",
+        "scrum/tech/architecture/architecture.md has the diagrams, with the deployment diagram drawn from the IaC, and says where the code and the tests live"
+      ]
+    },
+    "cicd-design": {
+      "title": "CI/CD and secret management design",
+      "summary": "Design the pipelines, the release flow through the environments, the branching rules and how secrets are managed.",
+      "criteria": [
+        "scrum/tech/cicd.yaml and cicd.md are written, and the CI/CD page of the dashboard reports no error",
+        "The user confirmed the choices: the CI/CD service, the release method, who approves a production release, how Stories are merged and promotions done",
+        "Every secret the project needs is listed by name, with no value",
+        "What the design needs from the infrastructure is in the IaC and in the architecture diagram"
+      ]
+    },
+    "skeleton": {
+      "title": "Project skeleton and local checks",
+      "summary": "Set up an empty project that runs end to end locally, in which writing business code can begin.",
+      "criteria": [
+        "The skeleton follows the ADRs and \"Code structure\" in architecture.md",
+        "Static analysis, the format check, the type check, the unit tests with every kind of coverage at the threshold, and the build each run with one command and pass",
+        "A health check exists, with a unit test and one E2E scenario that passes on the stack the tests start themselves",
+        "The README says how to start the project locally, and .gitignore excludes .env, build output and the IaC state"
+      ]
+    },
+    "remote-ci": {
+      "title": "Remote repository and CI checks",
+      "summary": "Publish the code with its environment branches, and get the CI checks to run.",
+      "criteria": [
+        "The environment branches exist on the remote repository with their protection rules",
+        "The CI checks ran through once on a pushed branch and passed, and fail when coverage is below the threshold",
+        "The E2E job runs against the stack it starts itself, and the checks hold no cloud credentials",
+        "Everything the user had to set up by hand in the CI service is listed and done"
+      ]
+    },
+    "cloud-env": {
+      "title": "Dev environment in the cloud",
+      "summary": "Apply the IaC to the dev environment. Needs the cloud account: leave this Story in the Product Backlog until the account is ready.",
+      "criteria": [
+        "The dev environment is registered with its account ID, and the credentials were checked with a read-only command",
+        "The IaC is applied to the dev environment through the cloud safety gate, with remote state and locking, a budget alert and tags on every resource",
+        "architecture.md matches what was applied",
+        "The entry points of the environment are recorded"
+      ]
+    },
+    "release": {
+      "title": "First release to the dev environment",
+      "summary": "Get the release pipeline to release the application to the dev environment and prove it with smoke tests.",
+      "criteria": [
+        "A merge into the development branch releases the application to the dev environment",
+        "The smoke tests pass on the dev environment, and fail when pointed at a broken endpoint",
+        "The deploy identity cannot change infrastructure",
+        "Every scenario of the Stories already done passes on the dev environment"
+      ]
+    }
+  }
+}

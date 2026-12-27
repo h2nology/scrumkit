@@ -90,6 +90,46 @@ test('a new project starts with the setup Stories, ready and in dependency order
   assert.equal(scrum(dir, ['backlog', 'list', '--json']).json().length, 12);
 });
 
+test('the setup Stories and the DoR / DoD are created in the project language', () => {
+  const init = (...args) => {
+    const dir = tmpProject({ init: false });
+    const r = scrum(dir, ['init', '--name', 'demo', ...args]);
+    assert.equal(r.code, 0, r.stderr);
+    const items = scrum(dir, ['backlog', 'list', '--json']).json();
+    const read = (rel) => fs.readFileSync(path.join(dir, 'scrum', rel), 'utf8');
+    return { dir, items, language: scrum(dir, ['config']).json().language, titles: items.map((i) => i.title), stories: items.map((i) => read(`backlog/stories/${i.id}.md`)), governance: ['ready', 'done'].map((d) => read(`governance/definition-of-${d}.md`)) };
+  };
+  const boxes = (texts) => texts.map((t) => t.match(/^- \[ \] /gm).length);
+  const en = init();
+  assert.equal(en.language, 'en');
+  for (const [tag, script] of [['ja', /[\u3040-\u30ff]/], ['zh-CN', /[\u4e00-\u9fff]/]]) {
+    const p = init('--language', tag);
+    assert.equal(p.language, tag);
+    // The same Stories with the same number of criteria; every text of them in the language
+    assert.deepEqual(p.items.map((i) => [i.id, i.key, i.dependsOn, i.steps]), en.items.map((i) => [i.id, i.key, i.dependsOn, i.steps]));
+    assert.deepEqual([boxes(p.stories), boxes(p.governance)], [boxes(en.stories), boxes(en.governance)]);
+    for (const [n, i] of p.items.entries()) {
+      assert.match(i.summary, script, i.key);
+      assert.ok(p.stories[n].startsWith(`# ${i.id} ${i.title}\n\n${i.summary}\n`), i.key);
+      for (const line of p.stories[n].split('\n').filter((l) => l.startsWith('- [ ]'))) assert.match(line, script);
+      assert.ok(p.stories[n].includes(`\`${i.key}\``), 'the note names the key');
+    }
+    for (const g of p.governance) assert.match(g, script);
+    assert.equal(scrum(p.dir, ['validate']).code, 0);
+  }
+  // Variants of a tag; English when there is no text for the language
+  assert.deepEqual(init('--language', 'ja-JP').titles, init('--language', 'ja').titles);
+  assert.deepEqual(init('--language', 'zh-Hans').titles, init('--language', 'zh-CN').titles);
+  for (const tag of ['zh-TW', 'fr']) {
+    const p = init('--language', tag);
+    assert.deepEqual([p.language, p.titles, p.governance], [tag, en.titles, en.governance]);
+  }
+  // An existing configuration is kept
+  assert.match(scrum(en.dir, ['init', '--language', 'ja']).stderr, /already has the language en/);
+  assert.equal(scrum(en.dir, ['config']).json().language, 'en');
+  assert.match(scrum(tmpProject({ init: false }), ['init', '--language']).stderr, /requires a language/);
+});
+
 test('the user decides what Sprint 0 does; the rest waits in the Backlog, and dependencies hold', () => {
   const dir = tmpProject({ setup: true });
   const by = () => Object.fromEntries(scrum(dir, ['backlog', 'list', '--json']).json().map((i) => [i.key ?? i.id, i]));
@@ -194,9 +234,11 @@ test('the fixed Sprint 0 steps of an older project become setup Stories', () => 
   assert.match(scrum(finished, ['migrate']).stdout, /nothing is left to do/);
   assert.equal(scrum(finished, ['backlog', 'list', '--json']).json().length, 0);
   const local = tmpProject();
-  scrum(local, ['config', 'set', 'usesCloud=false']);
+  scrum(local, ['config', 'set', 'usesCloud=false', 'language=ja']);
   fs.writeFileSync(path.join(local, 'scrum/state.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(local, 'scrum/state.json'), 'utf8')), phase: 'sprint0', sprint0: { ...done, environment: 'pending' } }));
-  assert.deepEqual(scrum(local, ['status', '--json']).json().setup.map((x) => x.key), ['architecture', 'cicd-design', 'skeleton', 'remote-ci']);
+  const localSetup = scrum(local, ['status', '--json']).json().setup;
+  assert.deepEqual(localSetup.map((x) => x.key), ['architecture', 'cicd-design', 'skeleton', 'remote-ci']);
+  assert.match(localSetup[0].title, /[\u3040-\u30ff]/, 'created in the project language');
 });
 
 test('a Story that does not meet the Definition of Ready cannot be set to ready', () => {

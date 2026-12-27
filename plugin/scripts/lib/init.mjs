@@ -1,8 +1,9 @@
 // Initializes the scrum/ directory. Safe to run again: existing files are never overwritten.
 import fs from 'node:fs';
 import path from 'node:path';
+import { presetLanguage } from './language.mjs';
 import { addSetupStories } from './setup.mjs';
-import { DEFAULT_BRANCHES, PLUGIN_ROOT, SCHEMA_VERSION, appendEvent, files, now, scrumDir, writeJson } from './store.mjs';
+import { DEFAULT_BRANCHES, PLUGIN_ROOT, SCHEMA_VERSION, appendEvent, files, now, readConfig, scrumDir, writeJson } from './store.mjs';
 
 const DIRS = [
   'product',
@@ -19,7 +20,7 @@ const DIRS = [
   'approvals',
 ];
 
-export function initProject(root, { name, setup = true } = {}) {
+export function initProject(root, { name, language, setup = true } = {}) {
   const base = scrumDir(root);
   const created = [];
   const ensureJson = (file, data, schema) => {
@@ -41,7 +42,7 @@ export function initProject(root, { name, setup = true } = {}) {
     {
       schemaVersion: SCHEMA_VERSION,
       projectName: name || path.basename(root),
-      language: 'en',
+      language: language || 'en',
       coverageThreshold: 80,
       hasUi: null,
       usesCloud: null,
@@ -70,8 +71,10 @@ export function initProject(root, { name, setup = true } = {}) {
   ensureJson(files.storyMap(root), { schemaVersion: SCHEMA_VERSION, personas: [], activities: [] }, 'story-map');
   ensureJson(files.environments(root), { schemaVersion: SCHEMA_VERSION, iac: null, environments: [] }, 'environments');
   ensureJson(files.constitution(root), { schemaVersion: SCHEMA_VERSION, rules: [] }, 'constitution');
-  ensureCopy('governance/definition-of-ready.md', path.join(base, 'governance', 'definition-of-ready.md'));
-  ensureCopy('governance/definition-of-done.md', path.join(base, 'governance', 'definition-of-done.md'));
+  // An existing configuration is kept, so its language counts, not the one asked for
+  const preset = presetLanguage(readConfig(root)?.language);
+  ensureCopy(`governance/${preset}/definition-of-ready.md`, path.join(base, 'governance', 'definition-of-ready.md'));
+  ensureCopy(`governance/${preset}/definition-of-done.md`, path.join(base, 'governance', 'definition-of-done.md'));
   ensureCopy('gitignore', path.join(base, '.gitignore'));
 
   if (created.length) appendEvent(root, { type: 'init', message: 'Initialized the scrum/ directory' });

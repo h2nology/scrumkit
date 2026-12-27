@@ -4,6 +4,17 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
+## Unreleased
+
+### Changed
+
+- The setup Stories and the default Definition of Ready / Done come ready-made in English, Japanese and Simplified Chinese. `scrum init --language <language>` creates them in the project language, and `/scrumkit:init` now asks for the language first. For any other language they are created in English and Claude translates them during initialization.
+- The Japanese and Chinese texts of the dashboard keep "Product Goal" in English, like the other Scrum terms, and the hint of an empty Story Map names the setup Story that creates it instead of a step that no longer exists.
+
+### Check your existing documents
+
+A project initialized with 0.3.0 in another language than English still has English setup Stories and an English DoR / DoD. Nothing is changed automatically; ask Claude to translate them ("Translating the preset texts" in the `sprint0` skill).
+
 ## 0.3.0 - 2026-12-27
 
 ### Added

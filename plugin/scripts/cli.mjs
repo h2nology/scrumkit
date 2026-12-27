@@ -19,7 +19,9 @@ import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
 
 const HELP = `scrum - state management CLI of the Scrumkit plugin
 
-  scrum init [--name <project name>] [--no-setup]   --no-setup: an empty Backlog, without the setup Stories
+  scrum init [--name <project name>] [--language <en|ja|zh-CN|...>] [--no-setup]
+                         --language: the project language (default en); the setup Stories and the DoR / DoD are written in it (en, ja, zh-CN; otherwise in English)
+                         --no-setup: an empty Backlog, without the setup Stories
   scrum status [--json]
   scrum next [--json]
   scrum validate
@@ -156,7 +158,11 @@ async function main() {
 
   if (!cmd || cmd === 'help' || flags.help) return out(HELP);
   if (cmd === 'init') {
-    const r = initProject(root, { name: typeof flags.name === 'string' ? flags.name : undefined, setup: !flags['no-setup'] });
+    if (flags.language !== undefined && (typeof flags.language !== 'string' || !flags.language.trim())) throw new ScrumError('--language requires a language, such as en, ja or zh-CN');
+    const language = flags.language?.trim();
+    const r = initProject(root, { name: typeof flags.name === 'string' ? flags.name : undefined, language, setup: !flags['no-setup'] });
+    const current = readConfig(root).language;
+    if (language && current !== language) console.error(`Note: this project already has the language ${current}, which was kept. To change it: scrum config set language=${language}`);
     return out(r.created.length ? `Initialized: ${r.root}\nCreated files:\n  ${r.created.join('\n  ')}` : `Already initialized: ${r.root}`);
   }
   // A project from an older version of the plugin: its Sprint 0 steps become setup Stories before anything reads them

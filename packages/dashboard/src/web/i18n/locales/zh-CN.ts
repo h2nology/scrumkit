@@ -1,4 +1,6 @@
 // Simplified Chinese messages. Must have exactly the same keys as en.ts (enforced by the Messages type).
+// Convention: Scrum terms stay in English (Product Goal, Sprint, Product Backlog, Sprint Goal, Story, Velocity,
+// Definition of Ready / Done, Retrospective).
 import { p, type Messages } from '../types';
 
 export const zhCN: Messages = {
@@ -449,14 +451,14 @@ export const zhCN: Messages = {
     reordered: '已调整优先级顺序',
     saveFailed: '没有保存成功',
     emptyTitle: 'Product Backlog 是空的',
-    emptyHint: '确定产品目标后，agent 会通过 Story Mapping 生成初版 Product Backlog。',
+    emptyHint: '确定 Product Goal 后，agent 会通过 Story Mapping 生成初版 Product Backlog。',
     openHeading: '未完成（{count}）',
     orderHint: '越靠上优先级越高。拖动左边的手柄调整顺序（键盘：空格拿起，方向键移动）。',
     allDone: '所有 Story 都完成了',
     doneHeading: '已完成（{count}）',
     notInBacklog: '{id}（不在 Backlog 里）',
     mapEmptyTitle: '还没有 Story Map',
-    mapEmptyHint: 'agent 在「确定产品目标」的步骤里会写出 scrum/product/story-map.json。',
+    mapEmptyHint: 'agent 在「Product Goal 和初始 Product Backlog」这个基础搭建 Story 里会写出 scrum/product/story-map.json。',
     mvpLine: 'MVP 线',
     mvpHint: '每一行从左到右读：谁、在做什么、哪一步、对应的 Story。MVP 线左边的 Story 属于 MVP。',
     colPersona: '角色',
@@ -659,10 +661,10 @@ export const zhCN: Messages = {
   },
 
   product: {
-    description: '产品目标、用户画像和非功能需求',
-    doc: { goal: '产品目标', personas: '用户画像', nfr: '非功能需求' },
-    emptyTitle: '还没有产品目标',
-    emptyHint: '第一个基础搭建 Story 就是和你一起确定产品目标。',
+    description: 'Product Goal、用户画像和非功能需求',
+    doc: { goal: 'Product Goal', personas: '用户画像', nfr: '非功能需求' },
+    emptyTitle: '还没有 Product Goal',
+    emptyHint: '第一个基础搭建 Story 就是和你一起确定 Product Goal。',
   },
 
   tech: {

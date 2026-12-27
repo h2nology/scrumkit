@@ -12,15 +12,14 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 ## Steps
 
 1. Confirm the current directory is the project root. If it is not a git repository, tell the user and ask whether to run `git init` (the scrumkit plugin relies on git to manage the Story branches and the environment branches).
-2. Run:
+2. Ask the user which language they normally communicate in, unless they already said. Ask before the next step: the setup Stories, the Definition of Ready and the Definition of Done are written in it.
+3. Run:
    ```bash
-   scrum init --name "<project name>"
+   scrum init --name "<project name>" --language <en|ja|zh-CN|...>
    ```
    The project name comes from the argument `$ARGUMENTS`; when there is no argument, ask the user or use the directory name. It can be run repeatedly; existing files are not overwritten.
-3. Ask the user which language they normally communicate in, then set it (default `en`):
-   ```bash
-   scrum config set language=<en|ja|zh-CN|...>
-   ```
+
+   The plugin ships these texts in English, Japanese (`ja`) and Simplified Chinese (`zh-CN`). For any other language they are created in English: translate them now, before the user opens the dashboard, as described in "Translating the preset texts" in `scrumkit:sprint0`.
 4. If this is a project that already has code, tell the user: the scrumkit plugin is currently designed for projects starting from scratch, and the upcoming Sprint 0 will organize things on the premise of the existing code (technology selection follows the current state, with ADRs written retroactively); let them decide whether to continue.
 5. Commit once following the rules of the git skill (`chore: initialize the scrumkit plugin`).
 6. Tell the user:

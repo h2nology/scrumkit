@@ -1,5 +1,5 @@
 // Japanese messages. Must have exactly the same keys as en.ts (enforced by the Messages type).
-// Convention: Scrum terms stay in English (Sprint, Product Backlog, Sprint Goal, Story, Velocity,
+// Convention: Scrum terms stay in English (Product Goal, Sprint, Product Backlog, Sprint Goal, Story, Velocity,
 // Definition of Ready / Done, Retrospective); everyday loanwords are written in katakana.
 import { p, type Messages } from '../types';
 
@@ -458,7 +458,7 @@ export const ja: Messages = {
     doneHeading: '完了（{count}）',
     notInBacklog: '{id}（Backlog にありません）',
     mapEmptyTitle: 'Story Map はまだありません',
-    mapEmptyHint: 'エージェントが「Product Goal の決定」のステップで scrum/product/story-map.json を作成します。',
+    mapEmptyHint: 'エージェントが、基盤づくりの Story「Product Goal と最初の Product Backlog」で scrum/product/story-map.json を作成します。',
     mvpLine: 'MVP ライン',
     mvpHint: '各行は左から、誰が、何をしていて、どのステップで、どの Story か、の順です。MVP ラインより左の Story が MVP です。',
     colPersona: 'ペルソナ',
@@ -661,10 +661,10 @@ export const ja: Messages = {
   },
 
   product: {
-    description: 'プロダクトゴール、ペルソナ、非機能要件',
-    doc: { goal: 'プロダクトゴール', personas: 'ペルソナ', nfr: '非機能要件' },
-    emptyTitle: 'プロダクトゴールはまだありません',
-    emptyHint: '最初の基盤づくりの Story で、一緒にプロダクトゴールを決めます。',
+    description: 'Product Goal、ペルソナ、非機能要件',
+    doc: { goal: 'Product Goal', personas: 'ペルソナ', nfr: '非機能要件' },
+    emptyTitle: 'Product Goal はまだありません',
+    emptyHint: '最初の基盤づくりの Story で、一緒に Product Goal を決めます。',
   },
 
   tech: {

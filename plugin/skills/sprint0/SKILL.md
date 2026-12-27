@@ -33,7 +33,7 @@ Besides these, the CLI makes every other Story wait for the part of the foundati
 
 `scrumkit:sprint-planning` comes here when no Sprint has been done yet. Sprint 0 is planned like any Sprint (a Sprint Goal, a deadline, an approval), with these points:
 
-1. **Translate first.** The setup Stories are created in English. When the project language (`scrum/config.json` `language`) is not English, translate the title and summary of each one (`scrum backlog update <id> title="…" summary="…"`) and the text in `scrum/backlog/stories/<id>.md`, keeping the checklist items as `- [ ]` lines. Do this once, before showing them to the user.
+1. **Check the language.** The setup Stories were created in the project language when it is English, Japanese or Simplified Chinese. When they are in another language than `language` in `scrum/config.json` (any other language, or a project created by an older version), translate them before showing them to the user: see "Translating the preset texts".
 2. **Show the user the setup Stories** in a few lines each: what it settles and what it needs from them. Then recommend a scope and let them change it:
    - By default, everything that is not blocked. `product-goal` is always in the first Sprint and comes first: nothing else can be decided without it.
    - Ask what is not available yet. The usual case is **the cloud account**: then leave `cloud-env` and `release` in the Backlog, and tell the user what that means (see "While part of the foundation is missing").
@@ -45,6 +45,10 @@ Besides these, the CLI makes every other Story wait for the part of the foundati
 Sprint 0 then runs like every Sprint: `scrumkit:implement` takes the Stories one at a time, each is accepted, and the Sprint ends with its review and its Retrospective. In the review, the final regression covers what can run at that point; say plainly what does not exist yet.
 
 **Stories of the product appear during Sprint 0**: `product-goal` fills the Backlog with draft Stories. They can be refined while Sprint 0 is still running, so that the first Sprint of the product can be planned as soon as it ends.
+
+### Translating the preset texts
+
+Only for a project whose setup Stories, or whose `definition-of-ready.md` and `definition-of-done.md`, are not in the project language. For each setup Story that is not done, translate the title and the summary (`scrum backlog update <id> title="…" summary="…"`) and the text in `scrum/backlog/stories/<id>.md`; then the two files in `scrum/governance/`. Keep every checklist item as a `- [ ]` line, with the same number of items and the same meaning, and leave paths, keys and commands as they are. Do not touch what the user has already changed or approved without asking. Run `scrum validate` at the end.
 
 ## Doing a setup Story
 
@@ -58,7 +62,7 @@ Sprint 0 then runs like every Sprint: `scrumkit:implement` takes the Stories one
 
 ### `definitions`
 
-`scrum/governance/definition-of-ready.md` and `definition-of-done.md` were already put in place with default values at initialization. The default files are generated in English; when the project language is not English, translate them into the project language before showing them to the user.
+`scrum/governance/definition-of-ready.md` and `definition-of-done.md` were already put in place with default values at initialization. When they are not in the project language, translate them first ("Translating the preset texts" above).
 
 1. Show the user the content of both files, and explain item by item what each means and why it is needed.
 2. Ask the user whether they want to change anything. Conditions can be added, and adjustments can be made to suit this project; but the following items are the plugin's baseline and cannot be removed:

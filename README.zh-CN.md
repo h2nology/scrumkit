@@ -73,9 +73,9 @@ claude plugin install scrumkit@h2nology
 
 | 基础搭建 Story | 做什么 | 依赖 | 需要你确认的 |
 |---|---|---|---|
-| 产品目标 | 确定产品目标、用户画像和核心场景，用 Story Mapping 建立初始 Product Backlog，并确定支持的平台和语言 | | 初始 Backlog |
-| 非功能性需求 | 可用性、性能和扩展性、运维、安全、法规和标准 | 产品目标 | 非功能性需求 |
-| DoR / DoD | Definition of Ready / Done | 产品目标 | DoR 和 DoD |
+| Product Goal | 确定 Product Goal、用户画像和核心场景，用 Story Mapping 建立初始 Product Backlog，并确定支持的平台和语言 | | 初始 Backlog |
+| 非功能性需求 | 可用性、性能和扩展性、运维、安全、法规和标准 | Product Goal | 非功能性需求 |
+| DoR / DoD | Definition of Ready / Done | Product Goal | DoR 和 DoD |
 | 宪法（可选） | 项目必须遵守的规则，以及每条规则由脚本还是 LLM 检查 | | 宪法 |
 | 技术选型 | 仓库组织方式和技术栈（每个决定一份 ADR） | 非功能性需求 | 选型标准和每份 ADR |
 | UI 主题（有页面时） | 用选定的 UI 组件库生成几个候选主题，你在 dashboard 上预览后选一个 | 技术选型 | 用哪个主题 |
@@ -117,7 +117,7 @@ DoD 中有几项是 plugin 的底线，不能删除：验收标准全部满足�
 仓库按环境分支：默认 `dev` → `test` → `main`，分别由 CI/CD 发布到 dev、test、prod 环境（可以用 `/scrumkit:config branches=develop:dev,staging:stg,main:prod` 改名或增减）。
 
 - 每个 Story 一个分支 `story/<Story ID>`，从开发分支（第一个）开出，实现完成后经确认合并回开发分支，再在 dev 环境上验收；Story 分支本身只跑 CI，不发布到任何环境。
-- 只改 `scrum/` 的流程记录（Refinement、Planning、验收结果、Sprint 报告、回顾）直接提交到开发分支，CI/CD 不会因此发布。
+- 只改 `scrum/` 的流程记录（Refinement、Planning、验收结果、Sprint 报告、Retrospective）直接提交到开发分支，CI/CD 不会因此发布。
 - 开发分支是这项配置里的第一个分支，不一定叫 `dev`。用 `/scrumkit:config` 可以查看当前配置。
 - 变更只能通过**晋升**进入下一个环境分支（dev → test → main），不能跳级。晋升不属于 Sprint 流程，由你决定什么时候做，每次都要确认。
 - 晋升的方式由 `promotion` 决定：默认 `pull-request`（Claude 发起 PR，由你或 CI 规则合并）；也可以设为 `merge`（确认后由 Claude 在本地合并并 push）。
@@ -222,7 +222,7 @@ plugin/                           # plugin 本体（全部用英文写）
 ├── bin/scrum                     # 状态管理 CLI
 ├── scripts/                      # CLI 和 hook 的实现（无依赖的 Node.js）
 ├── schemas/                      # scrum/ 下 JSON 文件的 schema
-├── templates/                    # DoR / DoD 的默认内容
+├── templates/                    # DoR / DoD 和基础搭建 Story 的默认内容（en、ja、zh-CN）
 ├── docs/conventions.md           # 所有 skill 共用的约定
 └── tests/
 packages/dashboard/               # dashboard（React + shadcn/ui，npm 包 @scrumkit/dashboard）

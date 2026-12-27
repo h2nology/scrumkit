@@ -35,3 +35,17 @@ export function withLanguage(root, text) {
   const d = languageDirective(root);
   return d ? `${text}\n\n${d}` : text;
 }
+
+/** The languages the plugin ships ready-made texts in: the setup Stories (templates/setup) and the DoR / DoD (templates/governance). */
+export const PRESET_LANGUAGES = ['en', 'ja', 'zh-CN'];
+
+/**
+ * The one of them to use for a project language: `ja-JP` gets ja, and `zh` and Simplified Chinese get zh-CN.
+ * English for every other language, Traditional Chinese included.
+ */
+export function presetLanguage(tag) {
+  const t = String(tag ?? '').trim().toLowerCase().replaceAll('_', '-');
+  if (/^ja(-|$)/.test(t)) return 'ja';
+  if (/^zh($|-hans(-|$)|-cn$|-sg$)/.test(t)) return 'zh-CN';
+  return 'en';
+}

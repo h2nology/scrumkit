@@ -88,7 +88,7 @@ claude plugin install scrumkit@h2nology
 
 产品功能的 Story 也要等它所依赖的基础：所有 Story 都要等 DoR / DoD，改代码的 Story 要等项目骨架，改页面外观的 Story 要等 UI 主题。dev 环境还不存在时，Story 在本地验收，也不能晋升到下一个环境。
 
-只做基础搭建 Story 的第一个 Sprint 就是 Sprint 0。基础搭建 Story 不估点，不计入 Velocity。
+只做基础搭建 Story 的第一个 Sprint 就是 Sprint 0。基础搭建 Story 自带默认点数，可以在 Sprint Planning 时调整；在哪个 Sprint 完成，就计入那个 Sprint 的 Velocity。Sprint 0 本身的 Velocity 不作为后续 Sprint 的计划参考。
 
 
 DoD 中有几项是 plugin 的底线，不能删除：验收标准全部满足，Gherkin 场景的 E2E 测试全部通过；单体测试的每种覆盖率（行、分支、函数、语句）都达到阈值；代码审查没有未解决的严重问题。覆盖率阈值默认 80%，可以提高，但不能低于 80%：

@@ -26,8 +26,8 @@ export function getSprint(root, number) {
 /** Velocity of past completed Sprints, used as a reference in Sprint Planning. */
 export function velocityHistory(root) {
   return listSprints(root)
-    // A Sprint that planned no points (Sprint 0: setup Stories have none) says nothing about Velocity
-    .filter((s) => s.status === 'done' && (s.plannedPoints ?? 0) > 0)
+    // Sprint 0 lays the foundation at a pace of its own, and a Sprint that planned no points says nothing
+    .filter((s) => s.status === 'done' && s.number !== 0 && (s.plannedPoints ?? 0) > 0)
     .map((s) => ({ sprint: s.number, velocity: s.velocity ?? 0 }));
 }
 

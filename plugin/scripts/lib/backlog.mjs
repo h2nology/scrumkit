@@ -183,6 +183,10 @@ export function updateStory(root, id, changes) {
   if (!item) throw new ScrumError(`Story not found: ${id}`);
   const before = item.status;
   changes = { ...changes };
+  // The planned points of a Sprint were approved and its Velocity is counted from the same numbers
+  if (changes.points !== undefined && changes.points !== item.points && !['draft', 'ready'].includes(before)) {
+    throw new ScrumError(`${id} has status ${before}; the points of a Story can be changed only before it is in a Sprint`);
+  }
   // A type is a starting point: it fills in what the Story changes and its steps, unless they are given too
   const template = changes.type ? STORY_TEMPLATES[changes.type] : null;
   if (template) {

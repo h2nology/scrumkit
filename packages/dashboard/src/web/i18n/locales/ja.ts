@@ -532,7 +532,7 @@ export const ja: Messages = {
     statInProgressSub: '計画済み {planned} · 開発中 {inProgress}',
     statDone: '完了した Story',
     statVelocity: '直近の Velocity',
-    statVelocityNone: '終了した Sprint はまだありません',
+    statVelocityNone: 'Sprint 1 から集計します',
     statusFailedTitle: '現在の進捗を集計できません',
     statusFailedHint: 'scrum/ 内の状態ファイルが壊れている可能性があります。ページ上部の通知を確認してください。',
   },

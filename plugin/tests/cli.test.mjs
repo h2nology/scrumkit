@@ -76,7 +76,7 @@ test('a new project starts with the setup Stories, ready and in dependency order
   const dir = tmpProject({ setup: true });
   const items = scrum(dir, ['backlog', 'list', '--json']).json();
   assert.deepEqual(items.map((i) => i.key), ['product-goal', 'nfr', 'definitions', 'constitution', 'tech-selection', 'ui-theme', 'architecture', 'cicd-design', 'skeleton', 'remote-ci', 'cloud-env', 'release']);
-  assert.ok(items.every((i) => i.status === 'ready' && i.points === 0 && i.type === 'setup'));
+  assert.ok(items.every((i) => i.status === 'ready' && i.points > 0 && i.type === 'setup'));
   // Each depends only on Stories before it, and its steps follow from what it changes
   for (const [n, i] of items.entries()) for (const d of i.dependsOn) assert.ok(items.findIndex((x) => x.id === d) < n, `${i.key} -> ${d}`);
   const by = Object.fromEntries(items.map((i) => [i.key, i]));
@@ -143,6 +143,7 @@ test('the user decides what Sprint 0 does; the rest waits in the Backlog, and de
   const s0 = create(id('product-goal', 'nfr', 'definitions', 'tech-selection', 'ui-theme', 'architecture'));
   assert.equal(s0.code, 0, s0.stderr);
   assert.equal(s0.json().number, 0);
+  assert.equal(s0.json().plannedPoints, 16);
   assert.equal(scrum(dir, ['state', 'get']).json().sprint, 0);
   assert.equal(scrum(dir, ['sprint', 'step', 'implement']).code, 0);
 
@@ -160,16 +161,59 @@ test('the user decides what Sprint 0 does; the rest waits in the Backlog, and de
   assert.match(scrum(dir, ['status']).stdout, /6 \/ 12 done/);
   assert.match(scrum(dir, ['status']).stdout, /US-011 Dev environment in the cloud - in the Backlog/);
 
-  // Setup Stories have no points; the next Sprint is Sprint 1 and can mix them with Stories of the product
-  scrum(dir, ['sprint', 'close']);
-  assert.deepEqual(scrum(dir, ['sprint', 'velocity']).json(), [{ sprint: 0, velocity: 2 }]);
+  // Sprint 0 has a Velocity but is no reference; the next Sprint is Sprint 1 and can mix them with Stories of the product
+  assert.equal(scrum(dir, ['sprint', 'close']).json().sprint.velocity, 18);
+  assert.deepEqual(scrum(dir, ['sprint', 'velocity']).json(), []);
   assert.match(create(`${feature},${id('skeleton')}`).stderr, /needs the setup Story US-009/);
   const next = create(`${id('skeleton')},${feature},${id('cicd-design', 'remote-ci')}`);
   assert.equal(next.code, 0, next.stderr);
   assert.equal(next.json().number, 1);
+  // A setup Story done after Sprint 0 counts toward Velocity
+  scrum(dir, ['story', 'start', by().skeleton.id]);
+  assert.equal(scrum(dir, ['story', 'done', by().skeleton.id]).code, 0);
+  scrum(dir, ['sprint', 'close']);
+  assert.deepEqual(scrum(dir, ['sprint', 'velocity']).json(), [{ sprint: 1, velocity: 5 }]);
 });
 
-test('a Sprint without points says nothing about Velocity', () => {
+test('setup Stories without points get their default ones, except in a Sprint or done', () => {
+  const dir = tmpProject({ setup: true });
+  scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', 'US-001,US-002', '--deadline', DEADLINE]);
+  scrum(dir, ['story', 'start', 'US-001']);
+  assert.equal(scrum(dir, ['story', 'done', 'US-001']).code, 0);
+  const file = path.join(dir, 'scrum/backlog/backlog.json');
+  const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const i of old.items) i.points = i.key === 'release' ? 13 : 0;
+  fs.writeFileSync(file, JSON.stringify(old));
+  const story = path.join(dir, 'scrum/backlog/stories/US-009.md');
+  fs.writeFileSync(story, `${fs.readFileSync(story, 'utf8').trimEnd()} It has no points, so it does not count toward Velocity.\n`);
+
+  const r = scrum(dir, ['backlog', 'list', '--json']);
+  assert.match(r.stderr, /now have points/);
+  assert.deepEqual(r.json().map((i) => i.points), [0, 0, 1, 2, 3, 3, 5, 2, 5, 3, 8, 13]);
+  assert.doesNotMatch(fs.readFileSync(story, 'utf8'), /no points/);
+  assert.equal(scrum(dir, ['backlog', 'list']).stderr, '');
+  assert.equal(scrum(dir, ['migrate']).stdout.trim(), 'Nothing to migrate');
+  assert.equal(scrum(dir, ['validate']).code, 0);
+});
+
+test('the points of a Story cannot change while it is in a Sprint or once it is done', () => {
+  const dir = tmpProject();
+  const [a, b] = [readyStory(dir, 'A'), readyStory(dir, 'B')];
+  const points = (id, n) => scrum(dir, ['backlog', 'update', id, `points=${n}`]);
+  assert.equal(points(a, 4).code, 0);
+  assert.equal(scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', `${a},${b}`, '--deadline', DEADLINE]).code, 0);
+  assert.match(points(a, 9).stderr, /only before it is in a Sprint/);
+  assert.equal(points(a, 4).code, 0, 'the same value is no change');
+  assert.equal(scrum(dir, ['backlog', 'update', a, 'title=A2']).code, 0);
+  scrum(dir, ['story', 'start', a]);
+  assert.equal(scrum(dir, ['story', 'done', a]).code, 0);
+  assert.match(points(a, 9).stderr, /status done/);
+  // An unfinished Story returns to the Backlog and can be estimated again
+  scrum(dir, ['sprint', 'close']);
+  assert.equal(points(b, 9).code, 0);
+});
+
+test('Sprint 0 says nothing about Velocity', () => {
   const dir = tmpProject({ setup: true });
   scrum(dir, ['sprint', 'create', '--goal', 'g', '--stories', 'US-001', '--deadline', DEADLINE]);
   scrum(dir, ['story', 'start', 'US-001']);

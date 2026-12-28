@@ -535,7 +535,7 @@ export const en = {
     statInProgressSub: 'Planned {planned} · In development {inProgress}',
     statDone: 'Stories done',
     statVelocity: 'Latest Velocity',
-    statVelocityNone: 'No closed Sprint yet',
+    statVelocityNone: 'Counted from Sprint 1',
     statusFailedTitle: 'The current progress could not be summarized',
     statusFailedHint: 'A state file in scrum/ may be corrupted. See the notice at the top of the page.',
   },

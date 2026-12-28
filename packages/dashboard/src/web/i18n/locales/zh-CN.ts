@@ -532,7 +532,7 @@ export const zhCN: Messages = {
     statInProgressSub: '已选入 {planned} · 开发中 {inProgress}',
     statDone: '已完成的 Story',
     statVelocity: '最近的 Velocity',
-    statVelocityNone: '还没有结束的 Sprint',
+    statVelocityNone: '从 Sprint 1 开始统计',
     statusFailedTitle: '无法汇总当前进度',
     statusFailedHint: 'scrum/ 里的状态文件可能已损坏，详情见页面上方的提示。',
   },

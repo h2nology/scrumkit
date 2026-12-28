@@ -88,7 +88,7 @@ Claude Code で `/scrumkit:` と入力し、下記のコマンドが表示され
 
 プロダクトの Story も、土台となる Story を待ちます。すべての Story は DoR / DoD を、コードを変える Story はプロジェクトのひな形を、画面の見た目を変える Story は UI テーマを待ちます。dev 環境がまだない間は、Story をローカルで受け入れ、次の環境への昇格は行いません。
 
-基盤づくりの Story だけを行う最初の Sprint が Sprint 0 です。基盤づくりの Story は見積もらないため、Velocity には含まれません。
+基盤づくりの Story だけを行う最初の Sprint が Sprint 0 です。基盤づくりの Story にはあらかじめポイントが設定されており、Sprint Planning で調整できます。ポイントは、その Story を完了した Sprint の Velocity に含まれます。ただし、Sprint 0 の Velocity は、以降の Sprint を計画するときの参考値には使いません。
 
 
 DoD のうち次の項目はプラグインが定める最低条件で、削除できません。

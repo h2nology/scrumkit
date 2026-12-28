@@ -4,6 +4,18 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
+## Unreleased
+
+### Changed
+
+- Setup Stories have points. Each comes with a default estimate that can be adjusted in Sprint Planning, and counts toward the planned points and the Velocity of the Sprint that does it. Before, they had 0 points, so a later Sprint that did some of them looked emptier than it was and lowered the Velocity.
+- Sprint 0 is never part of the Velocity history used for planning. Its planned and completed points are still shown.
+- `scrum backlog update` refuses to change the points of any Story that is in a Sprint or done, so the planned points and the Velocity stay consistent. A Story that returns to the Backlog can be estimated again.
+
+### Check your existing documents
+
+The setup Stories still in the Backlog get their default points with the next `scrum status`, `next`, `backlog`, `sprint` or `story` command (or `scrum migrate`). The ones that are done or in a running Sprint keep 0 points, so the plans and reports you approved do not change. The Velocity of a past Sprint that did setup Stories is therefore too low; keep that in mind in the next Sprint Planning.
+
 ## 0.3.2 - 2026-12-28
 
 ### Added

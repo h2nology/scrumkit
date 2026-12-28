@@ -88,7 +88,7 @@ The only limit is the dependencies between Stories, which the plugin checks: a S
 
 Stories of the product wait for the part of the foundation they stand on: the DoR / DoD for every Story, the project skeleton for one that changes code, the UI theme for one that changes how pages look. While the dev environment does not exist yet, Stories are accepted locally and nothing is promoted to the next environment.
 
-A Sprint that does only setup Stories is Sprint 0. Setup Stories have no points, so they do not count toward Velocity.
+A Sprint that does only setup Stories is Sprint 0. Setup Stories come with default points, which you can adjust in Sprint Planning, and count toward the Velocity of the Sprint that does them. Sprint 0 itself is not used as a Velocity reference for later Sprints.
 
 
 Some items of the DoD are the plugin's minimum and cannot be removed: every acceptance criterion is met, with all E2E tests of the Gherkin scenarios passing; every kind of unit-test coverage (lines, branches, functions, statements) reaches the threshold; the code review has no unresolved serious problems. The coverage threshold is 80% by default. You can raise it, but not go below 80%:

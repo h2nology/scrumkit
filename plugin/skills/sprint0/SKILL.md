@@ -39,8 +39,8 @@ Besides these, the CLI makes every other Story wait for the part of the foundati
    - Ask what is not available yet. The usual case is **the cloud account**: then leave `cloud-env` and `release` in the Backlog, and tell the user what that means (see "While part of the foundation is missing").
    - A user who wants to see business functionality early can stop Sprint 0 after `skeleton` (or even earlier) and take the rest along with the first Stories of the product.
    - The order in `--stories` is the order of work: follow the dependencies in the table.
-3. Setup Stories have 0 points and no Velocity to compare with. Judge the amount by the deadline instead: the design Stories need the user's time for decisions more than anything.
-4. A Sprint that does only setup Stories is numbered 0 by `scrum sprint create`; the count of the other Sprints starts at 1.
+3. Setup Stories come with default points for their relative complexity. Adjust the ones that are clearly different in this project before creating the Sprint (`scrum backlog update <id> points=8`; at least 1), and tell the user why. There is no Velocity to compare with yet, so judge the amount by the deadline instead: the design Stories need the user's time for decisions more than anything.
+4. A Sprint that does only setup Stories is numbered 0 by `scrum sprint create`, when it is the first one; the count of the other Sprints starts at 1. Sprint 0 shows its planned and completed points like any Sprint, but `scrum sprint velocity` leaves it out: its pace, set mostly by decisions, says little about later Sprints. A setup Story done in a later Sprint counts toward the Velocity of that Sprint.
 
 Sprint 0 then runs like every Sprint: `scrumkit:implement` takes the Stories one at a time, each is accepted, and the Sprint ends with its review and its Retrospective. In the review, the final regression covers what can run at that point; say plainly what does not exist yet.
 
@@ -58,7 +58,7 @@ Only for a project whose setup Stories, or whose `definition-of-ready.md` and `d
 - **A Story that changes nothing outside `scrum/`** (`product-goal`, `nfr`, `definitions`, `constitution`, `tech-selection`, `cicd-design`) has no branch: commit it on the development branch as process records. The design workbench of `ui-theme` is a design tool and not product code, so it is committed the same way and needs no code review.
 - **Acceptance**: the checklist is verified item by item as in `scrumkit:acceptance`. When every deliverable of the Story was already approved by the user while it was made (the approvals named in the checklist), those approvals are the user's acceptance: record them in `acceptance.json` and mark the Story done without asking a second time.
 - **Pause after each setup Story** and tell the user what was settled and what comes next. Do not run through several of them in one go.
-- A setup Story is never estimated, and its acceptance criteria are not edited to fit what was done. When the project really needs less (no CI service yet, for example), tell the user and remove or leave the Story instead.
+- The points of a setup Story are settled in Sprint Planning and not changed once it is in a Sprint. Its acceptance criteria are not edited to fit what was done. When the project really needs less (no CI service yet, for example), tell the user and remove or leave the Story instead.
 
 ### `definitions`
 

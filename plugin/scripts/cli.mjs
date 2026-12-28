@@ -8,7 +8,7 @@ import {
 } from './lib/store.mjs';
 import { validate } from './lib/schema.mjs';
 import { initProject } from './lib/init.mjs';
-import { migrateSprint0, removeStory } from './lib/setup.mjs';
+import { estimateSetupStories, migrateSprint0, removeStory } from './lib/setup.mjs';
 import { checkMockupApp } from './lib/mockups.mjs';
 import { STORY_CHANGES, STORY_STEPS, STORY_TEMPLATES, addStory, coerceField, getStory, gherkinKeywordProblems, hasChecklist, needsGherkin, normalizeSteps, plannedSteps, requiredSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
@@ -30,7 +30,7 @@ const HELP = `scrum - state management CLI of the Scrumkit plugin
                          branches=<branch>[:<environment>],...   environment branches, development first, production last
                          promotion=pull-request|merge             how a change moves to the next environment branch
   scrum state get | set <key>=<value>...          key: phase / sprint / sprintStep / story / storyStep
-  scrum migrate                                   turn the fixed Sprint 0 steps of an older project into setup Stories
+  scrum migrate                                   turn the fixed Sprint 0 steps of an older project into setup Stories, and give setup Stories without points their default
   scrum event --type <type> --message <text>
 
   scrum backlog list [--status <s>] [--json]
@@ -171,6 +171,11 @@ async function main() {
     const r = migrateSprint0(root);
     if (r) console.error(`Note: this project recorded Sprint 0 as fixed steps. ${r.added.length ? `The ones still open are now setup Stories in the Backlog: ${r.added.map((i) => i.id).join(', ')}` : 'All of them were finished'}.`);
   }
+  // Setup Stories of an older version have 0 points: estimate the ones still in the Backlog before anything plans with them
+  if (isInitialized(root) && ['status', 'next', 'backlog', 'sprint', 'story'].includes(cmd)) {
+    const estimated = estimateSetupStories(root);
+    if (estimated.length) console.error(`Note: setup Stories now have points. The ones in the Backlog got their default estimate: ${estimated.map((i) => `${i.id} ${i.points}pt`).join(', ')}.`);
+  }
   if (cmd === 'status') {
     const s = buildStatus(root);
     return out(flags.json ? s : formatStatus(s));
@@ -184,6 +189,8 @@ async function main() {
   requireInitialized(root);
   if (cmd === 'migrate') {
     const r = migrateSprint0(root);
+    const estimated = estimateSetupStories(root);
+    if (!r && estimated.length) return out(`Setup Stories now have points:\n  ${estimated.map((i) => `${i.id} ${i.title}: ${i.points}pt`).join('\n  ')}`);
     return out(!r ? 'Nothing to migrate' : r.added.length ? `Sprint 0 is now made of setup Stories. Still to do:\n  ${r.added.map((i) => `${i.id} ${i.title}`).join('\n  ')}` : 'Every step of Sprint 0 was finished; nothing is left to do');
   }
 

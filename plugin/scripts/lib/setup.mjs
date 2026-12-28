@@ -9,22 +9,23 @@ import { presetLanguage } from './language.mjs';
 
 /**
  * In the recommended order. Their titles, summaries and acceptance criteria are in templates/setup/.
+ * `points` is the default estimate, relative to the other setup Stories; it can be adjusted in Sprint Planning.
  * `dependsOn` names other setup Stories by key. `optional` says when the
  * project can do without one: always, or when the config field of that name is false.
  */
 export const SETUP_STORIES = [
-  { key: 'product-goal', dependsOn: [], changes: [], steps: ['work'] },
-  { key: 'nfr', dependsOn: ['product-goal'], changes: [], steps: ['work'] },
-  { key: 'definitions', dependsOn: ['product-goal'], changes: [], steps: ['work'] },
-  { key: 'constitution', dependsOn: [], changes: [], steps: ['work'], optional: true },
-  { key: 'tech-selection', dependsOn: ['nfr'], changes: [], steps: ['work'] },
-  { key: 'ui-theme', dependsOn: ['tech-selection'], changes: [], steps: ['work'], optional: 'hasUi' },
-  { key: 'architecture', dependsOn: ['tech-selection'], changes: ['code'], steps: ['work'] },
-  { key: 'cicd-design', dependsOn: ['architecture'], changes: [], steps: ['work'] },
-  { key: 'skeleton', dependsOn: ['architecture', 'ui-theme'], changes: ['logic'], steps: ['tdd'] },
-  { key: 'remote-ci', dependsOn: ['skeleton', 'cicd-design'], changes: ['code'], steps: ['work'] },
-  { key: 'cloud-env', dependsOn: ['architecture'], changes: ['cloud'], steps: ['iac'], optional: 'usesCloud' },
-  { key: 'release', dependsOn: ['cloud-env', 'remote-ci'], changes: ['code'], steps: ['work'], optional: 'usesCloud' },
+  { key: 'product-goal', points: 2, dependsOn: [], changes: [], steps: ['work'] },
+  { key: 'nfr', points: 2, dependsOn: ['product-goal'], changes: [], steps: ['work'] },
+  { key: 'definitions', points: 1, dependsOn: ['product-goal'], changes: [], steps: ['work'] },
+  { key: 'constitution', points: 2, dependsOn: [], changes: [], steps: ['work'], optional: true },
+  { key: 'tech-selection', points: 3, dependsOn: ['nfr'], changes: [], steps: ['work'] },
+  { key: 'ui-theme', points: 3, dependsOn: ['tech-selection'], changes: [], steps: ['work'], optional: 'hasUi' },
+  { key: 'architecture', points: 5, dependsOn: ['tech-selection'], changes: ['code'], steps: ['work'] },
+  { key: 'cicd-design', points: 2, dependsOn: ['architecture'], changes: [], steps: ['work'] },
+  { key: 'skeleton', points: 5, dependsOn: ['architecture', 'ui-theme'], changes: ['logic'], steps: ['tdd'] },
+  { key: 'remote-ci', points: 3, dependsOn: ['skeleton', 'cicd-design'], changes: ['code'], steps: ['work'] },
+  { key: 'cloud-env', points: 8, dependsOn: ['architecture'], changes: ['cloud'], steps: ['iac'], optional: 'usesCloud' },
+  { key: 'release', points: 3, dependsOn: ['cloud-env', 'remote-ci'], changes: ['code'], steps: ['work'], optional: 'usesCloud' },
 ];
 
 const BY_KEY = new Map(SETUP_STORIES.map((s) => [s.key, s]));
@@ -87,7 +88,7 @@ export function addSetupStories(root, keys = SETUP_STORIES.map((s) => s.key)) {
   const added = defs.map((def) => {
     const changes = normalizeChanges(def.changes);
     const item = {
-      id: have.get(def.key), key: def.key, title: texts.stories[def.key].title, summary: texts.stories[def.key].summary, status: 'ready', points: 0, sprint: null,
+      id: have.get(def.key), key: def.key, title: texts.stories[def.key].title, summary: texts.stories[def.key].summary, status: 'ready', points: def.points, sprint: null,
       persona: null, activity: null, release: 'mvp', type: 'setup', changes, hasUi: false, pages: [],
       dependsOn: def.dependsOn.map((k) => have.get(k)).filter(Boolean), nfr: [], steps: normalizeSteps(def.steps, changes), step: null,
       createdAt: now(), updatedAt: now(),
@@ -100,6 +101,34 @@ export function addSetupStories(root, keys = SETUP_STORIES.map((s) => s.key)) {
   writeJson(files.backlog(root), backlog, 'backlog');
   appendEvent(root, { type: 'setup.added', message: `Added the setup Stories to the Backlog: ${added.map((i) => i.id).join(', ')}` });
   return added;
+}
+
+// What the text of a setup Story said while setup Stories had no points
+const NO_POINTS_NOTES = [
+  ' It has no points, so it does not count toward Velocity.',
+  'ポイントがないため、Velocity には含まれません。',
+  '它没有点数，不计入 Velocity。',
+];
+
+/**
+ * Setup Stories used to have 0 points. Give the ones waiting in the Backlog their default estimate.
+ * Those that are done or in a Sprint keep what was planned and approved. Returns the changed Stories.
+ */
+export function estimateSetupStories(root) {
+  const backlog = readJson(files.backlog(root), { schemaVersion: SCHEMA_VERSION, items: [] });
+  const changed = backlog.items.filter((i) => BY_KEY.has(i.key) && i.status === 'ready' && i.sprint == null && !i.points);
+  if (!changed.length) return [];
+  for (const item of changed) {
+    Object.assign(item, { points: BY_KEY.get(item.key).points, updatedAt: now() });
+    const file = files.story(root, item.id);
+    if (!fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    const updated = NO_POINTS_NOTES.reduce((t, note) => t.replace(note, ''), text);
+    if (updated !== text) writeFileAtomic(file, updated);
+  }
+  writeJson(files.backlog(root), backlog, 'backlog');
+  appendEvent(root, { type: 'setup.estimated', message: `Gave the setup Stories in the Backlog their default points: ${changed.map((i) => `${i.id} ${i.points}`).join(', ')}` });
+  return changed;
 }
 
 // A project from before setup Stories existed recorded Sprint 0 as fixed steps with tasks inside them.

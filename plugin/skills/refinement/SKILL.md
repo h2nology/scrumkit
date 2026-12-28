@@ -158,7 +158,7 @@ Things settled during the discussion, assumptions, and questions that are still 
 
 ### 6. Estimate
 
-Use story points to express **relative complexity** (not time). Consider: the amount of work, the degree of uncertainty, and the risk. Compare with Stories that have already been estimated or completed ("this one is twice as complex as US-003"). There is no upper limit on points.
+Use story points to express **relative complexity** (not time). Consider: the amount of work, the degree of uncertainty, and the risk. Compare with Stories that have already been estimated or completed ("this one is twice as complex as US-003"). There is no upper limit on points. They can be changed until the Story is in a Sprint; after that the CLI refuses.
 
 - Explain the reason for the estimate to the user.
 - If a Story is obviously much larger than the others, or contains several things that could be accepted separately, **suggest splitting it** (split by the steps of the flow, by normal versus error cases, by persona, or by kind of data). Whether to split is the user's decision. When splitting, add the new items with `scrum backlog add` and update the Story Map.

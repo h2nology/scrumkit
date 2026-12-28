@@ -109,6 +109,8 @@ export interface AcceptanceStory {
 export interface Acceptance {
   sprint: number;
   stories?: AcceptanceStory[];
+  /** The full regression at the end of the Sprint, on the latest commit of the development branch. */
+  final?: { branch: string; commit: string; environment?: string | null; passed: boolean; scenarios?: { total?: number; passed?: number; failed?: number }; note?: string; checkedAt?: string };
   updatedAt?: string;
 }
 

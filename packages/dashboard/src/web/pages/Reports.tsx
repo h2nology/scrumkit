@@ -1,18 +1,19 @@
-import { BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, XCircle } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AcceptanceView } from '@/components/Acceptance';
 import { FileView } from '@/components/Artifact';
-import { Empty, PageHeader, StoryLink } from '@/components/bits';
-import { Badge } from '@/components/ui/badge';
+import { ReportDetails, SprintGoal } from '@/components/SprintReport';
+import { Empty, PageHeader } from '@/components/bits';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { domId } from '@/lib/ids';
+import { coverageOf, modulesOf } from '@/lib/sprintReport';
 import { useSnapshot, useStore } from '@/lib/store';
-import { COVERAGE_KINDS, type CodeModule, type CoverageKind, type Sprint } from '@/lib/types';
+import { COVERAGE_KINDS, type CoverageKind, type Sprint } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { AcceptanceResult } from './Story';
 
 const axis = { fontSize: 11, fill: 'var(--muted-foreground)' };
 const tooltipStyle = {
@@ -24,27 +25,12 @@ const tooltipStyle = {
 /** Series colour of each kind of coverage, in the fixed order of the categorical palette. */
 const KIND_COLOR: Record<CoverageKind, string> = { line: 'var(--series-1)', branch: 'var(--series-2)', function: 'var(--series-3)', statement: 'var(--series-4)' };
 
-/** The coverage of a report by kind (only the kinds it measured). Older reports only have `lineCoverage`. */
-function coverageOf(sprint: Sprint): Partial<Record<CoverageKind, number>> {
-  const tests = sprint.report?.tests;
-  const raw = { line: tests?.lineCoverage ?? undefined, ...tests?.coverage };
-  return Object.fromEntries(COVERAGE_KINDS.filter((k) => raw[k] != null).map((k) => [k, raw[k] as number]));
-}
-
 /** The categorical series colours, in their fixed order. A ninth module would reuse none of them: it is left out of the chart. */
 const SERIES = Array.from({ length: 8 }, (_, i) => `var(--series-${i + 1})`);
 
-/** The modules of a report. Older reports counted the whole product as one: it is shown under `allName`. */
-function modulesOf(sprint: Sprint, allName: string): CodeModule[] {
-  const code = sprint.report?.code;
-  if (code?.modules?.length) return code.modules;
-  if (code && (code.linesOfCode != null || code.linesAdded != null)) return [{ name: allName, linesOfCode: code.linesOfCode, linesAdded: code.linesAdded, linesDeleted: code.linesDeleted, filesChanged: code.filesChanged }];
-  return [];
-}
-
 /** Every module name, in the order the modules first appear: a module keeps its colour from Sprint to Sprint. */
 function moduleNames(sprints: Sprint[], allName: string): string[] {
-  return [...new Set(sprints.flatMap((s) => modulesOf(s, allName).map((m) => m.name)))];
+  return [...new Set(sprints.flatMap((s) => modulesOf(s.report, allName).map((m) => m.name)))];
 }
 
 /** Approximate rendered width of an 11px chart label: CJK characters are about twice as wide as Latin ones. */
@@ -59,7 +45,7 @@ function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }
     planned: s.report?.points?.planned ?? s.plannedPoints ?? null,
     done: s.report?.points?.done ?? s.velocity ?? null,
   }));
-  const coverage = closed.map((s) => ({ name: nameOf(s), ...coverageOf(s) })).filter((c) => Object.keys(c).length > 1);
+  const coverage = closed.map((s) => ({ name: nameOf(s), ...coverageOf(s.report) })).filter((c) => Object.keys(c).length > 1);
   // Only the kinds some report measured get a line.
   const kinds = COVERAGE_KINDS.filter((k) => coverage.some((c) => c[k] != null));
   const minCov = Math.min(threshold, ...coverage.flatMap((c) => kinds.map((k) => c[k] ?? 100)));
@@ -78,7 +64,7 @@ function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }
   // One row per Sprint: { name, <module>: lines of code, ... }
   const code = closed
     .map((s) => {
-      const measured = modulesOf(s, allName).filter((m) => m.linesOfCode != null);
+      const measured = modulesOf(s.report, allName).filter((m) => m.linesOfCode != null);
       return { sprint: nameOf(s), lines: Object.fromEntries(measured.map((m) => [m.name, m.linesOfCode as number])) as Record<string, number>, modules: new Map(measured.map((m) => [m.name, m])) };
     })
     .filter((c) => c.modules.size > 0);
@@ -197,7 +183,7 @@ function Trends({ sprints, threshold }: { sprints: Sprint[]; threshold: number }
 
 function ReportBody({ sprint }: { sprint: Sprint }) {
   const { fileMap } = useStore();
-  const { t, num } = useI18n();
+  const { t } = useI18n();
   const r = sprint.report;
   // DOM ids of this report's elements: `reports-sprint-<n>-<element>`.
   const id = domId('reports-sprint', sprint.number);
@@ -206,54 +192,12 @@ function ReportBody({ sprint }: { sprint: Sprint }) {
     { key: 'ui-review', label: t('storyStep.ui-review'), empty: t('reports.uiReviewEmpty'), path: `${sprint.dir}/ui-review.md` },
     { key: 'retrospective', label: t('sprintStep.retrospective'), empty: t('reports.retrospectiveEmpty'), path: `${sprint.dir}/retrospective.md` },
   ];
-  const goalAchieved = r?.goalAchieved ?? sprint.goalAchieved;
-  const label = 'text-muted-foreground';
   return (
     <div id={id} className="space-y-4">
-      <div id={`${id}-goal`} className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="text-xs text-muted-foreground">{t('sprint.goal')}</div>
-          <div id={`${id}-goal-text`} className="break-words text-sm font-medium">{r?.goal ?? sprint.goal ?? t('common.notRecorded')}</div>
-        </div>
-        {goalAchieved != null && (
-          <Badge id={`${id}-goal-badge`} variant={goalAchieved ? 'success' : 'danger'} className="px-2 py-1 text-sm">
-            {goalAchieved ? <CheckCircle2 /> : <XCircle />}{goalAchieved ? t('reports.goalAchieved') : t('reports.goalNotAchieved')}
-          </Badge>
-        )}
-        <Link id={`${id}-board-link`} to={`/sprint/${sprint.number}`} className="text-xs text-info hover:underline">{t('common.board')}</Link>
-      </div>
+      <SprintGoal id={`${id}-goal`} goal={r?.goal ?? sprint.goal} achieved={r?.goalAchieved ?? sprint.goalAchieved} link={<Link id={`${id}-board-link`} to={`/sprint/${sprint.number}`} className="text-xs text-info hover:underline">{t('common.board')}</Link>} />
 
       {r ? (
-        <>
-          <div id={`${id}-details`} className="grid gap-4 lg:grid-cols-2">
-            <Card id={`${id}-tests`}>
-              <CardHeader id={`${id}-tests-header`}><CardTitle id={`${id}-tests-title`}>{t('reports.testsTitle')}</CardTitle></CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 text-sm">
-                  <dt className={label}>{t('reports.unitTests')}</dt><dd id={`${id}-tests-unit`} className="text-right font-medium tabular-nums">{num(r.tests?.unit)}</dd>
-                  <dt className={label}>{t('reports.e2eTests')}</dt><dd id={`${id}-tests-e2e`} className="text-right tabular-nums">{num(r.tests?.e2e)}</dd>
-                  <dt className={label}>{t('reports.unitDensity')}</dt><dd id={`${id}-tests-density`} className="text-right tabular-nums">{num(r.tests?.unitDensity, 1)} <span className="text-xs text-muted-foreground">{t('reports.unitDensityUnit')}</span></dd>
-                </dl>
-              </CardContent>
-            </Card>
-            <Card id={`${id}-review`}>
-              <CardHeader id={`${id}-review-header`}><CardTitle id={`${id}-review-title`}>{t('reports.reviewTitle')}</CardTitle></CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 text-sm">
-                  <dt className={cn(label, 'col-span-2')}>{t('reports.codeIssues')}</dt>
-                  <dd id={`${id}-review-code-issues`} className="col-span-2 -mt-1 flex flex-wrap gap-1">
-                    <Badge variant={r.codeReview?.critical ? 'danger' : 'outline'}>{t('reports.critical', { count: num(r.codeReview?.critical) })}</Badge>
-                    <Badge variant={r.codeReview?.major ? 'warning' : 'outline'}>{t('reports.major', { count: num(r.codeReview?.major) })}</Badge>
-                    <Badge variant="outline">{t('reports.minor', { count: num(r.codeReview?.minor) })}</Badge>
-                  </dd>
-                  <dt className={label}>{t('reports.unresolved')}</dt><dd id={`${id}-review-code-unresolved`} className={cn('text-right tabular-nums', r.codeReview?.unresolved ? 'font-medium text-destructive' : '')}>{num(r.codeReview?.unresolved)}</dd>
-                  <dt className={label}>{t('reports.uiIssues')}</dt><dd id={`${id}-review-ui-issues`} className="text-right tabular-nums">{num(r.uiReview?.issues)}</dd>
-                  <dt className={label}>{t('reports.unresolved')}</dt><dd id={`${id}-review-ui-unresolved`} className={cn('text-right tabular-nums', r.uiReview?.unresolved ? 'font-medium text-warning' : '')}>{num(r.uiReview?.unresolved)}</dd>
-                </dl>
-              </CardContent>
-            </Card>
-          </div>
-        </>
+        <ReportDetails id={id} report={r} />
       ) : (
         <Empty id={`${id}-no-report`} icon={BarChart3} title={t('reports.noReportTitle')} hint={t('reports.noReportHint')} />
       )}
@@ -265,14 +209,7 @@ function ReportBody({ sprint }: { sprint: Sprint }) {
         </TabsList>
         <TabsContent value="acceptance">
           {sprint.acceptance?.stories?.length ? (
-            <div id={`${id}-acceptance`} className="space-y-3">
-              {sprint.acceptance.stories.map((a) => (
-                <div key={a.id} id={domId(id, 'acceptance-item', a.id)}>
-                  <div className="mb-1"><StoryLink linkId={domId(id, 'acceptance-link', a.id)} id={a.id} /></div>
-                  <AcceptanceResult id={domId(id, 'acceptance-result', a.id)} result={a} sprint={sprint.number} />
-                </div>
-              ))}
-            </div>
+            <AcceptanceView id={`${id}-acceptance`} acceptance={sprint.acceptance} />
           ) : <Empty id={`${id}-acceptance-empty`} title={t('reports.acceptanceEmpty')} />}
         </TabsContent>
         {docs.map((d) => (

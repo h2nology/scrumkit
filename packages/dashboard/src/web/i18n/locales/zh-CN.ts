@@ -594,6 +594,14 @@ export const zhCN: Messages = {
     codeReviewEmpty: '还没有代码审查的记录',
     uiReviewEmpty: '还没有 UI 审查的记录',
     retrospectiveEmpty: '还没有 Retrospective 的记录',
+    statStories: '完成 / 计划的 Story',
+    statPoints: '完成 / 计划的点数',
+    statFailures: '验收没有通过的次数',
+    carriedOver: '没有完成、已移出：',
+    coverageOfKind: '{kind}覆盖率',
+    finalTitle: '最终回归测试',
+    finalScenarios: 'E2E 场景通过 {passed} / {total}',
+    openItems: p('{count} 项没有通过或无法确认'),
   },
 
   sprint: {
@@ -617,6 +625,9 @@ export const zhCN: Messages = {
     endDate: '结束日期',
     stepsAria: '{story} 的步骤',
     awaitingAcceptance: '实现完成，等待验收这个 Story',
+    storyCount: 'Story 数',
+    plannedPoints: '计划的点数',
+    deadline: '计划结束日期',
   },
 
   story: {
@@ -630,7 +641,7 @@ export const zhCN: Messages = {
     scenarios: 'Gherkin 场景',
     dodPassed: '通过',
     dodFailed: '没有通过',
-    dodNotApplicable: '不适用',
+    dodUnconfirmed: '无法确认',
     notFound: 'Story 不存在：{id}',
     notFoundHint: '它可能已经从 Product Backlog 里删除了。',
     notEstimated: '还没有估算',

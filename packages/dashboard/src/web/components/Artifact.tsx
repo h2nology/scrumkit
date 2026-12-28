@@ -4,14 +4,20 @@ import { useI18n } from '@/i18n';
 import { fileUrl } from '@/lib/api';
 import { baseName } from '@/lib/format';
 import { MOCKUP_APP, MOCKUP_PAGES } from '@/lib/mockups';
-import { useFileText, useStore } from '@/lib/store';
+import { parseRecord, type ScrumRecord } from '@/lib/records';
+import { useFileText, useSnapshot, useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
+import { AcceptanceView } from './Acceptance';
 import { Empty, ErrorNote, Loading, OpenInNewTab } from './bits';
 import { CicdView } from './cicd/CicdView';
 import { DbSchemaView } from './db/DbSchema';
 import { Gherkin } from './Gherkin';
 import { Markdown } from './Markdown';
 import { MockupAppPages, MockupAppPreview } from './MockupApp';
+import { RuleList } from './RuleList';
+import { SprintPlan } from './SprintPlan';
+import { SprintReportView } from './SprintReport';
+import { StoryMap } from './StoryMap';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 
@@ -88,10 +94,23 @@ function prettyJson(text: string) {
   }
 }
 
+/** A JSON file that has a view of its own. */
+function RecordView({ id, record, story }: { id: string; record: ScrumRecord; story?: string }) {
+  const { backlog } = useSnapshot();
+  switch (record.kind) {
+    case 'report': return <SprintReportView id={`${id}-report`} report={record.data} />;
+    case 'acceptance': return <AcceptanceView id={`${id}-acceptance`} acceptance={record.data} story={story} />;
+    case 'sprint': return <SprintPlan id={`${id}-sprint`} sprint={record.data} />;
+    case 'story-map': return <StoryMap map={record.data} items={backlog} />;
+    case 'constitution': return <RuleList id={id} rules={record.data.rules} />;
+  }
+}
+
 /**
  * Shows one file in scrum/, rendered according to its extension. The element that shows the file is
- * `<id>-markdown`, `<id>-gherkin`, `<id>-openapi`, `<id>-db`, `<id>-cicd`, `<id>-mockup-pages`, `<id>-code` or `<id>-html`; `<id>-empty` when there is no file.
- * `story` narrows what is about one Story to that Story (the pages of the mockup app).
+ * `<id>-markdown`, `<id>-gherkin`, `<id>-openapi`, `<id>-db`, `<id>-cicd`, `<id>-mockup-pages`, `<id>-report`, `<id>-acceptance`, `<id>-sprint`,
+ * `story-map`, `<id>-rules`, `<id>-code` or `<id>-html`; `<id>-empty` when there is no file.
+ * `story` narrows what is about one Story to that Story (the pages of the mockup app, the acceptance record).
  */
 export function FileView({ id, path, emptyTitle, emptyHint, docsBase, story }: { id: string; path: string; emptyTitle?: string; emptyHint?: string; docsBase?: string; story?: string }) {
   const e = ext(path);
@@ -124,6 +143,8 @@ export function FileView({ id, path, emptyTitle, emptyHint, docsBase, story }: {
         <ApiDocs id={`${id}-openapi`} source={file.text} basePath={docsBase} />
       </Suspense>
     );
+  const record = parseRecord(path, file.text);
+  if (record) return <RecordView id={id} record={record} story={story} />;
   if (e === '.json') return <CodeBlock id={`${id}-code`} source={prettyJson(file.text)} />;
   return <CodeBlock id={`${id}-code`} source={file.text} />;
 }

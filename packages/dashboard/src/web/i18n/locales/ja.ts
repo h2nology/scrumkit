@@ -594,6 +594,14 @@ export const ja: Messages = {
     codeReviewEmpty: 'コードレビューの記録はまだありません',
     uiReviewEmpty: 'UI レビューの記録はまだありません',
     retrospectiveEmpty: 'Retrospective の記録はまだありません',
+    statStories: '完了 / 計画した Story',
+    statPoints: '完了 / 計画したポイント',
+    statFailures: '受け入れの不合格回数',
+    carriedOver: '持ち越し：',
+    coverageOfKind: '{kind}カバレッジ',
+    finalTitle: '最終の回帰テスト',
+    finalScenarios: 'E2E シナリオ {total} 件中 {passed} 件合格',
+    openItems: p('不合格または未確認の項目が {count} 件あります'),
   },
 
   sprint: {
@@ -617,6 +625,9 @@ export const ja: Messages = {
     endDate: '終了日',
     stepsAria: '{story} のステップ',
     awaitingAcceptance: '実装完了、受け入れ待ち',
+    storyCount: 'Story 数',
+    plannedPoints: '計画ポイント',
+    deadline: '終了予定日',
   },
 
   story: {
@@ -630,7 +641,7 @@ export const ja: Messages = {
     scenarios: 'Gherkin シナリオ',
     dodPassed: '合格',
     dodFailed: '不合格',
-    dodNotApplicable: '対象外',
+    dodUnconfirmed: '未確認',
     notFound: 'Story が見つかりません：{id}',
     notFoundHint: 'Product Backlog から削除された可能性があります。',
     notEstimated: '未見積もり',

@@ -597,6 +597,14 @@ export const en = {
     codeReviewEmpty: 'No code review record yet',
     uiReviewEmpty: 'No UI review record yet',
     retrospectiveEmpty: 'No Retrospective record yet',
+    statStories: 'Stories completed / planned',
+    statPoints: 'Points completed / planned',
+    statFailures: 'Failed acceptances',
+    carriedOver: 'Carried over:',
+    coverageOfKind: '{kind} coverage',
+    finalTitle: 'Final regression',
+    finalScenarios: '{passed} of {total} E2E scenarios passed',
+    openItems: p('{count} items not passed or not confirmed', '{count} item not passed or not confirmed'),
   },
 
   sprint: {
@@ -620,6 +628,9 @@ export const en = {
     endDate: 'End date',
     stepsAria: 'Steps of {story}',
     awaitingAcceptance: 'Implemented, awaiting acceptance',
+    storyCount: 'Stories',
+    plannedPoints: 'Planned points',
+    deadline: 'Planned end date',
   },
 
   story: {
@@ -633,7 +644,7 @@ export const en = {
     scenarios: 'Gherkin scenarios',
     dodPassed: 'Passed',
     dodFailed: 'Not passed',
-    dodNotApplicable: 'Not applicable',
+    dodUnconfirmed: 'Not confirmed',
     notFound: 'Story not found: {id}',
     notFoundHint: 'It may have been removed from the Product Backlog.',
     notEstimated: 'Not estimated yet',

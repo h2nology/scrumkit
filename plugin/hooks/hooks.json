@@ -41,7 +41,7 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}\"/scripts/hooks/constitution-stop.mjs", "timeout": 10 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}\"/scripts/hooks/constitution-stop.mjs", "timeout": 100 }
         ]
       }
     ]

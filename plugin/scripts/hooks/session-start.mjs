@@ -1,4 +1,5 @@
 // SessionStart: tell the agent the current progress so work can resume in a new session.
+import { startTracking } from '../lib/constitution.mjs';
 import { finish, isMain, readHookInput } from '../lib/hookio.mjs';
 import { languageDirective } from '../lib/language.mjs';
 import { buildStatus, formatStatus } from '../lib/status.mjs';
@@ -8,6 +9,11 @@ import { decisionsNotice } from './user-prompt-submit.mjs';
 export function evaluate(input) {
   const root = findProjectRoot(input.cwd || process.cwd());
   if (!isInitialized(root)) return null;
+  try {
+    startTracking(root);
+  } catch {
+    // the progress reminder does not depend on it
+  }
   const text = formatStatus(buildStatus(root));
   const parts = [
     `This project is managed with the scrumkit plugin; its state lives in the scrum/ directory. Current progress:\n\n${text}\n\nWhen the user says "continue", run /scrumkit:next.`,

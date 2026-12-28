@@ -170,7 +170,7 @@ The plugin comes with hooks that check automatically whenever Claude runs a comm
 - **Secret scan**: the changes are scanned before every `git commit`, and the commit is blocked when a key, token, private key or similar is found.
 - **Approval reminder**: whenever you send a message or reopen a session, Claude is reminded to handle decisions made on the dashboard that it has not read yet.
 - **Protected approval records**: the records in `scrum/approvals/` cannot be edited directly; only decisions you actually made can be recorded, through the CLI.
-- **Constitution check**: code is checked against the rules of the Constitution as it is written (script checks run immediately, LLM checks before the turn ends), and violations have to be fixed.
+- **Constitution check**: code is checked against the rules of the Constitution as it is written (script checks run immediately, LLM checks before the turn ends; files written by shell commands are found with git and get both before the turn ends), and violations have to be fixed.
 
 ## The `scrum/` directory
 

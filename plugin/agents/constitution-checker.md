@@ -8,7 +8,7 @@ You are the constitution checker. You have exactly one job: judge whether the gi
 
 ## Steps
 
-1. Run `scrum constitution pending` to get the rules to check and the files for each rule (JSON). If the caller already listed rules and files in the task, the result of `scrum constitution pending` takes precedence.
+1. Run `scrum constitution pending` to get the rules to check and the files for each rule (JSON). If the caller listed rules and files in the task, check those too: the files to check are both lists together.
 2. For each rule, read each of its files. Read related files when you need context (for example the modules being called), and use `git diff` to see what changed this time.
 3. Judge each rule. Decide only from the wording of the rule and what the code actually does:
    - Something the rule does not mention is not a violation. Do not treat your own preferences as rules.

@@ -148,6 +148,122 @@ test('constitution check: script rules give immediate feedback, LLM rules block 
   assert.match(last.systemMessage, /have not passed the LLM check/);
 });
 
+/** A git project on dev with one script rule and one LLM rule, everything committed and passed. */
+function constitutionRepo() {
+  const dir = tmpProject();
+  const g = (...args) => {
+    const r = git(dir, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args]);
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  };
+  const commit = (message) => {
+    g('add', '-A');
+    g('commit', '-q', '-m', message);
+  };
+  write('src/old.ts', 'console.log("before the rules")\n');
+  write('scrum/governance/checks/no-console.sh', 'if grep -n "console\\.log" "$1"; then exit 1; fi\n');
+  scrum(dir, ['constitution', 'add', '--title', 'No console', '--rule', 'r', '--check', 'script', '--script', 'checks/no-console.sh', '--applies-to', 'src/**']);
+  scrum(dir, ['constitution', 'add', '--title', 'Layers', '--rule', 'r', '--check', 'llm', '--applies-to', 'src/**']);
+  g('init', '-q', '-b', 'dev');
+  commit('init');
+  const stop = () => constitutionStop({ cwd: dir });
+  const pending = () => scrum(dir, ['constitution', 'pending']).json().flatMap((x) => x.files);
+  const checked = (...range) => assert.equal(scrum(dir, ['constitution', 'checked', ...range]).code, 0);
+  return { dir, g, write, commit, stop, pending, checked };
+}
+
+test('constitution check: files not written with Write or Edit are found with git', () => {
+  const { g, write, commit, stop, pending, checked } = constitutionRepo();
+  assert.equal(stop(), null, 'code already on the development branch is not checked');
+
+  g('switch', '-q', '-c', 'story/US-001');
+  write('src/a.ts', 'console.log(1)\n');
+  write('src/日本 語.ts', 'export {}\n');
+  write('docs/a.md', 'console.log\n');
+  assert.deepEqual(pending(), ['src/a.ts', 'src/日本 語.ts']);
+  const out = stop();
+  assert.equal(out.decision, 'block');
+  assert.match(out.reason, /src\/a\.ts: R-001 No console/);
+  assert.match(out.reason, /files: src\/a\.ts, src\/日本 語\.ts/);
+
+  // committing does not hide a file
+  write('src/a.ts', 'export const a = 1\n');
+  commit('a');
+  assert.doesNotMatch(stop().reason, /R-001/);
+  assert.deepEqual(pending(), ['src/a.ts', 'src/日本 語.ts']);
+  checked();
+  assert.deepEqual(pending(), []);
+  assert.equal(stop(), null);
+
+  // a change after the check, and a rename, need a new check; a deleted file does not
+  write('src/a.ts', 'export const a = 2\n');
+  assert.deepEqual(pending(), ['src/a.ts']);
+  g('mv', 'src/日本 語.ts', 'src/b.ts');
+  g('rm', '-q', '-f', 'src/a.ts');
+  assert.deepEqual(pending(), ['src/b.ts']);
+});
+
+test('constitution check: a file committed and merged within one turn is still checked', () => {
+  const { g, write, commit, stop, pending, checked } = constitutionRepo();
+  assert.equal(stop(), null);
+  g('switch', '-q', '-c', 'story/US-001');
+  write('src/a.ts', 'console.log(1)\n');
+  commit('a');
+  g('switch', '-q', 'dev');
+  g('merge', '-q', '--no-ff', '-m', 'merge', 'story/US-001');
+  assert.deepEqual(pending(), ['src/a.ts']);
+  checked();
+  assert.match(stop().reason, /R-001/, 'the script violation remains after the LLM check');
+  write('src/a.ts', 'export {}\n');
+  checked();
+  assert.equal(stop(), null);
+  // switching to an older branch does not bring files back
+  g('stash', '-q');
+  g('switch', '-q', '-c', 'story/US-002', 'dev~1');
+  assert.deepEqual(pending(), []);
+});
+
+test('constitution check: Stop lets go after 3 blocks, and blocks again once the content changes', () => {
+  const { write, stop } = constitutionRepo();
+  write('src/a.ts', 'console.log(1)\n');
+  for (let i = 0; i < 3; i++) assert.equal(stop().decision, 'block');
+  assert.match(stop().systemMessage, /1 file\(s\) violate script-check rules; 1 file\(s\) have not passed the LLM check/);
+  write('src/a.ts', 'console.log(2)\n');
+  assert.equal(stop().decision, 'block');
+});
+
+test('constitution scan: the files of a merged Story, whatever is pending', () => {
+  const { dir, g, write, commit, checked } = constitutionRepo();
+  g('switch', '-q', '-c', 'story/US-001');
+  write('src/a.ts', 'console.log(1)\n');
+  commit('a');
+  g('switch', '-q', 'dev');
+  g('merge', '-q', '--no-ff', '-m', 'merge', 'story/US-001');
+  const range = [`${g('rev-parse', 'HEAD')}~1`, 'HEAD'];
+  const scan = () => scrum(dir, ['constitution', 'scan', ...range]).json();
+  assert.deepEqual(scrum(dir, ['constitution', 'pending']).json(), []);
+  assert.deepEqual([scan().files, scan().violations.map((v) => v.id), scan().unchecked.map((x) => x.files)], [['src/a.ts'], ['R-001'], [['src/a.ts']]]);
+  write('src/a.ts', 'export {}\n');
+  checked(...range);
+  assert.deepEqual(scan(), { files: ['src/a.ts'], violations: [], unchecked: [] });
+  assert.match(scrum(dir, ['constitution', 'scan', 'nope']).stderr, /Commit not found/);
+});
+
+test('SessionStart records where the constitution check starts', () => {
+  const { dir, g, write, commit, pending } = constitutionRepo();
+  sessionStart({ cwd: dir });
+  write('src/a.ts', 'export {}\n');
+  commit('a');
+  assert.deepEqual(pending(), ['src/a.ts'], 'committed directly on dev in the first turn');
+  sessionStart({ cwd: dir });
+  assert.deepEqual(pending(), ['src/a.ts'], 'a new session does not move the start');
+  assert.equal(g('status', '--porcelain'), '');
+});
+
 test('SessionStart provides the current progress as context', () => {
   assert.equal(sessionStart({ cwd: tmpProject({ init: false }) }), null);
   const out = sessionStart({ cwd: tmpProject({ setup: true }) });

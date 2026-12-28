@@ -13,7 +13,7 @@ import { checkMockupApp } from './lib/mockups.mjs';
 import { STORY_CHANGES, STORY_STEPS, STORY_TEMPLATES, addStory, coerceField, getStory, gherkinKeywordProblems, hasChecklist, needsGherkin, normalizeSteps, plannedSteps, requiredSteps, readBacklog, reorderBacklog, updateStory } from './lib/backlog.mjs';
 import { addStoryToSprint, closeSprint, createSprint, getSprint, listSprints, updateSprint, velocityHistory } from './lib/sprints.mjs';
 import { decideApproval, getApproval, listApprovals, requestApproval, waitApproval } from './lib/approvals.mjs';
-import { addRule, clearPending, pendingLlmChecks, readConstitution, removeRule } from './lib/constitution.mjs';
+import { addRule, markLlmChecked, pendingLlmChecks, readConstitution, removeRule, scanRange } from './lib/constitution.mjs';
 import { checkTarget, classifyCommand, confirmationPrompts, hashPlan } from './lib/cloud.mjs';
 import { buildStatus, computeNext, formatStatus } from './lib/status.mjs';
 
@@ -58,7 +58,8 @@ const HELP = `scrum - state management CLI of the Scrumkit plugin
   scrum approval list [--pending] | show <id>
 
   scrum constitution list | add --title <t> --rule <r> --check script|llm [--script <p>] [--applies-to <glob,glob>] [--rationale <r>]
-  scrum constitution remove <id> | pending | checked
+  scrum constitution remove <id> | pending | checked [<base> [<head>]]   checked: the LLM check passed for the pending files (and the files changed in the range)
+  scrum constitution scan <base> [<head>]   script violations, and files without a passed LLM check, among the files changed between two commits
 
   scrum env list | add --name <n> --kind dev|staging|prod --provider aws|azure|gcp|other [--account-id <id>] [--region <r>] [--profile <p>]
   scrum env set-iac <terraform|cdk|pulumi|...>
@@ -384,8 +385,13 @@ async function main() {
         const p = pendingLlmChecks(root);
         return out(p.items.map((x) => ({ id: x.rule.id, title: x.rule.title, rule: x.rule.rule, files: x.files })));
       }
+      if (sub === 'scan') {
+        if (!rest[0]) throw new ScrumError('constitution scan requires <base>');
+        const r = scanRange(root, rest[0], rest[1]);
+        return out({ ...r, unchecked: r.unchecked.map((x) => ({ id: x.rule.id, title: x.rule.title, rule: x.rule.rule, files: x.files })) });
+      }
       if (sub === 'checked') {
-        clearPending(root);
+        markLlmChecked(root, rest[0], rest[1]);
         appendEvent(root, { type: 'constitution.checked', message: 'Constitution LLM check passed' });
         return out('Recorded: LLM check passed');
       }

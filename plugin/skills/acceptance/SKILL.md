@@ -69,7 +69,7 @@ Check **every item** in `definition-of-done.md` (including the ones the user add
 | Static analysis, formatting, and type checks pass | Actually run them |
 | Code review has no unresolved critical issues | This Story's record in `code-review.md` |
 | UI review passed (when there are pages) | This Story's record in `ui-review.md`; a code-level-only check does not count as passed |
-| Constitution checks pass | `scrum constitution pending` is empty; running the script checks on the files this Story changed finds no violations |
+| Constitution checks pass | For every merge of this Story into the development branch, `scrum constitution scan <merge commit>~1 <merge commit>` lists the files the Story changed in `files`, and both `violations` and `unchecked` are empty. An empty `scrum constitution pending` alone is not evidence. When `unchecked` has entries, hand its rules and files to `scrumkit:constitution-checker`; only after it reports a pass, run `scrum constitution checked <merge commit>~1 <merge commit>` and scan again |
 | CI passes | The CI result on the latest commit of the Story branch and on the merge commit of the development branch |
 | Architecture changes are written into IaC and released to the dev environment | The IaC is written and its change plan was approved and applied through the cloud safety gate, and step 3 confirmed the merge commit is released to the development branch's environment with its smoke tests passing |
 | Documentation is updated in sync | Check `openapi.yaml`, `scrum/tech/db/`, the ADRs, and the architecture diagrams against the implementation |

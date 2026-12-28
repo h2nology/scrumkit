@@ -10,8 +10,8 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 
 The constitution is the set of rules in this project that **must be followed and are not negotiable**. Hooks check it automatically during development:
 
-- **Script check** (`check: script`): for rules that can be written as a script or a lint rule. The hook runs the script immediately after every file change and gives feedback to the Agent right away on a violation.
-- **LLM check** (`check: llm`): for rules that cannot be written as a script and require understanding the code to judge. The hook records the changed files and, before the Agent finishes, requires starting `scrumkit:constitution-checker` to judge them; the Agent cannot finish until it passes.
+- **Script check** (`check: script`): for rules that can be written as a script or a lint rule. The hook runs the script immediately after every change made with Write or Edit and gives feedback to the Agent right away on a violation. Files changed any other way (a shell command, a formatter, `git mv`) are checked before the Agent finishes.
+- **LLM check** (`check: llm`): for rules that cannot be written as a script and require understanding the code to judge. Before the Agent finishes, the hook collects the changed files, however they were written and whether or not they are committed (it compares the branch with git), and requires starting `scrumkit:constitution-checker` to judge them; the Agent cannot finish until it passes.
 
 ## What kind of rule belongs in the constitution
 

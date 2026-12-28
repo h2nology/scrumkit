@@ -4,6 +4,29 @@ Each version lists what changed and, under "Check your existing documents", whic
 
 Versions before 0.1.7 are not listed here; see the git history.
 
+## 0.3.2 - 2026-12-28
+
+### Added
+
+- `scrum constitution scan <base> [<head>]` lists the files changed between two commits, their script-check violations, and the files that have not passed the LLM check.
+
+### Changed
+
+- The acceptance checks the constitution on the files of every merge of the Story (`scrum constitution scan`). An empty `scrum constitution pending` alone no longer counts as a pass.
+- `scrum constitution checked` remembers the content that passed, so a file that changes afterwards needs a new check. The record is kept on the machine (`scrum/.local/`): on another machine the LLM check is asked for again.
+- A script-check violation now also stops Claude from finishing, not only right after the file is written. As before, Claude is let go after three reminders without a change.
+- The dashboard shows the Sprint report, the acceptance results, the Sprint plan, the Story Map and the Constitution of an approval as readable pages instead of JSON. The acceptance results start with the final regression and the items that failed or could not be confirmed. The Reports page shows them in the same way, with the coverage and the code size of the Sprint.
+
+### Fixed
+
+- Files written with shell commands, formatters or `git mv` were not checked against the constitution. Changed files are now found with git before Claude finishes, whether or not they are committed. This includes files you edited yourself and changes pulled from others.
+
+### Check your existing documents
+
+Update `@scrumkit/dashboard` in the project to 0.3.2 as well to get the readable approval pages.
+
+Code written with shell commands under an older version may never have been checked against the constitution. On a Story branch, the files changed since the development branch are checked the next time Claude finishes. For code that is already merged, ask Claude to run `scrum constitution scan <commit before the work> HEAD` and to have the listed files checked.
+
 ## 0.3.1 - 2026-12-27
 
 ### Changed

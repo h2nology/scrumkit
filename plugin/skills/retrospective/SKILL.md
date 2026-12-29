@@ -63,7 +63,7 @@ Before choosing CLAUDE.md, read `useClaudeMd` in `scrum/config.json`:
 
 When the problem came from the scrumkit plugin itself (a skill that led the agent the wrong way, a hook or command that got in the way), do not work around it in the project with a note. Tell the user, so the plugin can be fixed.
 
-You cannot "solve" a problem by loosening the standards (for example, lowering the threshold because the coverage cannot be reached, or reviewing less because reviews find many problems). The baseline of the Definition of Ready/Done (see `scrumkit:sprint0`) cannot be removed.
+You cannot "solve" a problem by loosening the standards (for example, lowering the threshold because the coverage cannot be reached, or reviewing less because reviews find many problems). The baseline of the Definition of Ready/Done (see `scrumkit:setup-story`) cannot be removed.
 
 When there is no improvement worth making, say so honestly; do not force one.
 

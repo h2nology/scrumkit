@@ -1,7 +1,7 @@
 {
   "criteriaHeading": "受け入れ基準",
   "notesHeading": "備考",
-  "note": "基盤づくりの Story（`{key}`）です。プロジェクトの土台の一部を作るもので、sprint0 skill の説明に沿って進めます。",
+  "note": "基盤づくりの Story（`{key}`）です。プロジェクトの土台の一部を作るもので、setup-story skill の説明に沿って進めます。",
   "stories": {
     "product-goal": {
       "title": "Product Goal と最初の Product Backlog",

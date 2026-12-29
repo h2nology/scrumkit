@@ -142,17 +142,13 @@ export interface ScrumEvent {
   approval?: string;
   /** Present on step events (story.step, sprint.step). */
   step?: string;
-  /** Present on sprint0.task: a task inside the step. */
-  task?: string;
-  /** Present on sprint0.step and sprint0.task. */
-  status?: string;
 }
 
 export interface Status {
   initialized: boolean;
   projectName?: string;
-  phase?: 'sprint0' | 'refinement' | 'sprint';
-  /** The setup Stories (the project's foundation), done or not; empty for a project from before they existed. */
+  phase?: 'refinement' | 'sprint';
+  /** The setup Stories (the project's foundation), done or not. */
   setup?: { id: string; key: string; title: string; status: StoryStatus; sprint: number | null; step: string | null }[];
   backlog?: { total: number; draft: number; ready: number; planned: number; inProgress: number; done: number };
   sprint?: {

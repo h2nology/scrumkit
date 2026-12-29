@@ -1,14 +1,15 @@
 ---
-name: sprint0
-description: How the setup Stories are planned and done - the Stories that lay a project's foundation (Product Goal, non-functional requirements, Definition of Ready/Done, constitution, technology selection, UI theme, architecture and IaC, CI/CD design, project skeleton, remote repository and CI, dev environment, first release). Use when planning Sprint 0, when implementing a Story that has a `key`, and when a project from an older version still has fixed Sprint 0 steps.
+name: setup-story
+description: How a setup Story is done - the Stories that lay a project's foundation (Product Goal, non-functional requirements, Definition of Ready/Done, constitution, technology selection, UI theme, architecture and IaC, CI/CD design, project skeleton, remote repository and CI, dev environment, first release), in whichever Sprint they are planned. Use when implementing or accepting a Story that has a `key`, and to see how other Stories are handled while a setup Story is still open.
 argument-hint: "[key]"
+user-invocable: false
 ---
 
-# Sprint 0 and the setup Stories
+# The setup Stories
 
 First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 
-The foundation of a project settles "what to build, to what level, with what, and where" and gives it an empty project that runs. It is not a fixed sequence of steps: it is a set of **setup Stories** that `scrum init` puts at the front of the Product Backlog. They are ordinary Stories (`type` is `setup`, and `key` says which part of the foundation each one lays): they are pulled into a Sprint, implemented and accepted like any other. **The user decides which of them Sprint 0 does**; the rest wait in the Backlog and go into a later Sprint, alone or next to Stories of the product. Their dependencies keep the order sound, and the CLI enforces them.
+The foundation of a project settles "what to build, to what level, with what, and where" and gives it an empty project that runs. It is not a fixed sequence of steps: it is a set of **setup Stories** that `scrum init` puts at the front of the Product Backlog. They are ordinary Stories (`type` is `setup`, and `key` says which part of the foundation each one lays): they are pulled into a Sprint, implemented and accepted like any other. **The user decides which of them the first Sprint (Sprint 0) does** (see "Sprint 0" in `scrumkit:sprint-planning`); the rest wait in the Backlog and go into a later Sprint, alone or next to Stories of the product. Their dependencies keep the order sound, and the CLI enforces them.
 
 | key | Lays | Depends on | How | The user approves |
 | --- | --- | --- | --- | --- |
@@ -29,27 +30,6 @@ Besides these, the CLI makes every other Story wait for the part of the foundati
 
 `scrum status` lists the setup Stories and where each one stands.
 
-## Planning Sprint 0
-
-`scrumkit:sprint-planning` comes here when no Sprint has been done yet. Sprint 0 is planned like any Sprint (a Sprint Goal, a deadline, an approval), with these points:
-
-1. **Check the language.** The setup Stories were created in the project language when it is English, Japanese or Simplified Chinese. When they are in another language than `language` in `scrum/config.json` (any other language, or a project created by an older version), translate them before showing them to the user: see "Translating the preset texts".
-2. **Show the user the setup Stories** in a few lines each: what it settles and what it needs from them. Then recommend a scope and let them change it:
-   - By default, everything that is not blocked. `product-goal` is always in the first Sprint and comes first: nothing else can be decided without it.
-   - Ask what is not available yet. The usual case is **the cloud account**: then leave `cloud-env` and `release` in the Backlog, and tell the user what that means (see "While part of the foundation is missing").
-   - A user who wants to see business functionality early can stop Sprint 0 after `skeleton` (or even earlier) and take the rest along with the first Stories of the product.
-   - The order in `--stories` is the order of work: follow the dependencies in the table.
-3. Setup Stories come with default points for their relative complexity. Adjust the ones that are clearly different in this project before creating the Sprint (`scrum backlog update <id> points=8`; at least 1), and tell the user why. There is no Velocity to compare with yet, so judge the amount by the deadline instead: the design Stories need the user's time for decisions more than anything.
-4. A Sprint that does only setup Stories is numbered 0 by `scrum sprint create`, when it is the first one; the count of the other Sprints starts at 1. Sprint 0 shows its planned and completed points like any Sprint, but `scrum sprint velocity` leaves it out: its pace, set mostly by decisions, says little about later Sprints. A setup Story done in a later Sprint counts toward the Velocity of that Sprint.
-
-Sprint 0 then runs like every Sprint: `scrumkit:implement` takes the Stories one at a time, each is accepted, and the Sprint ends with its review and its Retrospective. In the review, the final regression covers what can run at that point; say plainly what does not exist yet.
-
-**Stories of the product appear during Sprint 0**: `product-goal` fills the Backlog with draft Stories. They can be refined while Sprint 0 is still running, so that the first Sprint of the product can be planned as soon as it ends.
-
-### Translating the preset texts
-
-Only for a project whose setup Stories, or whose `definition-of-ready.md` and `definition-of-done.md`, are not in the project language. For each setup Story that is not done, translate the title and the summary (`scrum backlog update <id> title="…" summary="…"`) and the text in `scrum/backlog/stories/<id>.md`; then the two files in `scrum/governance/`. Keep every checklist item as a `- [ ]` line, with the same number of items and the same meaning, and leave paths, keys and commands as they are. Do not touch what the user has already changed or approved without asking. Run `scrum validate` at the end.
-
 ## Doing a setup Story
 
 `scrumkit:implement` comes here for a Story with a `key`: `$ARGUMENTS` is the key. The Story goes through its own steps like any other (`scrum story start`, `scrum story step`), and its checklist in `scrum/backlog/stories/<id>.md` is its definition of done. What is special:
@@ -62,7 +42,7 @@ Only for a project whose setup Stories, or whose `definition-of-ready.md` and `d
 
 ### `definitions`
 
-`scrum/governance/definition-of-ready.md` and `definition-of-done.md` were already put in place with default values at initialization. When they are not in the project language, translate them first ("Translating the preset texts" above).
+`scrum/governance/definition-of-ready.md` and `definition-of-done.md` were already put in place with default values at initialization, in the project language.
 
 1. Show the user the content of both files, and explain item by item what each means and why it is needed.
 2. Ask the user whether they want to change anything. Conditions can be added, and adjustments can be made to suit this project; but the following items are the plugin's baseline and cannot be removed:
@@ -145,12 +125,3 @@ Setup Stories that are still open change how the other Stories are handled. `scr
 | `cloud-env` or `release` | There is no dev environment: Stories are accepted on a locally started stack. The DoD items about the environment (architecture changes deployed, released to its environment, E2E tests passing there) are `passed: null` with the note "No dev environment yet (<Story ID>); checked locally". The release pipeline stays switched off, and **nothing is promoted** to the next environment branch |
 
 The user accepted these gaps when they left the setup Story out, so do not ask about them for each Story; but name them in every acceptance result and in the Sprint report. In every Refinement and Sprint Planning, ask whether what was missing is available now, and recommend pulling the setup Story in as early as possible: problems that only show in CI or in the cloud get more expensive with every Story built before it.
-
-## A project from an older version
-
-Older versions recorded Sprint 0 as seven fixed steps in `scrum/state.json`. The first `scrum` command in such a project (or `scrum migrate`) turns every step and task that is still open into a setup Story; what was finished or skipped needs nothing. Then:
-
-1. Tell the user what changed: which setup Stories were created, and that they are now planned into a Sprint like any Story.
-2. For each created Story, check what really exists already (a step may have been half done) and note it in the Story text, so the work is not repeated.
-3. An open `setup/sprint-0` branch is merged into the development branch as before ("Merging Sprint 0" in the git skill) before the first setup Story starts.
-4. Continue with `scrumkit:sprint-planning`.

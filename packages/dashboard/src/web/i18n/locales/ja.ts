@@ -82,7 +82,7 @@ export const ja: Messages = {
     events_failed: 'アクティビティの記録を読み込めません',
   },
 
-  phase: { sprint0: 'Sprint 0', refinement: 'Backlog Refinement', sprint: 'Sprint サイクル' },
+  phase: { refinement: 'Backlog Refinement', sprint: 'Sprint サイクル' },
 
   stepStatus: { pending: '未着手', in_progress: '進行中', done: '完了', skipped: 'スキップ' },
 

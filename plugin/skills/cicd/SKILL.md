@@ -35,7 +35,7 @@ Where a reference says "the main branch", read **the production branch** (the la
 
 In order; if an earlier step fails, the later ones do not run:
 
-Triggers: every push to a Story branch (`story/*`), the Sprint 0 branch of older projects (`setup/*`) and a hotfix branch (`hotfix/*`), every pull request into an environment branch, and every push to an environment branch (the merge result is checked again before it is released). A push to an environment branch that changes only `scrum/` (process records, see "Process records" in the git skill) needs no CI run and no release: exclude it with a path filter (`paths-ignore: [scrum/**]` or the equivalent).
+Triggers: every push to a Story branch (`story/*`) and a hotfix branch (`hotfix/*`), every pull request into an environment branch, and every push to an environment branch (the merge result is checked again before it is released). A push to an environment branch that changes only `scrum/` (process records, see "Process records" in the git skill) needs no CI run and no release: exclude it with a path filter (`paths-ignore: [scrum/**]` or the equivalent).
 
 1. Install dependencies (from the lock file, so it is reproducible)
 2. Static analysis, format check, type check
@@ -68,7 +68,7 @@ Only when the user explicitly asks for infrastructure to be deployed by the pipe
 
 ### CD
 
-- What triggers a release to each environment: **each environment is released from its own environment branch** (`scrum config branches`), automatically on every push to that branch, that is, on every merge or promotion into it. The development branch releases to the dev environment (every Story is accepted there after its branch is merged); every following branch to its own environment; the production branch to production, and **a release to the production environment must have a manual approval step**. Story, Sprint 0 and hotfix branches are never released to an environment: CI only. A push that changes only `scrum/` is not released.
+- What triggers a release to each environment: **each environment is released from its own environment branch** (`scrum config branches`), automatically on every push to that branch, that is, on every merge or promotion into it. The development branch releases to the dev environment (every Story is accepted there after its branch is merged); every following branch to its own environment; the production branch to production, and **a release to the production environment must have a manual approval step**. Story and hotfix branches are never released to an environment: CI only. A push that changes only `scrum/` is not released.
 - Rebuild or promote the artifact: prefer building the image or package once and promoting the same artifact (by digest or version) through the environments when the CI service supports it; otherwise each environment branch builds from its own commit, which after a `--no-ff` promotion has the same tree as the branch it came from. Say which in `cicd.md`.
 - Release method: it must meet the zero-downtime requirements in the NFR (rolling update, blue-green, canary).
 - Database migrations, only when the project has a database whose schema they manage. Most releases change no schema, so **a migration is not a step of its own**: the job that releases or checks the new version first applies the pending migrations, and does nothing when there are none. Decide "pending" by comparing the migration files with the ones recorded in the database (what migration tools do), not by the files changed in the push: that misses a migration whose earlier release failed. Use a separate `migrate` job only when it needs something the other job cannot have (its own permissions, network or approval), and write the reason in `cicd.md`. Decide when they run relative to the traffic switch, and how rollback is guaranteed.
@@ -137,7 +137,7 @@ Then tell the user in a few sentences what runs when, how a release reaches prod
 
 ## Before the environment exists
 
-The setup is done in two setup Stories, because the cloud environment may come later than the code (see `scrumkit:sprint0`):
+The setup is done in two setup Stories, because the cloud environment may come later than the code (see `scrumkit:setup-story`):
 
 - **`remote-ci`**: steps 1, 2, 4 and 6 of "Setup" as far as they need no cloud environment. Write the release pipeline too, but make sure a push to the development branch does not start it: put it behind one switch that is off (for example a repository variable `DEPLOY_ENABLED` the release jobs check), and write the switch into `cicd.md`. A release that fails on every merge hides real failures. When the CI service itself runs in the cloud account, nothing runs before `cloud-env`: put the checks into one command and run it locally before every merge.
 - **`release`**, once `cloud-env` has applied the IaC: the remaining steps of "Setup", and the switch turned on. The merge of that Story's branch then makes the first release, which its acceptance confirms.

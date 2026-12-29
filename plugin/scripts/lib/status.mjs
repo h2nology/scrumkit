@@ -26,10 +26,6 @@ export function computeNext(root) {
     };
   }
   const state = readState(root);
-  if (state.phase === 'sprint0') {
-    // Only read by the dashboard or a hook before any scrum command ran: the CLI migrates such a project by itself
-    return { skill: 'sprint0', reason: 'This project recorded Sprint 0 as fixed steps (an older version of the plugin). Run `scrum migrate` to turn the steps that are still open into setup Stories' };
-  }
   if (state.phase === 'refinement') {
     const items = readBacklog(root).items;
     const setup = items.filter((i) => i.key && i.status === 'ready');
@@ -99,7 +95,7 @@ export function buildStatus(root) {
   };
 }
 
-const PHASE = { sprint0: 'Sprint 0 (fixed steps of an older version)', refinement: 'Backlog Refinement', sprint: 'Sprint cycle' };
+const PHASE = { refinement: 'Backlog Refinement', sprint: 'Sprint cycle' };
 
 export function formatStatus(s) {
   if (!s.initialized) return `Not initialized yet.\nNext: /scrumkit:${s.next.skill}`;

@@ -15,11 +15,9 @@
     "phase": {
       "type": "string",
       "enum": [
-        "sprint0",
         "refinement",
         "sprint"
-      ],
-      "description": "sprint0 is only found in a project from before setup Stories existed; scrum migrate turns it into refinement"
+      ]
     },
     "sprint": {
       "type": [

@@ -55,7 +55,7 @@ test('the environment branches default to dev, test, main and can be configured'
   assert.match(scrum(dir, ['config', 'set', 'branches=dev,dev']).stderr, /listed twice/);
   assert.match(scrum(dir, ['config', 'set', 'branches=dev:x,test:x']).stderr, /two branches/);
   assert.match(scrum(dir, ['config', 'set', 'branches=story/main']).stderr, /prefix of the Story branches/);
-  assert.match(scrum(dir, ['config', 'set', 'branches=dev,setup/x']).stderr, /prefix of the Sprint 0 branches/);
+  assert.match(scrum(dir, ['config', 'set', 'branches=dev,hotfix/x']).stderr, /prefix of the hotfix branches/);
   assert.match(scrum(dir, ['config', 'set', 'promotion=rebase']).stderr, /promotion must be one of/);
   assert.match(scrum(dir, ['config', 'set', 'mainBranch=main']).stderr, /replaced by branches/);
 });
@@ -251,38 +251,6 @@ test('a setup Story can be removed only when the project can do without it', () 
   assert.match(remove(a, '--reason', 'x').stderr, new RegExp(`${b} depend on it`));
   assert.equal(remove(b, '--reason', 'Duplicate').code, 0);
   assert.equal(remove(a, '--reason', 'Duplicate').code, 0);
-});
-
-test('the fixed Sprint 0 steps of an older project become setup Stories', () => {
-  const dir = tmpProject();
-  const file = path.join(dir, 'scrum/state.json');
-  const legacy = (over) => fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), ...over }));
-  const done = { 'product-goal': 'done', nfr: 'done', 'tech-foundation': 'done', 'ui-theme': 'skipped', constitution: 'skipped', definitions: 'done' };
-
-  // In the middle of the last step, with the deployment deferred
-  legacy({ phase: 'sprint0', sprint0: { ...done, environment: 'in_progress' }, sprint0Tasks: { environment: { architecture: 'done', iac: 'done', diagram: 'done', cicd: 'done', skeleton: 'in_progress', cloud: 'deferred' } }, deploymentStory: 'US-001' });
-  const r = scrum(dir, ['status', '--json']);
-  assert.match(r.stderr, /now setup Stories/);
-  assert.deepEqual(r.json().setup.map((x) => x.key), ['skeleton', 'remote-ci', 'cloud-env', 'release']);
-  const state = scrum(dir, ['state', 'get']).json();
-  assert.deepEqual([state.phase, state.sprint0, state.sprint0Tasks, state.deploymentStory], ['refinement', undefined, undefined, undefined]);
-  // Only what is still open is waited for
-  const items = scrum(dir, ['backlog', 'list', '--json']).json();
-  assert.deepEqual(items.map((i) => i.dependsOn), [[], ['US-001'], [], ['US-003', 'US-002']]);
-  assert.equal(scrum(dir, ['migrate']).stdout.trim(), 'Nothing to migrate');
-  assert.equal(scrum(dir, ['validate']).code, 0);
-
-  // A project that finished Sprint 0 gets no Stories, and one without the cloud none for it
-  const finished = tmpProject();
-  fs.writeFileSync(path.join(finished, 'scrum/state.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(finished, 'scrum/state.json'), 'utf8')), phase: 'refinement', sprint0: { ...done, environment: 'done' } }));
-  assert.match(scrum(finished, ['migrate']).stdout, /nothing is left to do/);
-  assert.equal(scrum(finished, ['backlog', 'list', '--json']).json().length, 0);
-  const local = tmpProject();
-  scrum(local, ['config', 'set', 'usesCloud=false', 'language=ja']);
-  fs.writeFileSync(path.join(local, 'scrum/state.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(local, 'scrum/state.json'), 'utf8')), phase: 'sprint0', sprint0: { ...done, environment: 'pending' } }));
-  const localSetup = scrum(local, ['status', '--json']).json().setup;
-  assert.deepEqual(localSetup.map((x) => x.key), ['architecture', 'cicd-design', 'skeleton', 'remote-ci']);
-  assert.match(localSetup[0].title, /[\u3040-\u30ff]/, 'created in the project language');
 });
 
 test('a Story that does not meet the Definition of Ready cannot be set to ready', () => {

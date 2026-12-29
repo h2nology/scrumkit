@@ -1,7 +1,7 @@
 {
   "criteriaHeading": "Acceptance criteria",
   "notesHeading": "Notes",
-  "note": "A setup Story (`{key}`): it lays part of the project's foundation and is done as described in the sprint0 skill.",
+  "note": "A setup Story (`{key}`): it lays part of the project's foundation and is done as described in the setup-story skill.",
   "stories": {
     "product-goal": {
       "title": "Product Goal and initial Product Backlog",

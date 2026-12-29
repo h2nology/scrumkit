@@ -1,7 +1,7 @@
 {
   "criteriaHeading": "验收标准",
   "notesHeading": "备注",
-  "note": "这是一个基础搭建 Story（`{key}`）：它为项目打基础，按 sprint0 skill 里的说明来做。",
+  "note": "这是一个基础搭建 Story（`{key}`）：它为项目打基础，按 setup-story skill 里的说明来做。",
   "stories": {
     "product-goal": {
       "title": "Product Goal 和初始 Product Backlog",

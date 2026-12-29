@@ -42,7 +42,7 @@ When the user rejects the merge, the Story goes back to `tdd` (`scrum story reop
 
 Confirm CI passed on the merge commit of the development branch, and that CI/CD released that commit to its environment (`scrum config branches` gives the environment) and the smoke tests passed there. Check the version the environment reports, not only that a release ran. When there is no cloud environment, run the checks locally on the merge commit and say so.
 
-**While there is no dev environment yet** (`scrum status` shows the setup Story `cloud-env` or `release` still open), accept the Story locally in this way, as described in "While part of the foundation is missing" in `scrumkit:sprint0`.
+**While there is no dev environment yet** (`scrum status` shows the setup Story `cloud-env` or `release` still open), accept the Story locally in this way, as described in "While part of the foundation is missing" in `scrumkit:setup-story`.
 
 **Mobile app**: the environment's version only covers the backend. Also get a test build of the app made from the merge commit and pointing at that environment: the one the pipeline produced, or, when it produces none, build it locally from a clean checkout of that commit and say so. Confirm the app's version, build number and commit. A release to the app stores is not part of acceptance.
 
@@ -76,7 +76,7 @@ Check **every item** in `definition-of-done.md` (including the ones the user add
 | Merged into the development branch | `git status` is clean, and the Story branch's latest commit is contained in the development branch (`git merge-base --is-ancestor <Story branch commit> origin/<development branch>`) |
 
 - Record other items that cannot be confirmed (for example, CI is not set up yet) as `passed: null` and state the reason in `note`. **Cannot be confirmed does not mean passed.** Tell the user about these items explicitly and let them decide whether to accept them.
-- While a setup Story is still open, the items it provides are `passed: null` with the note given in "While part of the foundation is missing" in `scrumkit:sprint0` (no CI before `remote-ci`, no dev environment before `release`). The user accepted this when they left the setup Story out, so do not ask about it for each Story, but name it in every result.
+- While a setup Story is still open, the items it provides are `passed: null` with the note given in "While part of the foundation is missing" in `scrumkit:setup-story` (no CI before `remote-ci`, no dev environment before `release`). The user accepted this when they left the setup Story out, so do not ask about it for each Story, but name it in every result.
 - Record items that do not apply to what the Story changes (for example, UI review for a Story that changes no pages; unit tests, code review and CI for a Story that changes no code) as passed, with "not applicable" and the reason in `note`. What applies follows from `changes`, not from how small the Story looks.
 
 ## 7. Record the result
@@ -119,7 +119,7 @@ Add or update this Story's entry in `scrum/sprints/sprint-NN/acceptance.json` (s
 
 ## 8. Ask the user, then mark it
 
-A setup Story (it has a `key`) whose every deliverable the user already approved while it was made needs no second approval here: those approvals are the acceptance (see "Doing a setup Story" in `scrumkit:sprint0`). Record the result, tell the user, and mark it done.
+A setup Story (it has a `key`) whose every deliverable the user already approved while it was made needs no second approval here: those approvals are the acceptance (see "Doing a setup Story" in `scrumkit:setup-story`). Record the result, tell the user, and mark it done.
 
 Tell the user the result in a few sentences: the scenarios or the checklist items, the DoD items, anything not confirmable, and the entry point of the dev environment, where they can try the Story (for a mobile app, how to install the accepted test build). Then request approval (type `story`, title `<id> acceptance`, the artifact `acceptance.json`, `--story <id>`). The user may try it and give feedback:
 

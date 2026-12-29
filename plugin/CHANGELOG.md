@@ -8,6 +8,11 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ### Changed
 
+- The `sprint0` skill is now `setup-story`: it says how a setup Story is done, in whichever Sprint it is planned, and is no longer in the `/` menu (setup Stories are reached with `/scrumkit:next` or `/scrumkit:implement`). How Sprint 0 is planned moved to the `sprint-planning` skill, and how the preset texts are translated to the `init` skill. A project initialized earlier still names the `sprint0` skill in the text of its setup Stories; read it as `setup-story`.
+
+### Removed
+
+- The migration of projects that recorded Sprint 0 as seven fixed steps (0.2.x and earlier): the CLI no longer turns those steps into setup Stories, `state.json` no longer accepts the phase `sprint0`, and `setup/` is no longer a reserved branch prefix. Such a project has to be upgraded with 0.3.x first. `scrum migrate` still gives setup Stories without points their default.
 - Setup Stories have points. Each comes with a default estimate that can be adjusted in Sprint Planning, and counts toward the planned points and the Velocity of the Sprint that does it. Before, they had 0 points, so a later Sprint that did some of them looked emptier than it was and lowered the Velocity.
 - Sprint 0 is never part of the Velocity history used for planning. Its planned and completed points are still shown.
 - `scrum backlog update` refuses to change the points of any Story that is in a Sprint or done, so the planned points and the Velocity stay consistent. A Story that returns to the Backlog can be estimated again.

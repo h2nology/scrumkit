@@ -58,7 +58,6 @@ The skills of the individual phases can also be called on their own, for example
 | `/scrumkit:refinement [Story ID...]` | To refine particular Backlog items |
 | `/scrumkit:product-goal` | To add new requirements to the Backlog |
 | `/scrumkit:constitution [rule]` | To add or change the rules the project must follow (the "Constitution") |
-| `/scrumkit:sprint0 [key]` | To redo one of the setup Stories of Sprint 0 |
 | `/scrumkit:implement [Story ID]` | To choose which Story to implement first |
 
 You rarely need to remember these: with `/scrumkit:next` or "continue", Claude picks the right skill itself.

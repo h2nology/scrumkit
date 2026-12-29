@@ -19,7 +19,7 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
    ```
    The project name comes from the argument `$ARGUMENTS`; when there is no argument, ask the user or use the directory name. It can be run repeatedly; existing files are not overwritten.
 
-   The plugin ships these texts in English, Japanese (`ja`) and Simplified Chinese (`zh-CN`). For any other language they are created in English: translate them now, before the user opens the dashboard, as described in "Translating the preset texts" in `scrumkit:sprint0`.
+   The plugin ships these texts in English, Japanese (`ja`) and Simplified Chinese (`zh-CN`). For any other language they are created in English: translate them now, before the user opens the dashboard. For each setup Story, translate the title and the summary (`scrum backlog update <id> title="…" summary="…"`) and the text in `scrum/backlog/stories/<id>.md`; then `definition-of-ready.md` and `definition-of-done.md` in `scrum/governance/`. Keep every checklist item as a `- [ ]` line, with the same number of items and the same meaning, and leave paths, keys and commands as they are. Run `scrum validate` at the end.
 4. If this is a project that already has code, tell the user: the scrumkit plugin is currently designed for projects starting from scratch, and the upcoming Sprint 0 will organize things on the premise of the existing code (technology selection follows the current state, with ADRs written retroactively); let them decide whether to continue.
 5. Commit once following the rules of the git skill (`chore: initialize the scrumkit plugin`).
 6. Tell the user:

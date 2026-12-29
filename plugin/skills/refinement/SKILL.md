@@ -12,7 +12,7 @@ Goal: refine the items to the point where they "can be pulled straight into a Sp
 
 ## Which items to refine
 
-The **setup Stories** (the ones with a `key`; `scrum status` lists them) are ready from the start and are not refined: their acceptance criteria are fixed. When some of them are still open, ask whether what they were waiting for is available now (see "While part of the foundation is missing" in `scrumkit:sprint0`). A Story of the product does not need them in its `dependsOn`: the CLI already makes it wait for the definitions, for the project skeleton when it changes code, and for the UI theme when it changes how pages look.
+The **setup Stories** (the ones with a `key`; `scrum status` lists them) are ready from the start and are not refined: their acceptance criteria are fixed. When some of them are still open, ask whether what they were waiting for is available now (see "While part of the foundation is missing" in `scrumkit:setup-story`). A Story of the product does not need them in its `dependsOn`: the CLI already makes it wait for the definitions, for the project skeleton when it changes code, and for the UI theme when it changes how pages look.
 
 Use `scrum backlog list` to see the current order. Start from the first `draft` item, and refine enough for one to two Sprints (refer to `scrum sprint velocity`; for the first Sprint, when there is no reference value, refine three to five). There is no rush to refine the items further down; the requirements will still change.
 

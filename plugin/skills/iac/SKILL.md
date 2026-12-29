@@ -164,7 +164,7 @@ After approval, **run the command from the request exactly as written**, in the 
 
 ## Before the dev environment exists
 
-Until the setup Story `cloud-env` is done (`scrum status` shows it), nothing can be applied: do "Write the IaC" only, and see "While part of the foundation is missing" in `scrumkit:sprint0`.
+Until the setup Story `cloud-env` is done (`scrum status` shows it), nothing can be applied: do "Write the IaC" only, and see "While part of the foundation is missing" in `scrumkit:setup-story`.
 
 ## Additional things to do on the first setup
 

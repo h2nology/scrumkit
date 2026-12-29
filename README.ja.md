@@ -58,7 +58,6 @@ Claude Code で `/scrumkit:` と入力し、下記のコマンドが表示され
 | `/scrumkit:refinement [Story ID...]` | 特定の Backlog 項目を詳細化したいとき |
 | `/scrumkit:product-goal` | Backlog に新しい要件を追加したいとき |
 | `/scrumkit:constitution [ルール]` | プロジェクトで必ず守るルール（「憲法」）を追加・変更したいとき |
-| `/scrumkit:sprint0 [key]` | Sprint 0 の基盤づくりの Story をやり直したいとき |
 | `/scrumkit:implement [Story ID]` | 先に実装する Story を指定したいとき |
 
 普段は覚えておく必要はありません。`/scrumkit:next` か「続けて」で、Claude が適切な skill を選びます。

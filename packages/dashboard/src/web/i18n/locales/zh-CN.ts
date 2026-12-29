@@ -82,7 +82,7 @@ export const zhCN: Messages = {
     events_failed: '无法读取活动记录',
   },
 
-  phase: { sprint0: 'Sprint 0', refinement: 'Backlog Refinement', sprint: 'Sprint 循环' },
+  phase: { refinement: 'Backlog Refinement', sprint: 'Sprint 循环' },
 
   stepStatus: { pending: '未开始', in_progress: '进行中', done: '完成', skipped: '跳过' },
 

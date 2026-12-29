@@ -154,10 +154,6 @@ describe('activity feed', () => {
     expect(describeEvent(e, tr['zh-CN'], ctx)).toBe('US-001\uff1a\u4ee3\u7801\u5ba1\u67e5');
     expect(describeEvent(e, tr.ja, ctx)).toBe('US-001\uff1a\u30b3\u30fc\u30c9\u30ec\u30d3\u30e5\u30fc');
 
-    // An event of an older project that the page no longer rebuilds keeps its text
-    const s0 = { type: 'sprint0.step', step: 'ui-theme', status: 'done', message: 'Sprint 0 / ui-theme: done' };
-    expect(new Set(all(s0))).toEqual(new Set(['Sprint 0 / ui-theme: done']));
-
     const sp = { type: 'sprint.step', sprint: 2, step: 'acceptance', message: 'Sprint 2: acceptance' };
     expect(describeEvent(sp, tr.en, ctx)).toBe('Sprint 2: Sprint Review');
     expect(describeEvent(sp, tr['zh-CN'], ctx)).toBe('Sprint 2\uff1aSprint Review');

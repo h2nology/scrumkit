@@ -38,9 +38,9 @@ test('the READMEs tell users to call skills, not the scrum CLI', () => {
 });
 
 // Skills in the / menu: commands, and the parts of the process a user starts on their own.
-const FOR_USERS = ['acceptance', 'commit', 'config', 'constitution', 'dashboard', 'implement', 'init', 'next', 'product-goal', 'refinement', 'retrospective', 'sprint-planning', 'sprint0', 'status'];
+const FOR_USERS = ['acceptance', 'commit', 'config', 'constitution', 'dashboard', 'implement', 'init', 'next', 'product-goal', 'refinement', 'retrospective', 'sprint-planning', 'status'];
 // Steps that other skills, or Claude itself, call; hidden from the / menu.
-const INTERNAL = ['api-design', 'architecture', 'cicd', 'code-review', 'db-design', 'e2e', 'git', 'iac', 'mockup', 'nfr', 'sprint-report', 'tdd', 'tech-selection', 'ui-design', 'ui-review'];
+const INTERNAL = ['api-design', 'architecture', 'cicd', 'code-review', 'db-design', 'e2e', 'git', 'iac', 'mockup', 'nfr', 'setup-story', 'sprint-report', 'tdd', 'tech-selection', 'ui-design', 'ui-review'];
 const frontmatter = (skill) => fs.readFileSync(path.join(plugin, 'skills', skill, 'SKILL.md'), 'utf8').split(/^---$/m)[1];
 
 test('every skill is either for users or internal', () => {

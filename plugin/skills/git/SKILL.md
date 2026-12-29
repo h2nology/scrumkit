@@ -112,10 +112,6 @@ Each Story branch is merged into the **development branch** (the first of `scrum
 
 When the acceptance finds a defect after the merge, fix it on the same Story branch (merge the latest development branch into it first) and merge again in the same way; each merge needs its own `merge` approval. Delete a Story branch (local and remote) only after the Story is done and the user agrees.
 
-### Merging Sprint 0
-
-Only in a project from an older version, where Sprint 0 was done on one branch: `setup/sprint-0` is merged into the development branch in the same way, with the title `Sprint 0: <Product Goal in a few words>`, before its first setup Story starts.
-
 ## Promotion
 
 Promotion moves what is on one environment branch to **the next one** in `scrum config branches` (dev → test, test → main), so that CI/CD releases it to the next environment. It is not part of the Sprint cycle: do it when the user asks for it, typically after a Sprint Review, after the testers sign the test environment off, or before a release. Never skip a branch (dev → main), and never promote from a Story branch.

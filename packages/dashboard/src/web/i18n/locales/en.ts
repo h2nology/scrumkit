@@ -82,7 +82,7 @@ export const en = {
     events_failed: 'Could not read the activity log',
   },
 
-  phase: { sprint0: 'Sprint 0', refinement: 'Backlog Refinement', sprint: 'Sprint cycle' },
+  phase: { refinement: 'Backlog Refinement', sprint: 'Sprint cycle' },
 
   stepStatus: { pending: 'Not started', in_progress: 'In progress', done: 'Done', skipped: 'Skipped' },
 

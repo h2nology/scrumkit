@@ -14,7 +14,19 @@ First read `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md`.
 
 ## Sprint 0
 
-When no Sprint has been done yet (`scrum next --json` returns `setup`), the Backlog holds only the setup Stories: the project's foundation. Read "Planning Sprint 0" in `scrumkit:sprint0` first; the steps below then apply with what it says.
+When no Sprint has been done yet (`scrum next --json` returns `setup`), the Backlog holds only the setup Stories: the project's foundation (the table in `scrumkit:setup-story` says what each one lays and what it depends on). Sprint 0 is planned like any Sprint (a Sprint Goal, a deadline, an approval); the steps below apply with these points:
+
+1. **Show the user the setup Stories** in a few lines each: what it settles and what it needs from them. Then recommend a scope and let them change it:
+   - By default, everything that is not blocked. `product-goal` is always in the first Sprint and comes first: nothing else can be decided without it.
+   - Ask what is not available yet. The usual case is **the cloud account**: then leave `cloud-env` and `release` in the Backlog, and tell the user what that means (see "While part of the foundation is missing" in `scrumkit:setup-story`).
+   - A user who wants to see business functionality early can stop Sprint 0 after `skeleton` (or even earlier) and take the rest along with the first Stories of the product.
+   - The order in `--stories` is the order of work: follow the dependencies in the table.
+2. Setup Stories come with default points for their relative complexity. Adjust the ones that are clearly different in this project before creating the Sprint (`scrum backlog update <id> points=8`; at least 1), and tell the user why. There is no Velocity to compare with yet, so judge the amount by the deadline instead: the design Stories need the user's time for decisions more than anything.
+3. A Sprint that does only setup Stories is numbered 0 by `scrum sprint create`, when it is the first one; the count of the other Sprints starts at 1. Sprint 0 shows its planned and completed points like any Sprint, but `scrum sprint velocity` leaves it out: its pace, set mostly by decisions, says little about later Sprints. A setup Story done in a later Sprint counts toward the Velocity of that Sprint.
+
+Sprint 0 then runs like every Sprint: `scrumkit:implement` takes the Stories one at a time, each is accepted, and the Sprint ends with its review and its Retrospective. In the review, the final regression covers what can run at that point; say plainly what does not exist yet.
+
+**Stories of the product appear during Sprint 0**: `product-goal` fills the Backlog with draft Stories. They can be refined while Sprint 0 is still running, so that the first Sprint of the product can be planned as soon as it ends.
 
 ## 1. Prepare
 
@@ -40,7 +52,7 @@ Look at what the first few Stories at the top of the Backlog can achieve togethe
 - Select from the front of the Backlog in order, choosing those that contribute to the Sprint Goal. Stories unrelated to the goal can be left for later even if they are near the front; but if you are going to skip one near the front, explain the reason to the user.
 - **Amount**: refer to the average Velocity of the last three Sprints, and do not exceed it. Setup Stories have points and count like any other. While there is no reference value (Sprint 0, and the first Sprint after it), be conservative (around three Stories of the product); it is better to finish early and then add more. When the previous Sprint had unfinished Stories, be even more conservative this time.
 - **Dependencies**: the Stories that are depended on must already be complete, or be pulled in and placed earlier.
-- **Setup Stories**: when `scrum status` shows setup Stories that are still open, ask the user whether what they were waiting for is available now (the cloud account, for example). When it is, recommend pulling them in now, before the Stories of the product (check first that their default points fit this project, and adjust them with `scrum backlog update <id> points=…` if not), so those are checked by CI and accepted on the real environment. When it is not, say what this Sprint's Stories will do without (see "While part of the foundation is missing" in `scrumkit:sprint0`). `scrum sprint create` refuses a Story whose part of the foundation is neither done nor earlier in the Sprint.
+- **Setup Stories**: when `scrum status` shows setup Stories that are still open, ask the user whether what they were waiting for is available now (the cloud account, for example). When it is, recommend pulling them in now, before the Stories of the product (check first that their default points fit this project, and adjust them with `scrum backlog update <id> points=…` if not), so those are checked by CI and accepted on the real environment. When it is not, say what this Sprint's Stories will do without (see "While part of the foundation is missing" in `scrumkit:setup-story`). `scrum sprint create` refuses a Story whose part of the foundation is neither done nor earlier in the Sprint.
 - **Order**: do the high-risk ones and the ones other Stories depend on first.
 
 ## 4. Set the deadline

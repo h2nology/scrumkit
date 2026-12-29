@@ -64,7 +64,7 @@ One entry per pipeline definition file. List the jobs in the order they run; `ne
 pipelines:
   - name: CI
     file: .github/workflows/ci.yml
-    on: [pull request, push to story/*, push to setup/*, push to hotfix/*, push to dev, push to test, push to main]
+    on: [pull request, push to story/*, push to hotfix/*, push to dev, push to test, push to main]
     jobs:
       - { name: install, kind: install, run: pnpm install --frozen-lockfile }
       - { name: lint, kind: lint, run: pnpm lint && pnpm typecheck, needs: [install], required: true }

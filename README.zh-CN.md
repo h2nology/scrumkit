@@ -58,7 +58,6 @@ claude plugin install scrumkit@h2nology
 | `/scrumkit:refinement [Story ID...]` | 想细化某几条 Backlog 项时 |
 | `/scrumkit:product-goal` | 想往 Backlog 里加入新的需求时 |
 | `/scrumkit:constitution [规则]` | 想增加或修改项目必须遵守的规则（“宪法”）时 |
-| `/scrumkit:sprint0 [key]` | 想重做 Sprint 0 的某个基础搭建 Story 时 |
 | `/scrumkit:implement [Story ID]` | 想指定先实现哪个 Story 时 |
 
 通常不需要记这些：用 `/scrumkit:next` 或说“继续”，Claude 会自己选择合适的 skill。

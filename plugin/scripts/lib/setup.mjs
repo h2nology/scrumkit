@@ -3,7 +3,7 @@
 // wait for a later Sprint; their dependencies keep the order sound.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PLUGIN_ROOT, SCHEMA_VERSION, ScrumError, appendEvent, files, now, readConfig, readJson, readState, writeFileAtomic, writeJson, writeState } from './store.mjs';
+import { PLUGIN_ROOT, SCHEMA_VERSION, ScrumError, appendEvent, files, now, readConfig, readJson, writeFileAtomic, writeJson } from './store.mjs';
 import { normalizeChanges, normalizeSteps } from './backlog.mjs';
 import { presetLanguage } from './language.mjs';
 
@@ -129,41 +129,6 @@ export function estimateSetupStories(root) {
   writeJson(files.backlog(root), backlog, 'backlog');
   appendEvent(root, { type: 'setup.estimated', message: `Gave the setup Stories in the Backlog their default points: ${changed.map((i) => `${i.id} ${i.points}`).join(', ')}` });
   return changed;
-}
-
-// A project from before setup Stories existed recorded Sprint 0 as fixed steps with tasks inside them.
-const LEGACY_STEP_KEYS = { 'product-goal': 'product-goal', nfr: 'nfr', 'tech-foundation': 'tech-selection', 'ui-theme': 'ui-theme', constitution: 'constitution', definitions: 'definitions' };
-const LEGACY_TASK_KEYS = { architecture: 'architecture', iac: 'architecture', diagram: 'architecture', cicd: 'cicd-design', skeleton: 'skeleton', 'local-checks': 'skeleton', remote: 'remote-ci', ci: 'remote-ci', cloud: 'cloud-env', release: 'release' };
-const CLOSED = ['done', 'skipped'];
-
-/**
- * Turn the fixed Sprint 0 steps of an older project into setup Stories: what is finished or was skipped
- * needs nothing; every step or task still open becomes a Story. Returns null when there is nothing to migrate.
- */
-export function migrateSprint0(root) {
-  const state = readState(root);
-  if (!state.sprint0 && !state.sprint0Tasks && state.deploymentStory === undefined && state.phase !== 'sprint0') return null;
-  const config = readConfig(root);
-  const steps = state.sprint0 ?? {};
-  const open = new Set();
-  if (state.phase === 'sprint0' || Object.values(state.sprint0Tasks?.environment ?? {}).includes('deferred')) {
-    for (const [step, key] of Object.entries(LEGACY_STEP_KEYS)) if (!CLOSED.includes(steps[step])) open.add(key);
-    const tasks = state.sprint0Tasks?.environment ?? {};
-    for (const [task, key] of Object.entries(LEGACY_TASK_KEYS)) {
-      // A task without a record follows its step, as it did before
-      const status = tasks[task] ?? (CLOSED.includes(steps.environment) ? 'done' : 'pending');
-      if (!CLOSED.includes(status)) open.add(key);
-    }
-    for (const key of [...open]) if (setupRemovable(key, config) && BY_KEY.get(key).optional !== true) open.delete(key);
-  }
-  delete state.sprint0;
-  delete state.sprint0Tasks;
-  delete state.deploymentStory;
-  if (state.phase === 'sprint0') state.phase = 'refinement';
-  writeState(root, state);
-  const added = addSetupStories(root, [...open]);
-  appendEvent(root, { type: 'setup.migrated', message: `Sprint 0 is now made of setup Stories${added.length ? `: ${added.map((i) => `${i.id} ${i.title}`).join('; ')}` : '; all of its steps were finished'}` });
-  return { added };
 }
 
 /**

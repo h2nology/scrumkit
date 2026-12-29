@@ -9,7 +9,7 @@ export const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.u
 
 export class ScrumError extends Error {}
 
-// The environment branches, from development to production. A Story branch (and the Sprint 0 branch) is cut
+// The environment branches, from development to production. A Story branch is cut
 // from the first and merged back into it; a change is promoted one branch at a time; the last one is what production runs.
 export const DEFAULT_BRANCHES = [
   { name: 'dev', environment: 'dev' },
@@ -18,7 +18,7 @@ export const DEFAULT_BRANCHES = [
 ];
 export const PROMOTION_WAYS = ['pull-request', 'merge'];
 // The prefixes of the branches work is done on; an environment branch cannot start with one of them.
-const WORK_BRANCH_KINDS = { 'story/': 'Story', 'setup/': 'Sprint 0', 'hotfix/': 'hotfix' };
+const WORK_BRANCH_KINDS = { 'story/': 'Story', 'hotfix/': 'hotfix' };
 const WORK_BRANCH_PREFIXES = Object.keys(WORK_BRANCH_KINDS);
 
 /** The project's environment branches: `branches` in the config, else a project from before it existed (`mainBranch` only), else the default. */

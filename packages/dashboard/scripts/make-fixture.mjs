@@ -2,9 +2,10 @@
 // Generates a realistic sample project with the plugin's scrum CLI, for the tests and for checking the dashboard by hand.
 // Usage: node scripts/make-fixture.mjs [target directory]   (a temporary directory is created when omitted)
 //
-// The data is English, like a project whose language is "en". A few strings are deliberately Chinese or Japanese
-// (written as \u escapes so this file stays ASCII) to keep non-ASCII rendering, Gherkin keywords in other
-// languages and free-text passthrough exercised.
+// The project language is "en", and most of the data is English. The Stories the product team wrote and the Story
+// Map are Chinese, as the team of such a project would write them whatever the language of the tooling: this is
+// what the Backlog and the Story Map board are looked at with. A few more strings are Chinese or Japanese (written
+// as \u escapes) to keep non-ASCII rendering, Gherkin keywords in other languages and free-text passthrough exercised.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -342,9 +343,6 @@ accessPatterns:
 `;
 
 // ---- Non-ASCII samples ----
-// Japanese Story: "Export scores to Excel" / "As a teacher, I want to export the scores to Excel."
-const JA_STORY_TITLE = '\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8';
-const JA_STORY_SUMMARY = '\u8b1b\u5e2b\u3068\u3057\u3066\u3001\u6210\u7e3e\u3092 Excel \u306b\u30a8\u30af\u30b9\u30dd\u30fc\u30c8\u3057\u305f\u3044\u3002';
 // Chinese note written by the agent: "The mockup for US-016 is ready and waiting for approval"
 const ZH_NOTE = 'US-016 \u7684 mockup \u5df2\u751f\u6210\uff0c\u7b49\u5f85\u786e\u8ba4';
 // Chinese theme name ("Calm Blue") shown next to the English one.
@@ -509,21 +507,40 @@ export function makeFixture(target) {
   // ---- Backlog ----
   const setupIds = JSON.parse(fs.readFileSync(path.join(root, 'scrum', 'backlog', 'backlog.json'), 'utf8')).items.filter((i) => i.key).map((i) => i.id);
   const SETUP = setupIds.length;
+  // [title, summary, persona, activity, release]. The first six are the ones the Sprints below work on.
   const stories = [
-    ['Teacher creates an exam', 'As a teacher, I want to create an exam and set its duration so that I can publish it to students.', 'teacher', 'prepare', 'mvp'],
-    ['Teacher adds single-choice questions', 'As a teacher, I want to add single-choice questions to an exam.', 'teacher', 'prepare', 'mvp'],
-    ['Student takes an exam', 'As a student, I want to answer and submit within the time limit.', 'student', 'take', 'mvp'],
-    ['Exam countdown and automatic submission', 'As a student, I want to see the time left and have my answers submitted automatically when time is up.', 'student', 'take', 'mvp'],
-    ['Student views the score', 'As a student, I want to see my score after submitting.', 'student', 'review', 'mvp'],
-    ['Teacher views the score summary', 'As a teacher, I want to see the scores of all students.', 'teacher', 'review', 'mvp'],
-    ['Resume answering after a disconnect', 'As a student, I want to keep answering after the connection comes back.', 'student', 'take', 'mvp'],
-    [JA_STORY_TITLE, JA_STORY_SUMMARY, 'teacher', 'review', 'later'],
+    ['教师创建考试', '作为教师，我想创建一场考试并设定时长，以便发布给学生。', 'teacher', 'prepare', 'mvp'],
+    ['教师添加单选题', '作为教师，我想给考试添加单选题。', 'teacher', 'prepare', 'mvp'],
+    ['学生参加考试', '作为学生，我想在限定时间内作答并提交。', 'student', 'take', 'mvp'],
+    ['考试倒计时与自动交卷', '作为学生，我想看到剩余时间，并在时间到时自动提交我的答案。', 'student', 'take', 'mvp'],
+    ['学生查看成绩', '作为学生，我想在交卷后看到自己的成绩。', 'student', 'review', 'mvp'],
+    ['教师查看成绩汇总', '作为教师，我想看到所有学生的成绩。', 'teacher', 'review', 'mvp'],
+    ['断线后继续作答', '作为学生，我想在网络恢复后继续作答。', 'student', 'take', 'mvp'],
+    ['把成绩导出为 Excel', '作为教师，我想把成绩导出为 Excel。', 'teacher', 'review', 'later'],
     // No step of any happy path: it is in the Backlog, but not on the Story Map.
-    ['Move the database backups to another region', 'Keep the daily backups of the exam data in a second region, defined in the IaC.', null, null, 'later'],
+    ['把数据库备份迁移到另一个区域', '把考试数据的每日备份保存到第二个区域，并在 IaC 中定义。', null, null, 'later'],
+    // The rest of the long happy path: US-022 to US-038, all not refined yet.
+    ['导入学生名单', '作为教师，我想导入学生名单。', 'teacher', 'invite', 'mvp'],
+    ['发送邀请', '作为教师，我想向学生发送考试邀请。', 'teacher', 'invite', 'mvp'],
+    ['邀请邮件无法送达', '学生的邮箱地址无效或邮件被退回时，教师能看到哪些邀请没有送达。', 'teacher', 'invite', 'mvp'],
+    ['重新发送失败的邀请', '作为教师，我想对发送失败的邀请重新发送。', 'teacher', 'invite', 'mvp'],
+    ['改用短信通知学生', '作为教师，我想在邮件一直发不出去时改用短信通知学生。', 'teacher', 'invite', 'later'],
+    ['邀请链接过期后重新生成', '作为教师，我想给邀请链接已过期的学生重新生成邀请。', 'teacher', 'invite', 'later'],
+    ['自定义邀请邮件的内容', '作为教师，我想修改邀请邮件的标题和正文。', 'teacher', 'invite', 'later'],
+    ['打开邀请', '作为学生，我想打开收到的考试邀请。', 'student', 'signin', 'mvp'],
+    ['确认身份', '作为学生，我想在考试前确认自己的身份。', 'student', 'signin', 'mvp'],
+    ['身份确认失败', '学生的身份信息对不上时，看到原因并可以联系教师。', 'student', 'signin', 'mvp'],
+    ['阅读考试规则', '作为学生，我想在开始前阅读考试规则。', 'student', 'signin', 'mvp'],
+    ['批改主观题', '作为教师，我想批改主观题的答案。', 'teacher', 'grade', 'mvp'],
+    ['暂存未批改完的答卷', '作为教师，我想中途保存批改进度，之后接着批改。', 'teacher', 'grade', 'later'],
+    ['多位教师分工批改', '作为教师，我想把答卷分给几位教师分别批改。', 'teacher', 'grade', 'later'],
+    ['公布成绩', '作为教师，我想公布考试成绩。', 'teacher', 'grade', 'mvp'],
+    ['提出申诉', '作为学生，我想对成绩提出申诉。', 'student', 'appeal', 'mvp'],
+    ['查看申诉结果', '作为学生，我想看到申诉的处理结果。', 'student', 'appeal', 'mvp'],
   ];
   for (const [title, summary, persona, activity, release] of stories) {
     const item = json('backlog', 'add', '--title', title, '--summary', summary, ...(persona ? ['--persona', persona, '--activity', activity] : []), '--release', release);
-    write(`backlog/stories/${item.id}.md`, `# ${item.id} ${title}\n\n${summary}\n\n## Acceptance criteria\n\n- The normal flow works end to end\n- Invalid input gets a clear message\n- NFR-1 is met\n\n## Notes\n\n> Generated by the fixture.\n`);
+    write(`backlog/stories/${item.id}.md`, `# ${item.id} ${title}\n\n${summary}\n\n## 验收标准\n\n- 正常流程可以从头到尾走通\n- 输入无效时给出明确的提示\n- 满足 NFR-1\n\n## 备注\n\n> 由演示数据生成。\n`);
   }
   const feature = (id, title) => write(`backlog/features/${id}.feature`, `@${id}\nFeature: ${title}\n\n  Background:\n    Given the teacher "Ms. Wang" is signed in\n\n  Scenario: Normal flow\n    When she completes "${title}"\n    Then the page shows "Saved"\n    And the data is stored\n\n  @validation\n  Scenario Outline: Invalid input\n    When she enters a duration of <minutes> minutes\n    Then the page shows "<message>"\n\n    Examples:\n      | minutes | message                            |\n      | 0       | Duration must be greater than 0    |\n      | 1000    | Duration cannot be longer than 600 |\n`);
   // Each Story plans only the steps it needs (tdd and code-review are always added).
@@ -539,28 +556,48 @@ export function makeFixture(target) {
   ready('US-017', 2, 'result', 'ui-review');
   ready('US-018', 5, 'scores', 'mockup,design,ui-review');
 
+  // One long happy path (six activities, a step with several other Stories, Stories that follow another one) and a
+  // short one, so that the board shows how each of these looks.
   write('product/story-map.json', JSON.stringify({
     schemaVersion: 1,
     personas: [
-      { id: 'teacher', name: 'Teacher', description: 'Writes questions, publishes exams, reviews scores' },
-      { id: 'student', name: 'Student', description: 'Takes exams, checks scores' },
+      { id: 'teacher', name: '教师', description: '出题、发布考试、查看成绩' },
+      { id: 'student', name: '学生', description: '参加考试、查看成绩' },
     ],
     happyPaths: [
-      { id: 'exam', title: 'Hold an exam', description: 'A teacher creates an exam, adds its questions and publishes it. Students take the exam online within the time limit, and their answers are saved as they go.' },
-      { id: 'scores', title: 'Look at the scores', description: 'After an exam, every student sees their own score, and the teacher sees the scores of all students.' },
+      { id: 'exam', title: '举行一场考试', description: '教师创建考试、添加题目并发布。学生在限定时间内在线作答，答案会随时保存。' },
+      { id: 'scores', title: '查看成绩', description: '考试结束后，每个学生看到自己的成绩，教师看到所有学生的成绩。' },
     ],
     activities: [
-      { id: 'prepare', title: 'Prepare an exam', persona: 'teacher', happyPath: 'exam', steps: [
-        { id: 'create', title: 'Create the exam', description: 'The teacher creates an exam and sets its name, time limit and date. The exam is saved as a draft.', stories: ['US-013'], happyStory: 'US-013' },
-        { id: 'questions', title: 'Edit questions', description: 'The teacher adds single-choice questions with their answers, then publishes the exam.', stories: ['US-014'], happyStory: 'US-014' },
+      { id: 'invite', title: '邀请学生', persona: 'teacher', happyPath: 'exam', steps: [
+        { id: 'import', title: '导入学生名单', description: '教师上传学生名单，确认导入的人数和姓名无误。', stories: ['US-022'], happyStory: 'US-022' },
+        // US-025 deals with what US-024 brings up, and US-026 with what US-025 brings up; US-027 and US-028 are side by side with US-024.
+        { id: 'send', title: '发送邀请', description: '教师向名单上的学生发送考试邀请，并看到每封邀请的发送结果。', stories: ['US-023', 'US-024', 'US-025', 'US-026', 'US-027', 'US-028'], happyStory: 'US-023', follows: { 'US-025': 'US-024', 'US-026': 'US-025' } },
       ] },
-      { id: 'take', title: 'Take an exam', persona: 'student', happyPath: 'exam', steps: [
-        { id: 'answer', title: 'Answer', description: 'The student opens the exam and answers the questions one by one. Every answer is saved as it is given.', stories: ['US-015', 'US-019'], happyStory: 'US-015' },
-        { id: 'submit', title: 'Submit', description: 'The student submits the exam before the time is up and sees that the answers were received.', stories: ['US-016'], happyStory: 'US-016' },
+      { id: 'prepare', title: '准备考试', persona: 'teacher', happyPath: 'exam', steps: [
+        { id: 'create', title: '创建考试', description: '教师创建一场考试，设定名称、时长和日期。考试先保存为草稿。', stories: ['US-013'], happyStory: 'US-013' },
+        { id: 'questions', title: '编辑题目', description: '教师添加单选题及其答案，然后发布考试。', stories: ['US-014'], happyStory: 'US-014' },
       ] },
-      { id: 'review', title: 'Review scores', persona: null, happyPath: 'scores', steps: [
-        { id: 'own', title: 'Own score', description: 'The student opens the result and sees the score and which answers were right.', stories: ['US-017'], happyStory: 'US-017' },
-        { id: 'all', title: 'Score summary', description: 'The teacher sees the scores of all students of the exam in one table.', stories: ['US-018', 'US-020'], happyStory: 'US-018' },
+      { id: 'signin', title: '进入考场', persona: 'student', happyPath: 'exam', steps: [
+        { id: 'open', title: '打开邀请', description: '学生打开收到的邀请，看到考试的名称和时间。', stories: ['US-029'], happyStory: 'US-029' },
+        { id: 'identity', title: '确认身份', description: '学生确认自己的身份，之后才能进入考试。', stories: ['US-030', 'US-031'], happyStory: 'US-030' },
+        { id: 'rules', title: '阅读规则', description: '学生阅读考试规则，确认后开始考试。', stories: ['US-032'], happyStory: 'US-032' },
+      ] },
+      { id: 'take', title: '参加考试', persona: 'student', happyPath: 'exam', steps: [
+        { id: 'answer', title: '作答', description: '学生打开考试，逐题作答。每个答案在作答时就会保存。', stories: ['US-015', 'US-019'], happyStory: 'US-015' },
+        { id: 'submit', title: '交卷', description: '学生在时间结束前交卷，并看到答案已被收到。', stories: ['US-016'], happyStory: 'US-016' },
+      ] },
+      { id: 'grade', title: '批改答卷', persona: 'teacher', happyPath: 'exam', steps: [
+        { id: 'open-questions', title: '批改主观题', description: '教师逐份批改主观题的答案并给出分数。', stories: ['US-033', 'US-034', 'US-035'], happyStory: 'US-033' },
+        { id: 'publish', title: '公布成绩', description: '教师确认全部批改完成后，向学生公布成绩。', stories: ['US-036'], happyStory: 'US-036' },
+      ] },
+      { id: 'appeal', title: '处理申诉', persona: 'student', happyPath: 'exam', steps: [
+        { id: 'file', title: '提出申诉', description: '学生对某道题的得分提出申诉，并说明理由。', stories: ['US-037'], happyStory: 'US-037' },
+        { id: 'decision', title: '查看处理结果', description: '学生看到申诉的处理结果和调整后的成绩。', stories: ['US-038'], happyStory: 'US-038' },
+      ] },
+      { id: 'review', title: '查看成绩', persona: null, happyPath: 'scores', steps: [
+        { id: 'own', title: '自己的成绩', description: '学生打开结果，看到得分以及哪些题答对了。', stories: ['US-017'], happyStory: 'US-017' },
+        { id: 'all', title: '成绩汇总', description: '教师在一张表里看到这场考试所有学生的成绩。', stories: ['US-018', 'US-020'], happyStory: 'US-018' },
       ] },
     ],
   }, null, 2) + '\n');

@@ -62,7 +62,7 @@ describe('snapshot', () => {
     expect(s.status.phase).toBe('sprint');
     expect(s.status.sprint.number).toBe(2);
     expect(s.status.next.waiting.length).toBe(7);
-    expect(s.backlog).toHaveLength(20);
+    expect(s.backlog).toHaveLength(21);
     expect(s.sprints).toHaveLength(3);
     expect(s.sprints[1].report.tests.coverage).toEqual({ line: 88.4, branch: 85.6, function: 92.5, statement: 87.9 });
     expect(s.sprints[1].acceptance.stories).toHaveLength(3);
@@ -99,7 +99,7 @@ describe('snapshot', () => {
     try {
       const s = await (await fetch(base + '/api/snapshot')).json();
       expect(s.sprints[1].report).toBeNull();
-      expect(s.backlog).toHaveLength(20);
+      expect(s.backlog).toHaveLength(21);
       expect(s.approvals).toHaveLength(9);
       const files = s.problems.map((p: { file: string }) => p.file);
       expect(files).toContain('scrum/sprints/sprint-01/report.json');
@@ -274,7 +274,7 @@ describe('Backlog order', () => {
     const res = await post('/api/backlog/reorder', { ids: ['US-020', 'US-018'] });
     expect(res.status).toBe(200);
     expect(order().slice(0, 3)).toEqual(['US-020', 'US-018', 'US-001']);
-    expect(order()).toHaveLength(20);
+    expect(order()).toHaveLength(21);
   });
 
   it('rejects unknown Stories, invalid input and cross-site requests', async () => {

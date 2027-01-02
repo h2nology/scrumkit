@@ -72,7 +72,7 @@ Claude Code で `/scrumkit:` と入力し、下記のコマンドが表示され
 
 | 基盤づくりの Story | 内容 | 依存先 | あなたが承認するもの |
 |---|---|---|---|
-| Product Goal | Product Goal、ペルソナ、主要なシナリオを決め、Story Mapping で最初の Product Backlog を作ります。対応するプラットフォームと言語も決めます | | 最初の Backlog |
+| Product Goal | Product Goal とペルソナを決め、ハッピーパスを洗い出し、そこから Story Mapping で最初の Product Backlog を作ります。対応するプラットフォームと言語も決めます | | 最初の Backlog |
 | 非機能要件 | 可用性、性能と拡張性、運用、セキュリティ、法規制と標準 | Product Goal | 非機能要件 |
 | DoR / DoD | Definition of Ready / Done | Product Goal | DoR と DoD |
 | 憲法（任意） | プロジェクトで必ず守るルールと、各ルールをスクリプトと LLM のどちらで検査するか | | 憲法 |

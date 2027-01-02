@@ -514,6 +514,61 @@ test('data that does not match the schema is rejected', () => {
   assert.equal(scrum(dir, ['backlog', 'add', '--title', 'x', '--release', 'someday']).code, 1);
 });
 
+test('validate checks the happy paths of the Story Map', () => {
+  const dir = tmpProject();
+  const main = scrum(dir, ['backlog', 'add', '--title', 'Submit manually']).json().id;
+  const later = scrum(dir, ['backlog', 'add', '--title', 'Export the answers', '--release', 'later']).json().id;
+  // Not every Story is on the map: this one changes no step of a flow
+  scrum(dir, ['backlog', 'add', '--title', 'Move the database to another region']);
+  const file = path.join(dir, 'scrum/product/story-map.json');
+  const write = (step, { happyPaths = [{ id: 'exam', title: 'Hold an exam', description: 'An author publishes an exam and examinees take it.' }], happyPath = 'exam' } = {}) => fs.writeFileSync(file, JSON.stringify({
+    schemaVersion: 1,
+    personas: [{ id: 'examinee', name: 'Examinee' }],
+    happyPaths,
+    activities: [{ id: 'take', title: 'Take an exam', persona: 'examinee', happyPath, steps: [{ id: 'submit', title: 'Submit the exam', description: 'The examinee submits the exam.', stories: [main, later], ...step }] }],
+  }));
+  const problems = () => { const r = scrum(dir, ['validate']); return r.stdout + r.stderr; };
+
+  write({ happyStory: main });
+  assert.equal(scrum(dir, ['validate']).code, 0);
+  write({});
+  assert.equal(scrum(dir, ['validate']).code, 0, 'a step does not have to name one');
+  write({}, { happyPath: null });
+  assert.equal(scrum(dir, ['validate']).code, 0, 'an activity can be part of no happy path');
+  write({ happyStory: main }, { happyPaths: [], happyPath: null });
+  assert.equal(scrum(dir, ['validate']).code, 0, 'a map without happy paths is one flow');
+
+  write({ happyStory: 'US-999' });
+  assert.match(problems(), /step "submit" of activity "take": happyStory US-999 is not one of the step's stories/);
+  write({ happyStory: later });
+  assert.match(problems(), new RegExp(`happyStory ${later} is for a later release`));
+  write({ happyStory: 7 });
+  assert.notEqual(scrum(dir, ['validate']).code, 0, 'the schema wants an id');
+  write({}, { happyPath: 'grading' });
+  assert.match(problems(), /activity "take": happyPath "grading" is not one of the happy paths of the map/);
+  write({ happyStory: main }, { happyPath: null });
+  assert.match(problems(), /step "submit" of activity "take": has a happyStory, but its activity is part of no happy path/);
+
+  // A Story of a step can follow another one of it
+  write({ happyStory: main, follows: { [later]: main } });
+  assert.equal(scrum(dir, ['validate']).code, 0);
+  write({ follows: { 'US-999': main } });
+  assert.match(problems(), /step "submit" of activity "take": follows names US-999, which is not one of the step's stories/);
+  write({ follows: { [later]: 'US-999' } });
+  assert.match(problems(), new RegExp(`${later} follows US-999, which is not one of the step's stories`));
+  write({ happyStory: main, follows: { [main]: later } });
+  assert.match(problems(), new RegExp(`${main} is the happyStory of the step, so it follows no other Story`));
+  write({ follows: { [later]: later } });
+  assert.match(problems(), new RegExp(`${later} follows itself`));
+  write({ follows: { [later]: main, [main]: later } });
+  assert.match(problems(), new RegExp(`${later} follows itself \\(through ${main}\\)`));
+  write({ follows: { [later]: 7 } });
+  assert.notEqual(scrum(dir, ['validate']).code, 0, 'the schema wants ids');
+
+  write({}, { happyPaths: [{ id: 'exam', title: 'A' }, { id: 'exam', title: 'B' }] });
+  assert.match(problems(), /two happy paths have the id "exam"/);
+});
+
 test('a ready Story can be added to a running Sprint', () => {
   const dir = tmpProject();
   const a = readyStory(dir, 'A', 3);

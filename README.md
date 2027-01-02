@@ -72,7 +72,7 @@ The only limit is the dependencies between Stories, which the plugin checks: a S
 
 | Setup Story | What happens | Depends on | What you approve |
 |---|---|---|---|
-| Product Goal | Define the product goal, personas and core scenarios, build the initial Product Backlog with Story Mapping, and decide the supported platforms and languages | | The initial Backlog |
+| Product Goal | Define the product goal and personas, walk through the happy paths, and then build the initial Product Backlog from them with Story Mapping. Decide the supported platforms and languages | | The initial Backlog |
 | Non-functional requirements | Availability, performance and scalability, operations, security, regulations and standards | Product Goal | The non-functional requirements |
 | DoR / DoD | Definition of Ready / Done | Product Goal | The DoR and DoD |
 | Constitution (optional) | The rules the project must follow, and whether each one is checked by a script or by an LLM | | The Constitution |

@@ -168,7 +168,10 @@ export interface Status {
 
 export interface StoryMap {
   personas?: { id: string; name: string; description?: string }[];
-  activities?: { id: string; title: string; persona?: string | null; steps?: { id: string; title: string; stories?: string[] }[] }[];
+  /** The happy paths of the product: each is one flow from beginning to end when nothing goes wrong. */
+  happyPaths?: { id: string; title: string; description?: string }[];
+  /** `happyPath` is the id of the happy path the activity is part of; `happyStory` is the Story of a step that is on it; `follows` says which Story of a step comes after which other one of it. */
+  activities?: { id: string; title: string; persona?: string | null; happyPath?: string | null; steps?: { id: string; title: string; description?: string; stories?: string[]; happyStory?: string | null; follows?: Record<string, string> }[] }[];
 }
 
 export interface Rule {

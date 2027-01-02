@@ -147,6 +147,37 @@ function validateAll(root) {
       if (lacking.length) problems.push(`${item.id}: its changes (${item.changes.join(', ') || 'none'}) need the steps: ${lacking.join(', ')}`);
     }
   }
+  // An activity names a happy path of the map; the happy path Story of a step is one of the step's Stories, is in the MVP, and its activity is part of a happy path
+  const byId = new Map(backlog.map((i) => [i.id, i]));
+  let map = null;
+  try { map = fs.existsSync(files.storyMap(root)) ? readJson(files.storyMap(root)) : null; } catch { /* reported above */ }
+  const mapFile = relPath(root, files.storyMap(root));
+  const pathIds = (Array.isArray(map?.happyPaths) ? map.happyPaths : []).map((p) => p?.id).filter((id) => typeof id === 'string');
+  for (const id of new Set(pathIds.filter((id, i) => pathIds.indexOf(id) !== i))) problems.push(`${mapFile}: two happy paths have the id "${id}"`);
+  for (const a of Array.isArray(map?.activities) ? map.activities : []) {
+    const inPath = typeof a?.happyPath === 'string';
+    if (inPath && !pathIds.includes(a.happyPath)) problems.push(`${mapFile}: activity "${a.id}": happyPath "${a.happyPath}" is not one of the happy paths of the map`);
+    for (const st of Array.isArray(a?.steps) ? a.steps : []) {
+      const where = `${mapFile}: step "${st?.id}" of activity "${a.id}"`;
+      const stories = Array.isArray(st?.stories) ? st.stories : [];
+      const follows = st?.follows && typeof st.follows === 'object' ? st.follows : {};
+      for (const [story, after] of Object.entries(follows)) {
+        if (!stories.includes(story)) problems.push(`${where}: follows names ${story}, which is not one of the step's stories`);
+        else if (!stories.includes(after)) problems.push(`${where}: ${story} follows ${after}, which is not one of the step's stories`);
+        else if (story === st.happyStory) problems.push(`${where}: ${story} is the happyStory of the step, so it follows no other Story`);
+        else {
+          // Up the chain from the Story: it must not come back to it
+          let at = after;
+          for (let n = 0; at !== story && typeof follows[at] === 'string' && n <= stories.length; n++) at = follows[at];
+          if (at === story || typeof follows[at] === 'string') problems.push(`${where}: ${story} follows itself${after === story ? '' : ` (through ${after})`}`);
+        }
+      }
+      if (typeof st?.happyStory !== 'string') continue;
+      if (!Array.isArray(st.stories) || !st.stories.includes(st.happyStory)) problems.push(`${where}: happyStory ${st.happyStory} is not one of the step's stories`);
+      else if (byId.get(st.happyStory)?.release === 'later') problems.push(`${where}: happyStory ${st.happyStory} is for a later release; the happy path is in the MVP`);
+      else if (pathIds.length && !inPath) problems.push(`${where}: has a happyStory, but its activity is part of no happy path`);
+    }
+  }
   return { checked: targets.length, problems };
 }
 

@@ -72,7 +72,7 @@ claude plugin install scrumkit@h2nology
 
 | 基础搭建 Story | 做什么 | 依赖 | 需要你确认的 |
 |---|---|---|---|
-| Product Goal | 确定 Product Goal、用户画像和核心场景，用 Story Mapping 建立初始 Product Backlog，并确定支持的平台和语言 | | 初始 Backlog |
+| Product Goal | 确定 Product Goal 和用户画像，梳理各条 happy path，并据此用 Story Mapping 建立初始 Product Backlog，并确定支持的平台和语言 | | 初始 Backlog |
 | 非功能性需求 | 可用性、性能和扩展性、运维、安全、法规和标准 | Product Goal | 非功能性需求 |
 | DoR / DoD | Definition of Ready / Done | Product Goal | DoR 和 DoD |
 | 宪法（可选） | 项目必须遵守的规则，以及每条规则由脚本还是 LLM 检查 | | 宪法 |

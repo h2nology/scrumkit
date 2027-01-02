@@ -34,6 +34,29 @@
         }
       }
     },
+    "happyPaths": {
+      "type": "array",
+      "description": "The happy paths of the product: each is one flow from beginning to end when nothing goes wrong. Flows that do not depend on each other are separate happy paths",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "The happy path as a whole, in two or three sentences: who uses the product, in what order, and what each of them gets from it"
+          }
+        }
+      }
+    },
     "activities": {
       "type": "array",
       "items": {
@@ -56,6 +79,13 @@
               "null"
             ]
           },
+          "happyPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id of the happy path this activity is part of; null when it is part of none"
+          },
           "steps": {
             "type": "array",
             "items": {
@@ -72,11 +102,29 @@
                 "title": {
                   "type": "string"
                 },
+                "description": {
+                  "type": "string",
+                  "description": "What happens at this step on the happy path, in one or two sentences: who does what, and what they get"
+                },
                 "stories": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   }
+                },
+                "happyStory": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The Story of this step that is on the happy path: the simplest form of the step that lets the flow go on. One of `stories`, and in the MVP"
+                },
+                "follows": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Which Stories of this step come after another Story of it, and not after the first one: the key is the Story that follows, the value the Story it follows. Both are in `stories`. For a Story that deals with what another one brings up"
                 }
               }
             }

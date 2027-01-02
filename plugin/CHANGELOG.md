@@ -6,22 +6,29 @@ Versions before 0.1.7 are not listed here; see the git history.
 
 ## Unreleased
 
+## 0.4.0 - 2027-01-02
+
 ### Changed
 
 - The `sprint0` skill is now `setup-story`: it says how a setup Story is done, in whichever Sprint it is planned, and is no longer in the `/` menu (setup Stories are reached with `/scrumkit:next` or `/scrumkit:implement`). How Sprint 0 is planned moved to the `sprint-planning` skill, and how the preset texts are translated to the `init` skill. A project initialized earlier still names the `sprint0` skill in the text of its setup Stories; read it as `setup-story`.
-
 - The `product-goal` skill builds the initial Product Backlog from the happy paths of the product: for each one the user walks through the product from beginning to end, across personas, when nothing goes wrong. Flows that do not depend on each other are separate happy paths. A happy path is divided into core scenarios and becomes activities and steps of the Story Map; each step gets one MVP story, and what else can happen at a step becomes the stories below it, for later unless the product cannot be released without them. Work that is no step of any flow (a change to the UI or the infrastructure, work that is not development) is a Backlog item that is left off the map. The approval is the same as before.
 - The Story Map records the happy paths (`story-map.json`): `happyPaths` lists them with a name and a summary of two or three sentences; an activity names the one it is part of (`happyPath`, or null); a step says in one or two sentences what happens there (`description`) and names its happy path Story (`happyStory`); when a Story of a step deals with what another one of it brings up, the step records that it follows that one (`follows`). `scrum validate` checks that an activity names a happy path of the map, and that a happy path Story is one of its step's Stories, is in the MVP, and is in an activity that is part of a happy path; and that `follows` names Stories of the step and does not go in a circle.
 - The Story Map in the dashboard is a board that can be moved, zoomed and shown on the whole window, instead of a table. Each happy path is a frame with its name and summary, as wide as it needs; inside it the activities run from left to right in the order of `story-map.json`, and a line joins the happy path Story of each step to the next, across activities and personas. The other Stories of a step are below its first one, each reached from it by a dashed arrow of its own; a Story that follows another one is below that one, set in, with its arrow from it. Activities that are part of no happy path share a frame below those, and the Stories that are on no step are the cards of a last frame. Who does an activity, whether a Story is in the MVP and its status are tags, the description of a step is below its title, and choosing a persona dims the activities of the others.
-
-### Removed
-
-- The migration of projects that recorded Sprint 0 as seven fixed steps (0.2.x and earlier): the CLI no longer turns those steps into setup Stories, `state.json` no longer accepts the phase `sprint0`, and `setup/` is no longer a reserved branch prefix. Such a project has to be upgraded with 0.3.x first. `scrum migrate` still gives setup Stories without points their default.
 - Setup Stories have points. Each comes with a default estimate that can be adjusted in Sprint Planning, and counts toward the planned points and the Velocity of the Sprint that does it. Before, they had 0 points, so a later Sprint that did some of them looked emptier than it was and lowered the Velocity.
 - Sprint 0 is never part of the Velocity history used for planning. Its planned and completed points are still shown.
 - `scrum backlog update` refuses to change the points of any Story that is in a Sprint or done, so the planned points and the Velocity stay consistent. A Story that returns to the Backlog can be estimated again.
 
+### Removed
+
+- The migration of projects that recorded Sprint 0 as seven fixed steps (0.2.x and earlier): the CLI no longer turns those steps into setup Stories, `state.json` no longer accepts the phase `sprint0`, and `setup/` is no longer a reserved branch prefix. Such a project has to be upgraded with 0.3.x first. `scrum migrate` still gives setup Stories without points their default.
+
 ### Check your existing documents
+
+Update `@scrumkit/dashboard` in the project to 0.4.0 as well to get the Story Map board.
+
+A project that still records Sprint 0 as seven fixed steps (0.2.x and earlier) has to be upgraded with 0.3.x first.
+
+A Story Map written before this version has no happy paths and stays valid: the board shows its activities in the frame for those that are part of no happy path. To get the frames and the lines, ask Claude to add `happyPaths`, the `happyPath` of each activity and the `happyStory` of each step to the Story Map (`story-map.json`).
 
 The setup Stories still in the Backlog get their default points with the next `scrum status`, `next`, `backlog`, `sprint` or `story` command (or `scrum migrate`). The ones that are done or in a running Sprint keep 0 points, so the plans and reports you approved do not change. The Velocity of a past Sprint that did setup Stories is therefore too low; keep that in mind in the next Sprint Planning.
 
